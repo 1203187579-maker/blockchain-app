@@ -1,55 +1,165 @@
-// @ts-nocheck
-/**
- * 通用认证上下文
- *
- * 基于固定的 API 接口实现，可复用到其他项目
- * 其他项目使用时，只需修改 @api 的导入路径指向项目的 api 模块
- *
- * 注意：
- * - 如果需要登录/鉴权场景，请扩展本文件，完善 login/logout、token 管理、用户信息获取与刷新等逻辑
- * - 将示例中的占位实现替换为项目实际的接口调用与状态管理
- */
-import React, { createContext, useContext, ReactNode } from "react";
-
-interface UserOut {
-
-}
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { 
+  userApi, 
+  User, 
+  ReferralStats, 
+  setAuthToken, 
+  getAuthToken 
+} from '@/services/api';
 
 interface AuthContextType {
-  user: UserOut | null;
-  token: string | null;
-  isAuthenticated: boolean;
+  // 状态
+  user: User | null;
+  referralStats: ReferralStats | null;
   isLoading: boolean;
-  login: (token: string) => Promise<void>;
+  isAuthenticated: boolean;
+  
+  // 方法
+  login: (phone: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  register: (phone: string, password: string, referralCode?: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
-  updateUser: (userData: Partial<UserOut>) => void;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+const TOKEN_KEY = 'auth_token';
+const USER_KEY = 'user_data';
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [referralStats, setReferralStats] = useState<ReferralStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // 初始化：从存储中恢复登录状态
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        const token = await AsyncStorage.getItem(TOKEN_KEY);
+        if (token) {
+          setAuthToken(token);
+          // 验证 token 是否有效
+          const result = await userApi.getMe();
+          if (result.success && result.data) {
+            setUser(result.data.user);
+            setReferralStats(result.data.referral_stats || null);
+          } else {
+            // Token 无效，清除存储
+            await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+            setAuthToken(null);
+          }
+        }
+      } catch (error) {
+        console.error('Init auth error:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initAuth();
+  }, []);
+
+  const login = useCallback(async (phone: string, password: string) => {
+    try {
+      const result = await userApi.login(phone, password);
+      
+      if (result.success && result.data) {
+        const { user, token } = result.data;
+        
+        // 保存 token
+        await AsyncStorage.setItem(TOKEN_KEY, token);
+        setAuthToken(token);
+        
+        // 保存用户信息
+        setUser(user);
+        
+        // 获取推荐统计
+        const statsResult = await userApi.getMe();
+        if (statsResult.success && statsResult.data) {
+          setReferralStats(statsResult.data.referral_stats || null);
+        }
+        
+        return { success: true };
+      }
+      
+      return { success: false, error: result.error || '登录失败' };
+    } catch (error: any) {
+      return { success: false, error: error.message || '网络错误' };
+    }
+  }, []);
+
+  const register = useCallback(async (phone: string, password: string, referralCode?: string) => {
+    try {
+      const result = await userApi.register(phone, password, referralCode);
+      
+      if (result.success && result.data) {
+        const { user, token } = result.data;
+        
+        // 保存 token
+        await AsyncStorage.setItem(TOKEN_KEY, token);
+        setAuthToken(token);
+        
+        // 保存用户信息
+        setUser(user);
+        
+        return { success: true };
+      }
+      
+      return { success: false, error: result.error || '注册失败' };
+    } catch (error: any) {
+      return { success: false, error: error.message || '网络错误' };
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await userApi.logout();
+    } catch (error) {
+      console.error('Logout API error:', error);
+    } finally {
+      // 无论 API 是否成功，都清除本地状态
+      await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+      setAuthToken(null);
+      setUser(null);
+      setReferralStats(null);
+    }
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const result = await userApi.getMe();
+      if (result.success && result.data) {
+        setUser(result.data.user);
+        setReferralStats(result.data.referral_stats || null);
+      }
+    } catch (error) {
+      console.error('Refresh user error:', error);
+    }
+  }, []);
+
   const value: AuthContextType = {
-    user: null,
-    token: null,
-    isAuthenticated: false,
-    isLoading: false,
-
-    // 登录逻辑，根据项目实际情况实现
-    login: async (token: string) => {}, // eslint-disable-line @typescript-eslint/no-empty-function
-
-    // 登出逻辑，根据项目实际情况实现
-    logout: async () => {}, // eslint-disable-line @typescript-eslint/no-empty-function
-
-    // 更新用户信息，根据项目实际情况实现
-    updateUser: () => {}, // eslint-disable-line @typescript-eslint/no-empty-function
+    user,
+    referralStats,
+    isLoading,
+    isAuthenticated: !!user,
+    login,
+    register,
+    logout,
+    refreshUser,
   };
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
 
-export const useAuth = (): AuthContextType => {
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-};
+}

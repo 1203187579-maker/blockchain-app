@@ -1,0 +1,490 @@
+/**
+ * API 服务层 - 封装所有后端 API 调用
+ */
+
+const BASE_URL = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || 'http://localhost:9091';
+
+// ==================== 类型定义 ====================
+
+export interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+}
+
+export interface User {
+  id: string;
+  phone: string;
+  nickname?: string;
+  avatar_url?: string;
+  referral_code: string;
+  is_kyc_verified: boolean;
+  created_at: string;
+}
+
+export interface ReferralStats {
+  id: string;
+  user_id: string;
+  level: number;
+  direct_count: number;
+  direct_stake: string;
+  team_count: number;
+  team_stake: string;
+  big_zone_stake: string;
+  small_zone_stake: string;
+  total_reward: string;
+}
+
+export interface Wallet {
+  id: string;
+  user_id: string;
+  wallet_type: 'created' | 'imported';
+  address: string;
+  is_primary: boolean;
+  created_at: string;
+}
+
+export interface Asset {
+  id: string;
+  user_id: string;
+  wallet_id: string;
+  token_symbol: string;
+  balance: string;
+  frozen_balance: string;
+}
+
+export interface StakeRecord {
+  id: string;
+  user_id: string;
+  stake_type: 'flexible' | 'fixed_180' | 'fixed_360';
+  amount: string;
+  token_symbol: string;
+  daily_rate: string;
+  start_date: string;
+  end_date?: string;
+  status: 'active' | 'redeemed' | 'expired';
+  total_reward: string;
+}
+
+export interface C2COrder {
+  id: string;
+  buyer_id: string;
+  seller_id: string;
+  amount: string;
+  token_symbol: string;
+  price: string;
+  total_price: string;
+  status: 'pending_payment' | 'paid' | 'completed' | 'cancelled' | 'appealing';
+  created_at: string;
+}
+
+export interface BuyOrder {
+  id: string;
+  user_id: string;
+  amount: string;
+  token_symbol: string;
+  price: string;
+  total_price: string;
+  order_type: 'small' | 'big';
+  status: 'pending' | 'matched' | 'completed' | 'cancelled';
+  created_at: string;
+}
+
+export interface TokenPrice {
+  token_symbol: string;
+  price_usd: string;
+  change_24h: string;
+}
+
+// ==================== 工具函数 ====================
+
+let authToken: string | null = null;
+
+export const setAuthToken = (token: string | null) => {
+  authToken = token;
+};
+
+export const getAuthToken = () => authToken;
+
+const request = async <T = any>(
+  endpoint: string,
+  options: {
+    method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+    body?: any;
+    headers?: Record<string, string>;
+  } = {}
+): Promise<ApiResponse<T>> => {
+  const { method = 'GET', body, headers = {} } = options;
+
+  const url = `${BASE_URL}/api/v1${endpoint}`;
+  
+  const requestHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...headers,
+  };
+
+  if (authToken) {
+    requestHeaders['Authorization'] = `Bearer ${authToken}`;
+  }
+
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: requestHeaders,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
+    const data = await response.json();
+    
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data.error || data.message || '请求失败',
+      };
+    }
+
+    return {
+      success: true,
+      data: data.data || data,
+      message: data.message,
+    };
+  } catch (error: any) {
+    console.error(`API Error [${method} ${endpoint}]:`, error);
+    return {
+      success: false,
+      error: error.message || '网络错误，请检查网络连接',
+    };
+  }
+};
+
+// ==================== 用户相关 API ====================
+
+export const userApi = {
+  /**
+   * 用户注册
+   * POST /api/v1/users/register
+   * Body: phone, password, referral_code?
+   */
+  register: (phone: string, password: string, referralCode?: string) =>
+    request<{ user: User; token: string; expires_at: string }>('/users/register', {
+      method: 'POST',
+      body: { phone, password, referral_code: referralCode },
+    }),
+
+  /**
+   * 用户登录
+   * POST /api/v1/users/login
+   * Body: phone, password
+   */
+  login: (phone: string, password: string) =>
+    request<{ user: User; token: string; expires_at: string }>('/users/login', {
+      method: 'POST',
+      body: { phone, password },
+    }),
+
+  /**
+   * 获取当前用户信息
+   * GET /api/v1/users/me
+   */
+  getMe: () =>
+    request<{ user: User; referral_stats?: ReferralStats }>('/users/me'),
+
+  /**
+   * 更新用户信息
+   * PUT /api/v1/users/me
+   * Body: nickname?, avatar_url?
+   */
+  updateMe: (data: { nickname?: string; avatar_url?: string }) =>
+    request('/users/me', {
+      method: 'PUT',
+      body: data,
+    }),
+
+  /**
+   * 退出登录
+   * POST /api/v1/users/logout
+   */
+  logout: () =>
+    request('/users/logout', {
+      method: 'POST',
+    }),
+};
+
+// ==================== 钱包相关 API ====================
+
+export const walletApi = {
+  /**
+   * 创建钱包
+   * POST /api/v1/wallets/create
+   * Body: password
+   */
+  create: (password: string) =>
+    request<{ wallet: Wallet & { mnemonic?: string } }>('/wallets/create', {
+      method: 'POST',
+      body: { password },
+    }),
+
+  /**
+   * 导入钱包
+   * POST /api/v1/wallets/import
+   * Body: mnemonic?, private_key?, keystore?, password
+   */
+  import: (data: { mnemonic?: string; private_key?: string; keystore?: string; password: string }) =>
+    request<{ wallet: Wallet }>('/wallets/import', {
+      method: 'POST',
+      body: data,
+    }),
+
+  /**
+   * 获取钱包列表
+   * GET /api/v1/wallets
+   */
+  getList: () =>
+    request<{ wallets: Wallet[] }>('/wallets'),
+
+  /**
+   * 获取钱包详情
+   * GET /api/v1/wallets/:id
+   */
+  getById: (id: string) =>
+    request<{ wallet: Wallet }>(`/wallets/${id}`),
+};
+
+// ==================== 资产相关 API ====================
+
+export const assetApi = {
+  /**
+   * 获取用户资产列表
+   * GET /api/v1/assets
+   */
+  getList: () =>
+    request<{ assets: Asset[] }>('/assets'),
+
+  /**
+   * 获取指定代币资产
+   * GET /api/v1/assets/:symbol
+   */
+  getBySymbol: (symbol: string) =>
+    request<{ asset: Asset }>(`/assets/${symbol}`),
+
+  /**
+   * 转账
+   * POST /api/v1/assets/transfer
+   * Body: to_address, amount, token_symbol, password
+   */
+  transfer: (data: { to_address: string; amount: string; token_symbol: string; password: string }) =>
+    request<{ tx_hash: string }>('/assets/transfer', {
+      method: 'POST',
+      body: data,
+    }),
+};
+
+// ==================== 质押相关 API ====================
+
+export const stakeApi = {
+  /**
+   * 获取质押配置
+   * GET /api/v1/stake/config
+   */
+  getConfig: () =>
+    request<{ config: any[] }>('/stake/config'),
+
+  /**
+   * 获取用户质押记录
+   * GET /api/v1/stake/records
+   */
+  getRecords: () =>
+    request<{ records: StakeRecord[] }>('/stake/records'),
+
+  /**
+   * 质押
+   * POST /api/v1/stake/stake
+   * Body: amount, stake_type, password
+   */
+  stake: (data: { amount: string; stake_type: 'flexible' | 'fixed_180' | 'fixed_360'; password: string }) =>
+    request<{ record: StakeRecord }>('/stake/stake', {
+      method: 'POST',
+      body: data,
+    }),
+
+  /**
+   * 赎回
+   * POST /api/v1/stake/redeem
+   * Body: record_id, password
+   */
+  redeem: (recordId: string, password: string) =>
+    request('/stake/redeem', {
+      method: 'POST',
+      body: { record_id: recordId, password },
+    }),
+
+  /**
+   * 领取收益
+   * POST /api/v1/stake/claim
+   * Body: record_id?
+   */
+  claim: (recordId?: string) =>
+    request<{ claimed_amount: string }>('/stake/claim', {
+      method: 'POST',
+      body: { record_id: recordId },
+    }),
+
+  /**
+   * 获取待领取收益
+   * GET /api/v1/stake/pending-rewards
+   */
+  getPendingRewards: () =>
+    request<{ total: string; records: any[] }>('/stake/pending-rewards'),
+};
+
+// ==================== C2C交易相关 API ====================
+
+export const c2cApi = {
+  /**
+   * 获取买单列表
+   * GET /api/v1/c2c/buy-orders
+   * Query: order_type (small/big)
+   */
+  getBuyOrders: (orderType: 'small' | 'big') =>
+    request<{ orders: BuyOrder[] }>(`/c2c/buy-orders?order_type=${orderType}`),
+
+  /**
+   * 发布买单
+   * POST /api/v1/c2c/buy-orders
+   * Body: amount, price, order_type
+   */
+  createBuyOrder: (data: { amount: string; price: string; order_type: 'small' | 'big' }) =>
+    request<{ order: BuyOrder }>('/c2c/buy-orders', {
+      method: 'POST',
+      body: data,
+    }),
+
+  /**
+   * 获取我的订单
+   * GET /api/v1/c2c/my-orders
+   */
+  getMyOrders: () =>
+    request<{ orders: C2COrder[] }>('/c2c/my-orders'),
+
+  /**
+   * 出售（匹配买单）
+   * POST /api/v1/c2c/sell
+   * Body: buy_order_id
+   */
+  sell: (buyOrderId: string) =>
+    request<{ order: C2COrder }>('/c2c/sell', {
+      method: 'POST',
+      body: { buy_order_id: buyOrderId },
+    }),
+
+  /**
+   * 确认付款
+   * POST /api/v1/c2c/confirm-payment
+   * Body: order_id, payment_proof?
+   */
+  confirmPayment: (orderId: string, paymentProof?: string) =>
+    request('/c2c/confirm-payment', {
+      method: 'POST',
+      body: { order_id: orderId, payment_proof: paymentProof },
+    }),
+
+  /**
+   * 放币
+   * POST /api/v1/c2c/release
+   * Body: order_id
+   */
+  release: (orderId: string) =>
+    request('/c2c/release', {
+      method: 'POST',
+      body: { order_id: orderId },
+    }),
+
+  /**
+   * 取消订单
+   * POST /api/v1/c2c/cancel
+   * Body: order_id, reason?
+   */
+  cancel: (orderId: string, reason?: string) =>
+    request('/c2c/cancel', {
+      method: 'POST',
+      body: { order_id: orderId, reason },
+    }),
+};
+
+// ==================== KYC相关 API ====================
+
+export const kycApi = {
+  /**
+   * 获取KYC状态
+   * GET /api/v1/kyc/status
+   */
+  getStatus: () =>
+    request<{ status: 'none' | 'pending' | 'approved' | 'rejected'; record?: any }>('/kyc/status'),
+
+  /**
+   * 提交KYC
+   * POST /api/v1/kyc/submit
+   * Body: face_image, id_front?, id_back?
+   */
+  submit: (data: { face_image: string; id_front?: string; id_back?: string }) =>
+    request('/kyc/submit', {
+      method: 'POST',
+      body: data,
+    }),
+};
+
+// ==================== 推广相关 API ====================
+
+export const referralApi = {
+  /**
+   * 获取团队统计
+   * GET /api/v1/referral/stats
+   */
+  getStats: () =>
+    request<ReferralStats>('/referral/stats'),
+
+  /**
+   * 获取团队列表
+   * GET /api/v1/referral/team
+   * Query: level?
+   */
+  getTeam: (level?: number) =>
+    request<{ members: any[] }>(`/referral/team${level ? `?level=${level}` : ''}`),
+
+  /**
+   * 获取奖励记录
+   * GET /api/v1/referral/rewards
+   */
+  getRewards: () =>
+    request<{ rewards: any[] }>('/referral/rewards'),
+};
+
+// ==================== 价格相关 API ====================
+
+export const priceApi = {
+  /**
+   * 获取所有代币价格
+   * GET /api/v1/prices
+   */
+  getAll: () =>
+    request<{ prices: TokenPrice[] }>('/prices'),
+
+  /**
+   * 获取指定代币价格
+   * GET /api/v1/prices/:symbol
+   */
+  getBySymbol: (symbol: string) =>
+    request<{ price: TokenPrice }>(`/prices/${symbol}`),
+};
+
+// ==================== 配置相关 API ====================
+
+export const configApi = {
+  /**
+   * 获取系统配置
+   * GET /api/v1/config
+   */
+  get: () =>
+    request<{ config: Record<string, string> }>('/config'),
+};

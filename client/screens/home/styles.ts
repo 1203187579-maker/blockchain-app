@@ -159,6 +159,13 @@ export const createStyles = (theme: Theme) => {
     emptyIcon: {
       marginBottom: Spacing.lg,
     },
+    createWalletBtn: {
+      backgroundColor: '#00F0FF',
+      paddingHorizontal: Spacing.xl,
+      paddingVertical: Spacing.lg,
+      borderRadius: BorderRadius.lg,
+      marginTop: Spacing.xl,
+    },
     
     // Button
     primaryButton: {

@@ -3,61 +3,61 @@ import { Spacing, BorderRadius, Theme } from '@/constants/theme';
 
 export const createStyles = (theme: Theme) => {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: '#0A0A0F',
-    },
     scrollContent: {
+      flexGrow: 1,
       paddingHorizontal: Spacing.lg,
-      paddingTop: Spacing['2xl'],
-      paddingBottom: Spacing['6xl'],
+      paddingTop: Spacing.lg,
+      paddingBottom: Spacing['3xl'],
     },
-    
-    // Tab Navigation
     tabNav: {
       flexDirection: 'row',
-      marginBottom: Spacing.xl,
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      padding: Spacing.xs,
+      borderRadius: BorderRadius.lg,
+      padding: 4,
+      marginBottom: Spacing.lg,
     },
     tabItem: {
       flex: 1,
       paddingVertical: Spacing.md,
       alignItems: 'center',
-      borderRadius: BorderRadius.sm,
+      borderRadius: BorderRadius.md,
     },
     tabItemActive: {
-      backgroundColor: 'rgba(0,240,255,0.15)',
+      backgroundColor: 'rgba(0, 240, 255, 0.15)',
     },
-    
-    // Order Type Toggle
     orderTypeToggle: {
       flexDirection: 'row',
-      marginBottom: Spacing.lg,
       gap: Spacing.md,
+      marginBottom: Spacing.lg,
     },
     orderTypeBtn: {
       flex: 1,
       paddingVertical: Spacing.md,
       alignItems: 'center',
-      borderRadius: BorderRadius.sm,
+      backgroundColor: '#12121A',
+      borderRadius: BorderRadius.lg,
       borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.2)',
+      borderColor: 'rgba(0, 240, 255, 0.2)',
     },
     orderTypeBtnActive: {
-      backgroundColor: 'rgba(0,240,255,0.15)',
+      backgroundColor: 'rgba(0, 240, 255, 0.15)',
       borderColor: '#00F0FF',
     },
-    
-    // Order Card
     orderCard: {
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
+      borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
       marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.1)',
+    },
+    myOrderCard: {
+      backgroundColor: '#12121A',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.1)',
     },
     orderHeader: {
       flexDirection: 'row',
@@ -72,77 +72,47 @@ export const createStyles = (theme: Theme) => {
     orderAvatar: {
       width: 36,
       height: 36,
-      borderRadius: BorderRadius.md,
-      backgroundColor: 'rgba(0,240,255,0.1)',
+      borderRadius: 18,
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
     },
+    statusBadge: {
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.md,
+    },
     orderInfo: {
+      gap: Spacing.sm,
       marginBottom: Spacing.md,
     },
     orderRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginBottom: Spacing.sm,
+      alignItems: 'center',
     },
     orderActions: {
       flexDirection: 'row',
       gap: Spacing.md,
-      marginTop: Spacing.md,
     },
     sellButton: {
       flex: 1,
       backgroundColor: '#00F0FF',
       paddingVertical: Spacing.md,
-      borderRadius: BorderRadius.sm,
+      borderRadius: BorderRadius.lg,
       alignItems: 'center',
     },
-    cancelButton: {
-      flex: 1,
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: '#FF003C',
-      paddingVertical: Spacing.md,
-      borderRadius: BorderRadius.sm,
+    emptyState: {
       alignItems: 'center',
+      paddingVertical: Spacing['3xl'],
     },
-    
-    // My Order Card
-    myOrderCard: {
-      backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
-      padding: Spacing.lg,
-      marginBottom: Spacing.md,
-    },
-    statusBadge: {
-      paddingHorizontal: Spacing.md,
-      paddingVertical: Spacing.xs,
-      borderRadius: BorderRadius.sm,
-    },
-    statusPending: {
-      backgroundColor: 'rgba(255,184,0,0.15)',
-    },
-    statusPaid: {
-      backgroundColor: 'rgba(0,240,255,0.15)',
-    },
-    statusCompleted: {
-      backgroundColor: 'rgba(0,255,136,0.15)',
-    },
-    statusCancelled: {
-      backgroundColor: 'rgba(255,0,60,0.15)',
-    },
-    
-    // Create Order Form
     formCard: {
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
+      borderRadius: BorderRadius.xl,
       padding: Spacing.xl,
-      marginBottom: Spacing.xl,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
     },
     formTitle: {
       marginBottom: Spacing.xl,
@@ -154,48 +124,36 @@ export const createStyles = (theme: Theme) => {
       marginBottom: Spacing.sm,
     },
     input: {
-      backgroundColor: '#1A1A24',
-      borderRadius: BorderRadius.sm,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.15)',
-      paddingVertical: Spacing.lg,
-      paddingHorizontal: Spacing.lg,
-      color: '#EAEAEA',
+      backgroundColor: '#0A0A0F',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      color: theme.textPrimary,
       fontSize: 16,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
     },
     inputRow: {
       flexDirection: 'row',
       alignItems: 'center',
     },
     inputSuffix: {
-      marginLeft: Spacing.md,
+      position: 'absolute',
+      right: Spacing.lg,
     },
     priceInfo: {
-      backgroundColor: 'rgba(0,240,255,0.05)',
-      borderRadius: BorderRadius.sm,
+      backgroundColor: 'rgba(0, 240, 255, 0.05)',
+      borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
-      marginTop: Spacing.md,
+      marginBottom: Spacing.xl,
     },
     submitButton: {
       backgroundColor: '#00F0FF',
       paddingVertical: Spacing.lg,
-      borderRadius: BorderRadius.sm,
+      borderRadius: BorderRadius.lg,
       alignItems: 'center',
-      marginTop: Spacing.xl,
     },
-    
-    // Section
-    sectionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: Spacing.lg,
-    },
-    
-    // Empty
-    emptyState: {
-      alignItems: 'center',
-      paddingVertical: Spacing['4xl'],
+    submitButtonDisabled: {
+      opacity: 0.6,
     },
   });
 };

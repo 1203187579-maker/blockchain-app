@@ -3,31 +3,26 @@ import { Spacing, BorderRadius, Theme } from '@/constants/theme';
 
 export const createStyles = (theme: Theme) => {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: '#0A0A0F',
-    },
     scrollContent: {
-      paddingHorizontal: Spacing.lg,
-      paddingTop: Spacing['2xl'],
-      paddingBottom: Spacing['6xl'],
+      flexGrow: 1,
+      paddingHorizontal: Spacing.xl,
+      paddingTop: Spacing.xl,
+      paddingBottom: Spacing['3xl'],
     },
-    
-    // Profile Header
     profileHeader: {
       alignItems: 'center',
-      marginBottom: Spacing['2xl'],
+      paddingVertical: Spacing.xl,
     },
     avatar: {
       width: 80,
       height: 80,
       borderRadius: 40,
-      backgroundColor: 'rgba(0,240,255,0.1)',
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
       justifyContent: 'center',
       alignItems: 'center',
       marginBottom: Spacing.lg,
       borderWidth: 2,
-      borderColor: 'rgba(0,240,255,0.3)',
+      borderColor: 'rgba(0, 240, 255, 0.3)',
     },
     nickname: {
       marginBottom: Spacing.xs,
@@ -35,25 +30,27 @@ export const createStyles = (theme: Theme) => {
     referralCode: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: 'rgba(0,240,255,0.05)',
-      paddingVertical: Spacing.sm,
+      marginTop: Spacing.md,
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
       paddingHorizontal: Spacing.lg,
-      borderRadius: BorderRadius.sm,
-      marginTop: Spacing.sm,
+      paddingVertical: Spacing.sm,
+      borderRadius: BorderRadius.lg,
+      gap: Spacing.sm,
     },
     copyBtn: {
-      marginLeft: Spacing.md,
+      width: 28,
+      height: 28,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
-    
-    // Stats Grid
     statsGrid: {
       flexDirection: 'row',
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      marginBottom: Spacing.lg,
       borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
-      padding: Spacing.lg,
-      marginBottom: Spacing['2xl'],
+      borderColor: 'rgba(0, 240, 255, 0.2)',
     },
     statItem: {
       flex: 1,
@@ -61,13 +58,62 @@ export const createStyles = (theme: Theme) => {
     },
     statDivider: {
       width: 1,
-      backgroundColor: 'rgba(0,240,255,0.1)',
-      marginHorizontal: Spacing.md,
+      height: 40,
+      backgroundColor: 'rgba(0, 240, 255, 0.2)',
     },
-    
-    // Menu Section
+    kycCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: '#12121A',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      marginBottom: Spacing.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
+    },
+    kycStatus: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    kycIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: Spacing.lg,
+    },
+    kycVerified: {
+      backgroundColor: 'rgba(0, 255, 136, 0.1)',
+    },
+    kycPending: {
+      backgroundColor: 'rgba(255, 184, 0, 0.1)',
+    },
+    kycButton: {
+      backgroundColor: '#00F0FF',
+      paddingHorizontal: Spacing.xl,
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.lg,
+    },
+    referralCard: {
+      backgroundColor: '#12121A',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      marginBottom: Spacing.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
+    },
+    referralStats: {
+      flexDirection: 'row',
+      marginTop: Spacing.lg,
+    },
+    referralStat: {
+      flex: 1,
+      alignItems: 'center',
+    },
     menuSection: {
-      marginBottom: Spacing['2xl'],
+      marginTop: Spacing.md,
     },
     menuTitle: {
       marginBottom: Spacing.md,
@@ -76,18 +122,17 @@ export const createStyles = (theme: Theme) => {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: '#12121A',
-      paddingVertical: Spacing.lg,
-      paddingHorizontal: Spacing.lg,
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
       marginBottom: Spacing.sm,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.1)',
     },
     menuIcon: {
       width: 40,
       height: 40,
-      borderRadius: BorderRadius.md,
-      backgroundColor: 'rgba(0,240,255,0.1)',
+      borderRadius: 20,
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.lg,
@@ -95,71 +140,20 @@ export const createStyles = (theme: Theme) => {
     menuContent: {
       flex: 1,
     },
-    menuArrow: {},
-    
-    // KYC Card
-    kycCard: {
-      backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
-      padding: Spacing.xl,
-      marginBottom: Spacing['2xl'],
-    },
-    kycStatus: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: Spacing.lg,
-    },
-    kycIcon: {
-      width: 48,
-      height: 48,
-      borderRadius: BorderRadius.md,
+    menuArrow: {
+      width: 24,
+      height: 24,
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: Spacing.lg,
     },
-    kycVerified: {
-      backgroundColor: 'rgba(0,255,136,0.15)',
-    },
-    kycPending: {
-      backgroundColor: 'rgba(255,184,0,0.15)',
-    },
-    kycButton: {
-      backgroundColor: '#00F0FF',
-      paddingVertical: Spacing.lg,
-      borderRadius: BorderRadius.sm,
-      alignItems: 'center',
-      marginTop: Spacing.lg,
-    },
-    
-    // Referral Card
-    referralCard: {
-      backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
-      padding: Spacing.xl,
-      marginBottom: Spacing['2xl'],
-    },
-    referralStats: {
-      flexDirection: 'row',
-      justifyContent: 'space-around',
-      marginTop: Spacing.lg,
-    },
-    referralStat: {
-      alignItems: 'center',
-    },
-    
-    // Logout Button
     logoutButton: {
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: '#FF003C',
+      backgroundColor: 'rgba(255, 0, 60, 0.1)',
+      borderRadius: BorderRadius.lg,
       paddingVertical: Spacing.lg,
-      borderRadius: BorderRadius.sm,
       alignItems: 'center',
-      marginTop: Spacing['2xl'],
+      marginTop: Spacing.xl,
+      borderWidth: 1,
+      borderColor: 'rgba(255, 0, 60, 0.3)',
     },
   });
 };

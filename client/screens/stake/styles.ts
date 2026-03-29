@@ -3,141 +3,131 @@ import { Spacing, BorderRadius, Theme } from '@/constants/theme';
 
 export const createStyles = (theme: Theme) => {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: '#0A0A0F',
-    },
     scrollContent: {
+      flexGrow: 1,
       paddingHorizontal: Spacing.lg,
-      paddingTop: Spacing['2xl'],
-      paddingBottom: Spacing['6xl'],
+      paddingTop: Spacing.xl,
+      paddingBottom: Spacing['3xl'],
     },
-    
-    // Stats Card
     statsCard: {
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.15)',
+      borderRadius: BorderRadius.xl,
       padding: Spacing.xl,
-      marginBottom: Spacing['2xl'],
+      marginBottom: Spacing.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
     },
     statsRow: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
+      alignItems: 'center',
     },
     statItem: {
       flex: 1,
       alignItems: 'center',
     },
+    statDivider: {
+      width: 1,
+      height: 40,
+      backgroundColor: 'rgba(0, 240, 255, 0.2)',
+    },
     statValue: {
       marginBottom: Spacing.xs,
     },
     statLabel: {
-      marginBottom: Spacing.xs,
+      letterSpacing: 1,
     },
-    statDivider: {
-      width: 1,
-      backgroundColor: 'rgba(0,240,255,0.1)',
-      marginHorizontal: Spacing.lg,
-    },
-    
-    // Pending Rewards
     pendingRewards: {
-      backgroundColor: 'rgba(0,240,255,0.05)',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.2)',
-      padding: Spacing.lg,
-      marginBottom: Spacing['2xl'],
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      marginBottom: Spacing.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.3)',
     },
     pendingInfo: {
       flex: 1,
     },
     claimButton: {
       backgroundColor: '#00F0FF',
-      paddingVertical: Spacing.sm,
-      paddingHorizontal: Spacing.lg,
-      borderRadius: BorderRadius.sm,
+      paddingHorizontal: Spacing.xl,
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.lg,
     },
-    
-    // Tab Navigation
     tabNav: {
       flexDirection: 'row',
-      marginBottom: Spacing.xl,
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      padding: Spacing.xs,
+      borderRadius: BorderRadius.lg,
+      padding: 4,
+      marginBottom: Spacing.lg,
     },
     tabItem: {
       flex: 1,
       paddingVertical: Spacing.md,
       alignItems: 'center',
-      borderRadius: BorderRadius.sm,
+      borderRadius: BorderRadius.md,
     },
     tabItemActive: {
-      backgroundColor: 'rgba(0,240,255,0.15)',
+      backgroundColor: 'rgba(0, 240, 255, 0.15)',
     },
-    
-    // Stake Card
+    section: {
+      gap: Spacing.md,
+    },
     stakeCard: {
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
+      borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
-      marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.1)',
     },
     stakeHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: Spacing.lg,
+      marginBottom: Spacing.md,
     },
     stakeType: {
       flexDirection: 'row',
       alignItems: 'center',
     },
     stakeTypeIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: BorderRadius.md,
-      backgroundColor: 'rgba(0,240,255,0.1)',
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
     },
     stakeInfo: {
-      marginBottom: Spacing.md,
+      gap: Spacing.sm,
     },
     stakeRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginBottom: Spacing.sm,
+      alignItems: 'center',
     },
-    progressBar: {
-      height: 4,
-      backgroundColor: 'rgba(0,240,255,0.1)',
-      borderRadius: 2,
+    redeemBtn: {
       marginTop: Spacing.md,
-    },
-    progressFill: {
-      height: '100%',
-      backgroundColor: '#00F0FF',
-      borderRadius: 2,
-    },
-    
-    // Stake Option Card
-    stakeOptionCard: {
-      backgroundColor: '#12121A',
+      paddingVertical: Spacing.md,
+      alignItems: 'center',
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
       borderRadius: BorderRadius.md,
       borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
+      borderColor: 'rgba(0, 240, 255, 0.3)',
+    },
+    emptyState: {
+      alignItems: 'center',
+      paddingVertical: Spacing['3xl'],
+    },
+    stakeOptionCard: {
+      backgroundColor: '#12121A',
+      borderRadius: BorderRadius.xl,
       padding: Spacing.xl,
-      marginBottom: Spacing.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
     },
     stakeOptionHeader: {
       flexDirection: 'row',
@@ -154,38 +144,55 @@ export const createStyles = (theme: Theme) => {
     stakeButton: {
       backgroundColor: '#00F0FF',
       paddingVertical: Spacing.lg,
-      borderRadius: BorderRadius.sm,
+      borderRadius: BorderRadius.lg,
       alignItems: 'center',
-      marginTop: Spacing.lg,
     },
-    featuresList: {
-      marginTop: Spacing.lg,
-    },
-    featureItem: {
-      flexDirection: 'row',
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.8)',
+      justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: Spacing.sm,
     },
-    featureDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: '#00F0FF',
-      marginRight: Spacing.md,
+    modalContent: {
+      backgroundColor: '#12121A',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      width: '90%',
+      maxWidth: 400,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.3)',
     },
-    
-    // Section
-    section: {
-      marginBottom: Spacing['2xl'],
-    },
-    sectionHeader: {
+    modalInput: {
+      backgroundColor: '#0A0A0F',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      color: theme.textPrimary,
+      fontSize: 16,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
+      marginTop: Spacing.sm,
       marginBottom: Spacing.lg,
     },
-    
-    // Empty
-    emptyState: {
+    modalInfo: {
+      marginBottom: Spacing.lg,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      gap: Spacing.md,
+    },
+    modalCancelBtn: {
+      flex: 1,
+      paddingVertical: Spacing.lg,
+      borderRadius: BorderRadius.lg,
       alignItems: 'center',
-      paddingVertical: Spacing['4xl'],
+      backgroundColor: '#1A1A2E',
+    },
+    modalConfirmBtn: {
+      flex: 1,
+      backgroundColor: '#00F0FF',
+      paddingVertical: Spacing.lg,
+      borderRadius: BorderRadius.lg,
+      alignItems: 'center',
     },
   });
 };

@@ -6,50 +6,83 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
+import { useAuth } from '@/contexts/AuthContext';
+import { assetApi, priceApi, type Asset, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
-
-// 模拟数据
-const MOCK_ASSETS = [
-  { symbol: 'BTC', name: 'Bitcoin', balance: '0.12500000', value: '5234.56', change: '+2.34%' },
-  { symbol: 'ETH', name: 'Ethereum', balance: '2.50000000', value: '4125.00', change: '+1.87%' },
-  { symbol: 'USDT', name: 'Tether', balance: '1000.00', value: '1000.00', change: '+0.01%' },
-  { symbol: 'PLATFORM', name: 'Platform Token', balance: '500.00', value: '125.00', change: '+5.67%' },
-];
-
-const MOCK_PRICES = [
-  { symbol: 'BTC', price: '41876.52', change: '+2.34%' },
-  { symbol: 'ETH', price: '2650.00', change: '+1.87%' },
-  { symbol: 'PLATFORM', price: '0.25', change: '+5.67%' },
-];
 
 export default function HomeScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
-  const [refreshing, setRefreshing] = useState(false);
+  const { user, isAuthenticated, isLoading: authLoading, refreshUser } = useAuth();
+  
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [prices, setPrices] = useState<TokenPrice[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
+  // 检查登录状态
   useEffect(() => {
-    // 模拟加载
-    const timer = setTimeout(() => setLoading(false), 1000);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!authLoading && !isAuthenticated) {
+      router.replace('/login');
+    }
+  }, [authLoading, isAuthenticated]);
 
-  const onRefresh = useCallback(() => {
+  // 加载数据
+  const loadData = useCallback(async () => {
+    if (!isAuthenticated) return;
+    
+    try {
+      const [assetsResult, pricesResult] = await Promise.all([
+        assetApi.getList(),
+        priceApi.getAll(),
+      ]);
+
+      if (assetsResult.success && assetsResult.data) {
+        setAssets(assetsResult.data.assets);
+      }
+      if (pricesResult.success && pricesResult.data) {
+        setPrices(pricesResult.data.prices);
+      }
+    } catch (error) {
+      console.error('Load data error:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 2000);
-  }, []);
+    await Promise.all([loadData(), refreshUser()]);
+    setRefreshing(false);
+  }, [loadData, refreshUser]);
 
-  const totalBalance = MOCK_ASSETS.reduce((sum, a) => sum + parseFloat(a.value), 0);
-  const totalChange = '+2.15%';
+  // 计算总资产
+  const totalBalance = useMemo(() => {
+    if (!prices.length || !assets.length) return 0;
+    
+    return assets.reduce((sum, asset) => {
+      const price = prices.find(p => p.token_symbol === asset.token_symbol);
+      const priceUsd = price ? parseFloat(price.price_usd) : 0;
+      return sum + parseFloat(asset.balance) * priceUsd;
+    }, 0);
+  }, [assets, prices]);
 
-  if (loading) {
+  // 显示加载状态
+  if (authLoading || loading) {
     return (
       <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -60,6 +93,11 @@ export default function HomeScreen() {
         </View>
       </Screen>
     );
+  }
+
+  // 未登录状态
+  if (!isAuthenticated) {
+    return null;
   }
 
   return (
@@ -88,7 +126,7 @@ export default function HomeScreen() {
           <View style={styles.balanceChange}>
             <FontAwesome6 name="arrow-trend-up" size={14} color="#00FF88" />
             <ThemedText variant="smallMedium" color="#00FF88">
-              {totalChange} (24h)
+              +0.00% (24h)
             </ThemedText>
           </View>
         </ThemedView>
@@ -109,7 +147,7 @@ export default function HomeScreen() {
 
           <TouchableOpacity 
             style={styles.quickActionBtn}
-            onPress={() => router.push('/wallet')}
+            onPress={() => router.push('/wallet-receive')}
           >
             <View style={styles.quickActionIcon}>
               <FontAwesome6 name="qrcode" size={18} color="#00F0FF" />
@@ -121,7 +159,7 @@ export default function HomeScreen() {
 
           <TouchableOpacity 
             style={styles.quickActionBtn}
-            onPress={() => router.push('/wallet')}
+            onPress={() => router.push('/wallet-send')}
           >
             <View style={styles.quickActionIcon}>
               <FontAwesome6 name="paper-plane" size={18} color="#00F0FF" />
@@ -137,53 +175,81 @@ export default function HomeScreen() {
           <ThemedText variant="label" color={theme.textMuted}>
             MY ASSETS
           </ThemedText>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push('/wallet')}>
             <ThemedText variant="labelSmall" color={theme.primary}>
               VIEW ALL
             </ThemedText>
           </TouchableOpacity>
         </View>
 
-        {MOCK_ASSETS.map((asset) => (
-          <View key={asset.symbol} style={styles.assetCard}>
-            <View style={styles.assetMain}>
-              <View style={styles.assetIcon}>
-                <FontAwesome6 
-                  name={asset.symbol === 'BTC' ? 'bitcoin' : asset.symbol === 'ETH' ? 'ethereum' : 'coins'} 
-                  size={18} 
-                  color="#00F0FF" 
-                />
+        {assets.length > 0 ? assets.map((asset) => {
+          const price = prices.find(p => p.token_symbol === asset.token_symbol);
+          const balance = parseFloat(asset.balance);
+          const value = balance * (price ? parseFloat(price.price_usd) : 0);
+          
+          return (
+            <View key={asset.id} style={styles.assetCard}>
+              <View style={styles.assetMain}>
+                <View style={styles.assetIcon}>
+                  <FontAwesome6 
+                    name={
+                      asset.token_symbol === 'BTC' ? 'bitcoin' : 
+                      asset.token_symbol === 'ETH' ? 'ethereum' : 
+                      'coins'
+                    } 
+                    size={18} 
+                    color="#00F0FF" 
+                  />
+                </View>
+                <View style={styles.assetInfo}>
+                  <ThemedText variant="bodyMedium" color={theme.textPrimary} style={styles.assetSymbol}>
+                    {asset.token_symbol}
+                  </ThemedText>
+                  <ThemedText variant="caption" color={theme.textMuted} style={styles.assetName}>
+                    {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
+                     asset.token_symbol === 'ETH' ? 'Ethereum' : 
+                     asset.token_symbol === 'USDT' ? 'Tether' : 
+                     'Platform Token'}
+                  </ThemedText>
+                </View>
+                <View style={styles.assetBalance}>
+                  <ThemedText variant="bodyMedium" color={theme.textPrimary} style={styles.assetAmount}>
+                    {balance.toFixed(4)}
+                  </ThemedText>
+                  <ThemedText variant="caption" color={theme.textMuted} style={styles.assetValue}>
+                    ${value.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  </ThemedText>
+                </View>
               </View>
-              <View style={styles.assetInfo}>
-                <ThemedText variant="bodyMedium" color={theme.textPrimary} style={styles.assetSymbol}>
-                  {asset.symbol}
+              <View style={styles.assetChange}>
+                <ThemedText variant="caption" color={theme.textMuted}>
+                  24H CHANGE
                 </ThemedText>
-                <ThemedText variant="caption" color={theme.textMuted} style={styles.assetName}>
-                  {asset.name}
-                </ThemedText>
-              </View>
-              <View style={styles.assetBalance}>
-                <ThemedText variant="bodyMedium" color={theme.textPrimary} style={styles.assetAmount}>
-                  {parseFloat(asset.balance).toFixed(4)}
-                </ThemedText>
-                <ThemedText variant="caption" color={theme.textMuted} style={styles.assetValue}>
-                  ${parseFloat(asset.value).toLocaleString()}
+                <ThemedText 
+                  variant="smallMedium" 
+                  color={price?.change_24h?.startsWith('+') ? '#00FF88' : '#FF003C'}
+                >
+                  {price?.change_24h || '+0.00%'}
                 </ThemedText>
               </View>
             </View>
-            <View style={styles.assetChange}>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                24H CHANGE
+          );
+        }) : (
+          <View style={styles.emptyState}>
+            <FontAwesome6 name="wallet" size={48} color={theme.textMuted} />
+            <ThemedText variant="body" color={theme.textMuted} style={{ marginTop: 16 }}>
+              暂无资产，请先创建钱包
+            </ThemedText>
+            <TouchableOpacity 
+              style={styles.createWalletBtn}
+              onPress={() => router.push('/wallet')}
+            >
+              <ThemedText variant="smallMedium" color="#0A0A0F">
+                创建钱包
               </ThemedText>
-              <ThemedText 
-                variant="smallMedium" 
-                color={asset.change.startsWith('+') ? '#00FF88' : '#FF003C'}
-              >
-                {asset.change}
-              </ThemedText>
-            </View>
+            </TouchableOpacity>
           </View>
-        ))}
+        )}
 
         <View style={styles.divider} />
 
@@ -194,35 +260,41 @@ export default function HomeScreen() {
           </ThemedText>
         </View>
 
-        {MOCK_PRICES.map((item) => (
-          <View key={item.symbol} style={styles.marketCard}>
+        {prices.map((item) => (
+          <View key={item.token_symbol} style={styles.marketCard}>
             <View style={styles.marketRow}>
               <View style={styles.marketInfo}>
                 <View style={styles.marketIcon}>
                   <FontAwesome6 
-                    name={item.symbol === 'BTC' ? 'bitcoin' : item.symbol === 'ETH' ? 'ethereum' : 'coins'} 
+                    name={
+                      item.token_symbol === 'BTC' ? 'bitcoin' : 
+                      item.token_symbol === 'ETH' ? 'ethereum' : 
+                      'coins'
+                    } 
                     size={16} 
                     color="#00F0FF" 
                   />
                 </View>
                 <View>
                   <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                    {item.symbol}
+                    {item.token_symbol}
                   </ThemedText>
                   <ThemedText variant="caption" color={theme.textMuted}>
-                    {item.symbol === 'BTC' ? 'Bitcoin' : item.symbol === 'ETH' ? 'Ethereum' : 'Platform'}
+                    {item.token_symbol === 'BTC' ? 'Bitcoin' : 
+                     item.token_symbol === 'ETH' ? 'Ethereum' : 
+                     'Platform'}
                   </ThemedText>
                 </View>
               </View>
               <View style={styles.marketPrice}>
                 <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                  ${parseFloat(item.price).toLocaleString()}
+                  ${parseFloat(item.price_usd).toLocaleString()}
                 </ThemedText>
                 <ThemedText 
                   variant="captionMedium" 
-                  color={item.change.startsWith('+') ? '#00FF88' : '#FF003C'}
+                  color={item.change_24h?.startsWith('+') ? '#00FF88' : '#FF003C'}
                 >
-                  {item.change}
+                  {item.change_24h || '+0.00%'}
                 </ThemedText>
               </View>
             </View>

@@ -3,61 +3,74 @@ import { Spacing, BorderRadius, Theme } from '@/constants/theme';
 
 export const createStyles = (theme: Theme) => {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: '#0A0A0F',
-    },
     scrollContent: {
-      paddingHorizontal: Spacing.lg,
-      paddingTop: Spacing['2xl'],
-      paddingBottom: Spacing['6xl'],
+      flexGrow: 1,
+      paddingHorizontal: Spacing.xl,
+      paddingBottom: Spacing['3xl'],
     },
-    
     header: {
-      marginBottom: Spacing['2xl'],
+      paddingVertical: Spacing.xl,
     },
-    
-    // Wallet Card
+    emptyState: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: Spacing.xl,
+    },
+    emptyIcon: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: Spacing.xl,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.3)',
+    },
     walletCard: {
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.15)',
+      borderRadius: BorderRadius.xl,
       padding: Spacing.xl,
-      marginBottom: Spacing.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
+      marginBottom: Spacing.xl,
     },
     walletHeader: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: Spacing.lg,
+      marginBottom: Spacing.xl,
     },
     walletIcon: {
       width: 48,
       height: 48,
-      borderRadius: BorderRadius.md,
-      backgroundColor: 'rgba(0,240,255,0.1)',
+      borderRadius: 24,
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.lg,
     },
     walletAddress: {
       fontFamily: 'monospace',
+      fontSize: 12,
     },
     copyBtn: {
-      padding: Spacing.sm,
+      width: 44,
+      height: 44,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
+      borderRadius: BorderRadius.lg,
     },
-    
-    // Actions
     actions: {
       flexDirection: 'row',
       gap: Spacing.md,
-      marginTop: Spacing.lg,
     },
     actionBtn: {
       flex: 1,
       backgroundColor: '#00F0FF',
       paddingVertical: Spacing.lg,
-      borderRadius: BorderRadius.sm,
+      borderRadius: BorderRadius.lg,
       alignItems: 'center',
     },
     secondaryBtn: {
@@ -65,31 +78,24 @@ export const createStyles = (theme: Theme) => {
       borderWidth: 1,
       borderColor: '#00F0FF',
     },
-    
-    // Section
     sectionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
       marginBottom: Spacing.lg,
     },
-    
-    // Asset Item
     assetItem: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: '#12121A',
-      borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: 'rgba(0,240,255,0.12)',
+      borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
-      marginBottom: Spacing.md,
+      marginBottom: Spacing.sm,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.1)',
     },
     assetIcon: {
       width: 44,
       height: 44,
-      borderRadius: BorderRadius.md,
-      backgroundColor: 'rgba(0,240,255,0.1)',
+      borderRadius: 22,
+      backgroundColor: 'rgba(0, 240, 255, 0.1)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.lg,
@@ -100,20 +106,52 @@ export const createStyles = (theme: Theme) => {
     assetBalance: {
       alignItems: 'flex-end',
     },
-    
-    // Empty
-    emptyState: {
+    emptyAssets: {
       alignItems: 'center',
-      paddingVertical: Spacing['4xl'],
+      paddingVertical: Spacing['2xl'],
     },
-    emptyIcon: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: 'rgba(0,240,255,0.1)',
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.8)',
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: Spacing.xl,
+    },
+    modalContent: {
+      backgroundColor: '#12121A',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      width: '90%',
+      maxWidth: 400,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.3)',
+    },
+    modalInput: {
+      backgroundColor: '#0A0A0F',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      color: theme.textPrimary,
+      fontSize: 16,
+      borderWidth: 1,
+      borderColor: 'rgba(0, 240, 255, 0.2)',
+      marginBottom: Spacing.lg,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      gap: Spacing.md,
+    },
+    modalCancelBtn: {
+      flex: 1,
+      paddingVertical: Spacing.lg,
+      borderRadius: BorderRadius.lg,
+      alignItems: 'center',
+      backgroundColor: '#1A1A2E',
+    },
+    modalConfirmBtn: {
+      flex: 1,
+      backgroundColor: '#00F0FF',
+      paddingVertical: Spacing.lg,
+      borderRadius: BorderRadius.lg,
+      alignItems: 'center',
     },
   });
 };

@@ -25,7 +25,10 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: '#0A0A0F' },
           }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="login" />
             <Stack.Screen name="wallet" />
+            <Stack.Screen name="wallet-receive" />
+            <Stack.Screen name="wallet-send" />
             <Stack.Screen name="kyc" />
           </Stack>
           <Toast />

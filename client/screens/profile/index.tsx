@@ -1,29 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { 
   ScrollView, 
   View, 
   TouchableOpacity, 
   RefreshControl,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
+import { useAuth } from '@/contexts/AuthContext';
+import { referralApi } from '@/services/api';
 import { createStyles } from './styles';
-
-// 模拟用户数据
-const MOCK_USER = {
-  phone: '138****1234',
-  nickname: 'Crypto User',
-  referralCode: 'ABC12345',
-  isKycVerified: true,
-  directCount: 12,
-  teamCount: 156,
-  totalReward: '1,234.56',
-};
 
 const MENU_ITEMS = [
   { icon: 'wallet', label: '我的钱包', route: '/wallet' },
@@ -38,24 +30,72 @@ export default function ProfileScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
+  const { user, referralStats, isLoading: authLoading, logout, refreshUser } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
 
-  const onRefresh = () => {
+  // 如果未登录，跳转到登录页
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace('/login');
+    }
+  }, [authLoading, user]);
+
+  const onRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 2000);
+    await refreshUser();
+    setRefreshing(false);
   };
 
   const handleCopyReferralCode = () => {
-    Alert.alert('复制成功', `推荐码: ${MOCK_USER.referralCode}`);
+    if (user?.referral_code) {
+      Alert.alert('复制成功', `推荐码: ${user.referral_code}`);
+    }
   };
 
   const handleKYC = () => {
-    if (MOCK_USER.isKycVerified) {
+    if (user?.is_kyc_verified) {
       Alert.alert('提示', '您已完成KYC认证');
     } else {
       router.push('/kyc');
     }
   };
+
+  const handleLogout = () => {
+    Alert.alert(
+      '退出登录',
+      '确定要退出登录吗？',
+      [
+        { text: '取消', style: 'cancel' },
+        { 
+          text: '确定', 
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            router.replace('/login');
+          }
+        }
+      ]
+    );
+  };
+
+  const handleMenuPress = (route: string) => {
+    // 检查路由是否存在，如果不存在则显示提示
+    Alert.alert('功能开发中', '该功能正在开发中，敬请期待');
+  };
+
+  if (authLoading) {
+    return (
+      <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color="#00F0FF" />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
@@ -75,17 +115,17 @@ export default function ProfileScreen() {
             <FontAwesome6 name="user" size={32} color="#00F0FF" />
           </View>
           <ThemedText variant="h4" color={theme.textPrimary} style={styles.nickname}>
-            {MOCK_USER.nickname}
+            {user.nickname || '用户'}
           </ThemedText>
           <ThemedText variant="body" color={theme.textSecondary}>
-            {MOCK_USER.phone}
+            {user.phone}
           </ThemedText>
           <View style={styles.referralCode}>
             <ThemedText variant="caption" color={theme.textMuted}>
               推荐码:
             </ThemedText>
             <ThemedText variant="bodyMedium" color="#00F0FF">
-              {MOCK_USER.referralCode}
+              {user.referral_code}
             </ThemedText>
             <TouchableOpacity style={styles.copyBtn} onPress={handleCopyReferralCode}>
               <FontAwesome6 name="copy" size={14} color="#00F0FF" />
@@ -97,7 +137,7 @@ export default function ProfileScreen() {
         <View style={styles.statsGrid}>
           <View style={styles.statItem}>
             <ThemedText variant="stat" color={theme.textPrimary}>
-              {MOCK_USER.directCount}
+              {referralStats?.direct_count || 0}
             </ThemedText>
             <ThemedText variant="label" color={theme.textMuted}>
               直推人数
@@ -106,7 +146,7 @@ export default function ProfileScreen() {
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
             <ThemedText variant="stat" color={theme.textPrimary}>
-              {MOCK_USER.teamCount}
+              {referralStats?.team_count || 0}
             </ThemedText>
             <ThemedText variant="label" color={theme.textMuted}>
               团队人数
@@ -115,7 +155,7 @@ export default function ProfileScreen() {
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
             <ThemedText variant="stat" color="#00FF88">
-              {MOCK_USER.totalReward}
+              {referralStats?.total_reward || '0'}
             </ThemedText>
             <ThemedText variant="label" color={theme.textMuted}>
               总收益
@@ -126,11 +166,11 @@ export default function ProfileScreen() {
         {/* KYC Card */}
         <View style={styles.kycCard}>
           <View style={styles.kycStatus}>
-            <View style={[styles.kycIcon, MOCK_USER.isKycVerified ? styles.kycVerified : styles.kycPending]}>
+            <View style={[styles.kycIcon, user.is_kyc_verified ? styles.kycVerified : styles.kycPending]}>
               <FontAwesome6 
-                name={MOCK_USER.isKycVerified ? 'shield-check' : 'shield-halved'} 
+                name={user.is_kyc_verified ? 'shield-check' : 'shield-halved'} 
                 size={20} 
-                color={MOCK_USER.isKycVerified ? '#00FF88' : '#FFB800'} 
+                color={user.is_kyc_verified ? '#00FF88' : '#FFB800'} 
               />
             </View>
             <View>
@@ -139,13 +179,13 @@ export default function ProfileScreen() {
               </ThemedText>
               <ThemedText 
                 variant="caption" 
-                color={MOCK_USER.isKycVerified ? '#00FF88' : '#FFB800'}
+                color={user.is_kyc_verified ? '#00FF88' : '#FFB800'}
               >
-                {MOCK_USER.isKycVerified ? '已认证' : '未认证'}
+                {user.is_kyc_verified ? '已认证' : '未认证'}
               </ThemedText>
             </View>
           </View>
-          {!MOCK_USER.isKycVerified && (
+          {!user.is_kyc_verified && (
             <TouchableOpacity style={styles.kycButton} onPress={handleKYC}>
               <ThemedText variant="smallMedium" color="#0A0A0F">
                 立即认证
@@ -162,23 +202,23 @@ export default function ProfileScreen() {
           <View style={styles.referralStats}>
             <View style={styles.referralStat}>
               <ThemedText variant="stat" color="#00F0FF">
-                10
-              </ThemedText>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                可解锁层数
-              </ThemedText>
-            </View>
-            <View style={styles.referralStat}>
-              <ThemedText variant="stat" color={theme.textPrimary}>
-                S1
+                {referralStats?.level || 1}
               </ThemedText>
               <ThemedText variant="caption" color={theme.textMuted}>
                 当前级别
               </ThemedText>
             </View>
             <View style={styles.referralStat}>
+              <ThemedText variant="stat" color={theme.textPrimary}>
+                S{referralStats?.level || 1}
+              </ThemedText>
+              <ThemedText variant="caption" color={theme.textMuted}>
+                级别名称
+              </ThemedText>
+            </View>
+            <View style={styles.referralStat}>
               <ThemedText variant="stat" color="#00FF88">
-                +{MOCK_USER.totalReward}
+                +{referralStats?.total_reward || '0'}
               </ThemedText>
               <ThemedText variant="caption" color={theme.textMuted}>
                 累计奖励
@@ -196,10 +236,10 @@ export default function ProfileScreen() {
             <TouchableOpacity 
               key={item.route} 
               style={styles.menuItem}
-              onPress={() => router.push(item.route as any)}
+              onPress={() => handleMenuPress(item.route)}
             >
               <View style={styles.menuIcon}>
-                <FontAwesome6 name={item.icon} size={18} color="#00F0FF" />
+                <FontAwesome6 name={item.icon as any} size={18} color="#00F0FF" />
               </View>
               <View style={styles.menuContent}>
                 <ThemedText variant="body" color={theme.textPrimary}>
@@ -214,7 +254,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Logout Button */}
-        <TouchableOpacity style={styles.logoutButton}>
+        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <ThemedText variant="smallMedium" color="#FF003C">
             退出登录
           </ThemedText>
