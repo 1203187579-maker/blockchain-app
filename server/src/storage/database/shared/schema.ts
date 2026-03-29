@@ -1,0 +1,375 @@
+import { pgTable, serial, varchar, timestamp, boolean, integer, numeric, text, jsonb, index, uniqueIndex } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+
+// ==================== 系统表 ====================
+export const healthCheck = pgTable("health_check", {
+	id: serial().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
+});
+
+// ==================== 用户相关 ====================
+
+// 用户表
+export const users = pgTable("users", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	phone: varchar("phone", { length: 20 }).unique(),
+	email: varchar("email", { length: 100 }),
+	password_hash: varchar("password_hash", { length: 255 }),
+	nickname: varchar("nickname", { length: 50 }),
+	avatar_url: varchar("avatar_url", { length: 500 }),
+	referral_code: varchar("referral_code", { length: 20 }).unique(), // 我的推广码
+	referred_by: varchar("referred_by", { length: 36 }), // 推荐人ID
+	is_kyc_verified: boolean("is_kyc_verified").default(false).notNull(),
+	is_active: boolean("is_active").default(true).notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("users_phone_idx").on(table.phone),
+	index("users_referral_code_idx").on(table.referral_code),
+	index("users_referred_by_idx").on(table.referred_by),
+]);
+
+// 钱包表
+export const wallets = pgTable("wallets", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	wallet_type: varchar("wallet_type", { length: 20 }).notNull(), // created, imported
+	address: varchar("address", { length: 100 }).notNull(),
+	encrypted_mnemonic: text("encrypted_mnemonic"), // 加密后的助记词
+	encrypted_private_key: text("encrypted_private_key"), // 加密后的私钥
+	is_primary: boolean("is_primary").default(false).notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("wallets_user_id_idx").on(table.user_id),
+	uniqueIndex("wallets_address_idx").on(table.address),
+]);
+
+// 资产表
+export const assets = pgTable("assets", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	wallet_id: varchar("wallet_id", { length: 36 }).references(() => wallets.id),
+	token_symbol: varchar("token_symbol", { length: 20 }).notNull(), // BTC, ETH, USDT, PLATFORM
+	balance: numeric("balance", { precision: 20, scale: 8 }).default("0").notNull(),
+	frozen_balance: numeric("frozen_balance", { precision: 20, scale: 8 }).default("0").notNull(), // 冻结余额
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("assets_user_id_idx").on(table.user_id),
+	index("assets_wallet_id_idx").on(table.wallet_id),
+	index("assets_token_symbol_idx").on(table.token_symbol),
+]);
+
+// KYC认证记录表
+export const kycRecords = pgTable("kyc_records", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	face_hash: varchar("face_hash", { length: 64 }).notNull(), // 人脸特征哈希，防重复认证
+	liveness_score: numeric("liveness_score", { precision: 5, scale: 2 }), // 活体检测分数
+	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, approved, rejected
+	reject_reason: varchar("reject_reason", { length: 200 }),
+	reviewer_id: varchar("reviewer_id", { length: 36 }), // 审核人ID
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("kyc_records_user_id_idx").on(table.user_id),
+	index("kyc_records_face_hash_idx").on(table.face_hash),
+	index("kyc_records_status_idx").on(table.status),
+]);
+
+// ==================== 质押相关 ====================
+
+// 质押记录表
+export const stakeRecords = pgTable("stake_records", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	stake_type: varchar("stake_type", { length: 20 }).notNull(), // flexible, fixed_180, fixed_360
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	token_symbol: varchar("token_symbol", { length: 20 }).default("PLATFORM").notNull(),
+	daily_rate: numeric("daily_rate", { precision: 8, scale: 6 }).notNull(), // 日利率
+	start_date: timestamp("start_date", { withTimezone: true }).notNull(),
+	end_date: timestamp("end_date", { withTimezone: true }), // 定期质押结束日期
+	status: varchar("status", { length: 20 }).default("active").notNull(), // active, redeemed, expired
+	total_reward: numeric("total_reward", { precision: 20, scale: 8 }).default("0").notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("stake_records_user_id_idx").on(table.user_id),
+	index("stake_records_status_idx").on(table.status),
+	index("stake_records_stake_type_idx").on(table.stake_type),
+]);
+
+// 收益发放表
+export const stakeRewards = pgTable("stake_rewards", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	stake_record_id: varchar("stake_record_id", { length: 36 }).notNull().references(() => stakeRecords.id),
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	reward_date: timestamp("reward_date", { withTimezone: true }).notNull(),
+	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, claimed
+	claimed_at: timestamp("claimed_at", { withTimezone: true }),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("stake_rewards_user_id_idx").on(table.user_id),
+	index("stake_rewards_stake_record_id_idx").on(table.stake_record_id),
+	index("stake_rewards_status_idx").on(table.status),
+	index("stake_rewards_reward_date_idx").on(table.reward_date),
+]);
+
+// ==================== C2C交易相关 ====================
+
+// 买单表
+export const buyOrders = pgTable("buy_orders", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	token_symbol: varchar("token_symbol", { length: 20 }).default("USDT").notNull(),
+	price: numeric("price", { precision: 20, scale: 8 }).notNull(), // 单价
+	total_price: numeric("total_price", { precision: 20, scale: 8 }).notNull(), // 总价
+	order_type: varchar("order_type", { length: 20 }).notNull(), // small, big - 大小单分区
+	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, matched, completed, cancelled
+	expired_at: timestamp("expired_at", { withTimezone: true }), // 过期时间
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("buy_orders_user_id_idx").on(table.user_id),
+	index("buy_orders_status_idx").on(table.status),
+	index("buy_orders_order_type_idx").on(table.order_type),
+	index("buy_orders_created_at_idx").on(table.created_at),
+]);
+
+// C2C订单表
+export const c2cOrders = pgTable("c2c_orders", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	buy_order_id: varchar("buy_order_id", { length: 36 }).notNull().references(() => buyOrders.id),
+	buyer_id: varchar("buyer_id", { length: 36 }).notNull().references(() => users.id),
+	seller_id: varchar("seller_id", { length: 36 }).notNull().references(() => users.id),
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	token_symbol: varchar("token_symbol", { length: 20 }).default("USDT").notNull(),
+	price: numeric("price", { precision: 20, scale: 8 }).notNull(),
+	total_price: numeric("total_price", { precision: 20, scale: 8 }).notNull(),
+	fee: numeric("fee", { precision: 20, scale: 8 }).notNull(), // 手续费
+	status: varchar("status", { length: 20 }).default("pending_payment").notNull(), // pending_payment, paid, completed, cancelled, appealing
+	payment_proof: text("payment_proof"), // 付款凭证图片URL
+	paid_at: timestamp("paid_at", { withTimezone: true }),
+	completed_at: timestamp("completed_at", { withTimezone: true }),
+	cancelled_at: timestamp("cancelled_at", { withTimezone: true }),
+	cancel_reason: varchar("cancel_reason", { length: 200 }),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("c2c_orders_buy_order_id_idx").on(table.buy_order_id),
+	index("c2c_orders_buyer_id_idx").on(table.buyer_id),
+	index("c2c_orders_seller_id_idx").on(table.seller_id),
+	index("c2c_orders_status_idx").on(table.status),
+	index("c2c_orders_created_at_idx").on(table.created_at),
+]);
+
+// 聊天消息表
+export const c2cChats = pgTable("c2c_chats", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	order_id: varchar("order_id", { length: 36 }).notNull().references(() => c2cOrders.id),
+	sender_id: varchar("sender_id", { length: 36 }).notNull().references(() => users.id),
+	message: text("message").notNull(),
+	message_type: varchar("message_type", { length: 20 }).default("text").notNull(), // text, image
+	is_read: boolean("is_read").default(false).notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("c2c_chats_order_id_idx").on(table.order_id),
+	index("c2c_chats_sender_id_idx").on(table.sender_id),
+	index("c2c_chats_created_at_idx").on(table.created_at),
+]);
+
+// 申诉单表
+export const appeals = pgTable("appeals", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	order_id: varchar("order_id", { length: 36 }).notNull().references(() => c2cOrders.id),
+	appellant_id: varchar("appellant_id", { length: 36 }).notNull().references(() => users.id),
+	reason: text("reason").notNull(),
+	evidence: text("evidence"), // 证据图片URL，JSON数组
+	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, processing, resolved
+	result: varchar("result", { length: 20 }), // buyer_win, seller_win
+	handler_id: varchar("handler_id", { length: 36 }), // 处理人ID
+	handler_note: text("handler_note"),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("appeals_order_id_idx").on(table.order_id),
+	index("appeals_appellant_id_idx").on(table.appellant_id),
+	index("appeals_status_idx").on(table.status),
+]);
+
+// ==================== 推广体系 ====================
+
+// 推荐关系统计表
+export const referralStats = pgTable("referral_stats", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id).unique(),
+	level: integer("level").default(1).notNull(), // S1-S6级别
+	direct_count: integer("direct_count").default(0).notNull(), // 直推人数
+	direct_stake: numeric("direct_stake", { precision: 20, scale: 8 }).default("0").notNull(), // 直推质押总额
+	team_count: integer("team_count").default(0).notNull(), // 团队人数
+	team_stake: numeric("team_stake", { precision: 20, scale: 8 }).default("0").notNull(), // 团队质押总额
+	big_zone_stake: numeric("big_zone_stake", { precision: 20, scale: 8 }).default("0").notNull(), // 大区质押
+	small_zone_stake: numeric("small_zone_stake", { precision: 20, scale: 8 }).default("0").notNull(), // 小区质押
+	total_reward: numeric("total_reward", { precision: 20, scale: 8 }).default("0").notNull(), // 总奖励
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("referral_stats_user_id_idx").on(table.user_id),
+	index("referral_stats_level_idx").on(table.level),
+]);
+
+// 层级收益记录表
+export const referralRewards = pgTable("referral_rewards", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id), // 获得奖励的用户
+	from_user_id: varchar("from_user_id", { length: 36 }).notNull().references(() => users.id), // 贡献奖励的用户
+	level: integer("level").notNull(), // 第几层
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	source_type: varchar("source_type", { length: 20 }).notNull(), // stake, c2c
+	source_id: varchar("source_id", { length: 36 }), // 来源记录ID
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("referral_rewards_user_id_idx").on(table.user_id),
+	index("referral_rewards_from_user_id_idx").on(table.from_user_id),
+	index("referral_rewards_created_at_idx").on(table.created_at),
+]);
+
+// ==================== 配置相关 ====================
+
+// 系统配置表
+export const systemConfig = pgTable("system_config", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	config_key: varchar("config_key", { length: 100 }).notNull().unique(),
+	config_value: text("config_value").notNull(),
+	description: varchar("description", { length: 200 }),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	uniqueIndex("system_config_key_idx").on(table.config_key),
+]);
+
+// 代币价格表
+export const tokenPrices = pgTable("token_prices", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	token_symbol: varchar("token_symbol", { length: 20 }).notNull().unique(),
+	price_usd: numeric("price_usd", { precision: 20, scale: 8 }).notNull(),
+	change_24h: numeric("change_24h", { precision: 10, scale: 4 }), // 24h涨跌幅
+	is_platform_token: boolean("is_platform_token").default(false).notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	uniqueIndex("token_prices_symbol_idx").on(table.token_symbol),
+]);
+
+// 质押配置表
+export const stakeConfig = pgTable("stake_config", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	stake_type: varchar("stake_type", { length: 20 }).notNull(), // flexible, fixed_180, fixed_360
+	daily_rate: numeric("daily_rate", { precision: 8, scale: 6 }).notNull(),
+	duration_days: integer("duration_days"), // 定期天数
+	min_amount: numeric("min_amount", { precision: 20, scale: 8 }).default("100").notNull(),
+	is_active: boolean("is_active").default(true).notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("stake_config_stake_type_idx").on(table.stake_type),
+]);
+
+// 推广配置表
+export const referralConfig = pgTable("referral_config", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	level: integer("level").notNull(), // 1-10层
+	reward_rate: numeric("reward_rate", { precision: 5, scale: 4 }).notNull(), // 奖励比例
+	required_direct_count: integer("required_direct_count").default(0).notNull(), // 解锁所需直推人数
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("referral_config_level_idx").on(table.level),
+]);
+
+// 级差配置表
+export const levelConfig = pgTable("level_config", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	level_name: varchar("level_name", { length: 20 }).notNull(), // S1-S6
+	min_team_stake: numeric("min_team_stake", { precision: 20, scale: 8 }).notNull(), // 业绩门槛
+	big_zone_rate: numeric("big_zone_rate", { precision: 5, scale: 4 }), // 大区奖励比例
+	small_zone_rate: numeric("small_zone_rate", { precision: 5, scale: 4 }), // 小区奖励比例
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("level_config_level_name_idx").on(table.level_name),
+]);
+
+// ==================== 流水相关 ====================
+
+// 交易流水表
+export const transactions = pgTable("transactions", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	type: varchar("type", { length: 30 }).notNull(), // deposit, withdraw, transfer, stake, reward, c2c_buy, c2c_sell, airdrop
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	token_symbol: varchar("token_symbol", { length: 20 }).notNull(),
+	balance_before: numeric("balance_before", { precision: 20, scale: 8 }).notNull(),
+	balance_after: numeric("balance_after", { precision: 20, scale: 8 }).notNull(),
+	from_address: varchar("from_address", { length: 100 }),
+	to_address: varchar("to_address", { length: 100 }),
+	related_id: varchar("related_id", { length: 36 }), // 关联记录ID
+	status: varchar("status", { length: 20 }).default("completed").notNull(), // pending, completed, failed
+	note: varchar("note", { length: 200 }),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("transactions_user_id_idx").on(table.user_id),
+	index("transactions_type_idx").on(table.type),
+	index("transactions_status_idx").on(table.status),
+	index("transactions_created_at_idx").on(table.created_at),
+]);
+
+// ==================== 管理后台 ====================
+
+// 管理员表
+export const adminUsers = pgTable("admin_users", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	username: varchar("username", { length: 50 }).notNull().unique(),
+	password_hash: varchar("password_hash", { length: 255 }).notNull(),
+	nickname: varchar("nickname", { length: 50 }),
+	role: varchar("role", { length: 20 }).default("admin").notNull(), // super_admin, admin
+	permissions: jsonb("permissions").default([]), // 权限列表
+	is_active: boolean("is_active").default(true).notNull(),
+	last_login_at: timestamp("last_login_at", { withTimezone: true }),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	uniqueIndex("admin_users_username_idx").on(table.username),
+]);
+
+// 管理员操作日志表
+export const adminLogs = pgTable("admin_logs", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	admin_id: varchar("admin_id", { length: 36 }).notNull().references(() => adminUsers.id),
+	action: varchar("action", { length: 50 }).notNull(),
+	target_type: varchar("target_type", { length: 50 }), // 操作对象类型
+	target_id: varchar("target_id", { length: 36 }), // 操作对象ID
+	details: jsonb("details"), // 操作详情
+	ip_address: varchar("ip_address", { length: 50 }),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("admin_logs_admin_id_idx").on(table.admin_id),
+	index("admin_logs_action_idx").on(table.action),
+	index("admin_logs_created_at_idx").on(table.created_at),
+]);
+
+// 空投记录表
+export const airdropRecords = pgTable("airdrop_records", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	token_symbol: varchar("token_symbol", { length: 20 }).default("PLATFORM").notNull(),
+	type: varchar("type", { length: 20 }).notNull(), // kyc_reward, referral_reward, promo
+	status: varchar("status", { length: 20 }).default("completed").notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("airdrop_records_user_id_idx").on(table.user_id),
+	index("airdrop_records_type_idx").on(table.type),
+]);

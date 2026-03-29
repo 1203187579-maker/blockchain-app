@@ -1,0 +1,653 @@
+import { Router } from 'express';
+import type { Request, Response } from 'express';
+import { getSupabaseClient } from '../storage/database/supabase-client';
+import { generateId, successResponse, errorResponse, getPaginationParams } from '../utils';
+
+const router = Router();
+
+/**
+ * 获取买单列表
+ * GET /api/v1/c2c/buy-orders
+ * Headers: Authorization: Bearer <token>
+ * Query: page, limit, order_type?
+ */
+router.get('/buy-orders', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_type } = req.query;
+    const { limit, offset } = getPaginationParams(req.query);
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 构建查询
+    let query = client
+      .from('buy_orders')
+      .select('*', { count: 'exact' })
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true })
+      .range(offset, offset + limit - 1);
+
+    if (order_type) {
+      query = query.eq('order_type', order_type);
+    }
+
+    const { data: orders, count, error } = await query;
+
+    if (error) throw error;
+
+    res.json(successResponse({
+      orders,
+      total: count,
+      page: parseInt(req.query.page as string) || 1,
+      limit,
+    }));
+  } catch (error: any) {
+    console.error('Get buy orders error:', error);
+    res.status(500).json(errorResponse(error.message || '获取买单列表失败'));
+  }
+});
+
+/**
+ * 发布买单
+ * POST /api/v1/c2c/buy-orders
+ * Headers: Authorization: Bearer <token>
+ * Body: { amount, price, token_symbol?, expired_hours? }
+ */
+router.post('/buy-orders', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { amount, price, token_symbol = 'USDT', expired_hours = 24 } = req.body;
+    const client = getSupabaseClient();
+
+    if (!amount || !price) {
+      return res.status(400).json(errorResponse('参数不完整'));
+    }
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取大小单阈值配置
+    const { data: config } = await client
+      .from('system_config')
+      .select('*')
+      .eq('config_key', 'c2c_big_order_threshold')
+      .maybeSingle();
+
+    const bigThreshold = parseFloat(config?.config_value || '10000');
+    const orderAmount = parseFloat(amount);
+    const totalPrice = orderAmount * parseFloat(price);
+
+    // 判断大小单
+    const orderType = totalPrice >= bigThreshold ? 'big' : 'small';
+
+    // 计算过期时间
+    const expiredAt = new Date(Date.now() + expired_hours * 60 * 60 * 1000);
+
+    // 创建买单
+    const orderId = generateId();
+    const { error: orderError } = await client
+      .from('buy_orders')
+      .insert({
+        id: orderId,
+        user_id: session.user_id,
+        amount: amount.toString(),
+        token_symbol,
+        price: price.toString(),
+        total_price: totalPrice.toString(),
+        order_type: orderType,
+        status: 'pending',
+        expired_at: expiredAt.toISOString(),
+      });
+
+    if (orderError) throw orderError;
+
+    res.json(successResponse({
+      order: {
+        id: orderId,
+        amount,
+        price,
+        total_price: totalPrice,
+        order_type: orderType,
+        expired_at: expiredAt,
+      },
+    }, '买单发布成功'));
+  } catch (error: any) {
+    console.error('Create buy order error:', error);
+    res.status(500).json(errorResponse(error.message || '发布买单失败'));
+  }
+});
+
+/**
+ * 出售给买单（匹配）
+ * POST /api/v1/c2c/sell
+ * Headers: Authorization: Bearer <token>
+ * Body: { buy_order_id, amount? }
+ */
+router.post('/sell', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { buy_order_id, amount } = req.body;
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取买单
+    const { data: buyOrder } = await client
+      .from('buy_orders')
+      .select('*')
+      .eq('id', buy_order_id)
+      .eq('status', 'pending')
+      .maybeSingle();
+
+    if (!buyOrder) {
+      return res.status(400).json(errorResponse('买单不存在或已被匹配'));
+    }
+
+    if (buyOrder.user_id === session.user_id) {
+      return res.status(400).json(errorResponse('不能出售给自己的买单'));
+    }
+
+    // 检查过期
+    if (new Date(buyOrder.expired_at) < new Date()) {
+      return res.status(400).json(errorResponse('买单已过期'));
+    }
+
+    // 确定出售数量
+    const sellAmount = amount ? parseFloat(amount) : parseFloat(buyOrder.amount);
+    if (sellAmount > parseFloat(buyOrder.amount)) {
+      return res.status(400).json(errorResponse('出售数量超过买单数量'));
+    }
+
+    // 检查余额
+    const { data: sellerAsset } = await client
+      .from('assets')
+      .select('*')
+      .eq('user_id', session.user_id)
+      .eq('token_symbol', buyOrder.token_symbol)
+      .maybeSingle();
+
+    if (!sellerAsset || parseFloat(sellerAsset.balance) < sellAmount) {
+      return res.status(400).json(errorResponse('余额不足'));
+    }
+
+    // 获取手续费配置
+    const { data: feeConfig } = await client
+      .from('system_config')
+      .select('*')
+      .eq('config_key', 'c2c_fee_rate')
+      .maybeSingle();
+
+    const feeRate = parseFloat(feeConfig?.config_value || '0.05');
+    const totalPrice = sellAmount * parseFloat(buyOrder.price);
+    const fee = totalPrice * feeRate;
+
+    // 创建订单
+    const orderId = generateId();
+    const { error: orderError } = await client
+      .from('c2c_orders')
+      .insert({
+        id: orderId,
+        buy_order_id: buy_order_id,
+        buyer_id: buyOrder.user_id,
+        seller_id: session.user_id,
+        amount: sellAmount.toString(),
+        token_symbol: buyOrder.token_symbol,
+        price: buyOrder.price,
+        total_price: totalPrice.toString(),
+        fee: fee.toString(),
+        status: 'pending_payment',
+      });
+
+    if (orderError) throw orderError;
+
+    // 冻结卖家资产
+    const newSellerBalance = parseFloat(sellerAsset.balance) - sellAmount;
+    await client
+      .from('assets')
+      .update({
+        balance: newSellerBalance.toString(),
+        frozen_balance: (parseFloat(sellerAsset.frozen_balance) + sellAmount).toString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', sellerAsset.id);
+
+    // 更新买单状态
+    if (sellAmount >= parseFloat(buyOrder.amount)) {
+      await client
+        .from('buy_orders')
+        .update({ status: 'matched' })
+        .eq('id', buy_order_id);
+    } else {
+      // 部分匹配，减少买单数量
+      await client
+        .from('buy_orders')
+        .update({
+          amount: (parseFloat(buyOrder.amount) - sellAmount).toString(),
+          total_price: ((parseFloat(buyOrder.amount) - sellAmount) * parseFloat(buyOrder.price)).toString(),
+        })
+        .eq('id', buy_order_id);
+    }
+
+    res.json(successResponse({
+      order: {
+        id: orderId,
+        amount: sellAmount,
+        price: buyOrder.price,
+        total_price: totalPrice,
+        fee,
+        status: 'pending_payment',
+      },
+    }, '匹配成功，等待买家付款'));
+  } catch (error: any) {
+    console.error('Sell error:', error);
+    res.status(500).json(errorResponse(error.message || '出售失败'));
+  }
+});
+
+/**
+ * 获取我的订单
+ * GET /api/v1/c2c/my-orders
+ * Headers: Authorization: Bearer <token>
+ * Query: page, limit, status?, role?
+ */
+router.get('/my-orders', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { status, role } = req.query;
+    const { limit, offset } = getPaginationParams(req.query);
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 构建查询
+    let query = client
+      .from('c2c_orders')
+      .select(`
+        *,
+        buyer:users!c2c_orders_buyer_id_fkey(id, phone, nickname, avatar_url),
+        seller:users!c2c_orders_seller_id_fkey(id, phone, nickname, avatar_url)
+      `, { count: 'exact' })
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    // 根据角色筛选
+    if (role === 'buyer') {
+      query = query.eq('buyer_id', session.user_id);
+    } else if (role === 'seller') {
+      query = query.eq('seller_id', session.user_id);
+    } else {
+      query = query.or(`buyer_id.eq.${session.user_id},seller_id.eq.${session.user_id}`);
+    }
+
+    if (status) {
+      query = query.eq('status', status);
+    }
+
+    const { data: orders, count, error } = await query;
+
+    if (error) throw error;
+
+    res.json(successResponse({
+      orders,
+      total: count,
+      page: parseInt(req.query.page as string) || 1,
+      limit,
+    }));
+  } catch (error: any) {
+    console.error('Get my orders error:', error);
+    res.status(500).json(errorResponse(error.message || '获取订单列表失败'));
+  }
+});
+
+/**
+ * 确认付款（买家）
+ * POST /api/v1/c2c/confirm-payment
+ * Headers: Authorization: Bearer <token>
+ * Body: { order_id, payment_proof? }
+ */
+router.post('/confirm-payment', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id, payment_proof } = req.body;
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取订单
+    const { data: order } = await client
+      .from('c2c_orders')
+      .select('*')
+      .eq('id', order_id)
+      .eq('buyer_id', session.user_id)
+      .eq('status', 'pending_payment')
+      .maybeSingle();
+
+    if (!order) {
+      return res.status(400).json(errorResponse('订单不存在或状态不正确'));
+    }
+
+    // 更新订单状态
+    await client
+      .from('c2c_orders')
+      .update({
+        status: 'paid',
+        payment_proof,
+        paid_at: new Date().toISOString(),
+      })
+      .eq('id', order_id);
+
+    res.json(successResponse(null, '已确认付款，等待卖家放币'));
+  } catch (error: any) {
+    console.error('Confirm payment error:', error);
+    res.status(500).json(errorResponse(error.message || '确认付款失败'));
+  }
+});
+
+/**
+ * 放币（卖家）
+ * POST /api/v1/c2c/release
+ * Headers: Authorization: Bearer <token>
+ * Body: { order_id }
+ */
+router.post('/release', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id } = req.body;
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取订单
+    const { data: order } = await client
+      .from('c2c_orders')
+      .select('*')
+      .eq('id', order_id)
+      .eq('seller_id', session.user_id)
+      .eq('status', 'paid')
+      .maybeSingle();
+
+    if (!order) {
+      return res.status(400).json(errorResponse('订单不存在或状态不正确'));
+    }
+
+    // 获取买家资产
+    const { data: buyerAsset } = await client
+      .from('assets')
+      .select('*')
+      .eq('user_id', order.buyer_id)
+      .eq('token_symbol', order.token_symbol)
+      .maybeSingle();
+
+    // 获取卖家冻结资产
+    const { data: sellerAsset } = await client
+      .from('assets')
+      .select('*')
+      .eq('user_id', session.user_id)
+      .eq('token_symbol', order.token_symbol)
+      .maybeSingle();
+
+    // 转账给买家
+    if (buyerAsset) {
+      await client
+        .from('assets')
+        .update({
+          balance: (parseFloat(buyerAsset.balance) + parseFloat(order.amount)).toString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', buyerAsset.id);
+    } else {
+      await client.from('assets').insert({
+        user_id: order.buyer_id,
+        token_symbol: order.token_symbol,
+        balance: order.amount,
+      });
+    }
+
+    // 解冻并扣除卖家资产
+    await client
+      .from('assets')
+      .update({
+        frozen_balance: (parseFloat(sellerAsset.frozen_balance) - parseFloat(order.amount)).toString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', sellerAsset.id);
+
+    // 更新订单状态
+    await client
+      .from('c2c_orders')
+      .update({
+        status: 'completed',
+        completed_at: new Date().toISOString(),
+      })
+      .eq('id', order_id);
+
+    // 记录交易
+    await client.from('transactions').insert([
+      {
+        user_id: order.buyer_id,
+        type: 'c2c_buy',
+        amount: order.amount,
+        token_symbol: order.token_symbol,
+        balance_before: buyerAsset?.balance || '0',
+        balance_after: ((parseFloat(buyerAsset?.balance || '0')) + parseFloat(order.amount)).toString(),
+        related_id: order_id,
+        status: 'completed',
+      },
+      {
+        user_id: session.user_id,
+        type: 'c2c_sell',
+        amount: `-${order.amount}`,
+        token_symbol: order.token_symbol,
+        balance_before: sellerAsset.balance,
+        balance_after: (parseFloat(sellerAsset.balance)).toString(),
+        related_id: order_id,
+        note: `手续费: ${order.fee}`,
+        status: 'completed',
+      },
+    ]);
+
+    res.json(successResponse(null, '放币成功，交易完成'));
+  } catch (error: any) {
+    console.error('Release error:', error);
+    res.status(500).json(errorResponse(error.message || '放币失败'));
+  }
+});
+
+/**
+ * 获取聊天消息
+ * GET /api/v1/c2c/chat/:order_id
+ * Headers: Authorization: Bearer <token>
+ */
+router.get('/chat/:order_id', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id } = req.params;
+    const { limit, offset } = getPaginationParams(req.query);
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 验证订单权限
+    const { data: order } = await client
+      .from('c2c_orders')
+      .select('buyer_id, seller_id')
+      .eq('id', order_id)
+      .maybeSingle();
+
+    if (!order || (order.buyer_id !== session.user_id && order.seller_id !== session.user_id)) {
+      return res.status(403).json(errorResponse('无权访问'));
+    }
+
+    // 获取消息
+    const { data: messages, error } = await client
+      .from('c2c_chats')
+      .select('*')
+      .eq('order_id', order_id)
+      .order('created_at', { ascending: true })
+      .range(offset, offset + limit - 1);
+
+    if (error) throw error;
+
+    res.json(successResponse({ messages }));
+  } catch (error: any) {
+    console.error('Get chat messages error:', error);
+    res.status(500).json(errorResponse(error.message || '获取消息失败'));
+  }
+});
+
+/**
+ * 发送消息
+ * POST /api/v1/c2c/chat
+ * Headers: Authorization: Bearer <token>
+ * Body: { order_id, message, message_type? }
+ */
+router.post('/chat', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id, message, message_type = 'text' } = req.body;
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 创建消息
+    const messageId = generateId();
+    const { error } = await client
+      .from('c2c_chats')
+      .insert({
+        id: messageId,
+        order_id,
+        sender_id: session.user_id,
+        message,
+        message_type,
+      });
+
+    if (error) throw error;
+
+    res.json(successResponse({ message_id: messageId }, '发送成功'));
+  } catch (error: any) {
+    console.error('Send message error:', error);
+    res.status(500).json(errorResponse(error.message || '发送消息失败'));
+  }
+});
+
+export default router;
