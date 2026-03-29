@@ -1,0 +1,239 @@
+import React, { useState, useEffect } from 'react';
+import { Card, Form, Input, InputNumber, Switch, Button, message, Divider, Row, Col, Tabs } from 'antd';
+import { SaveOutlined, SettingOutlined } from '@ant-design/icons';
+import * as api from '../utils/api.jsx';
+
+const { TabPane } = Tabs;
+const { TextArea } = Input;
+
+export default function Config() {
+  const [loading, setLoading] = useState(true);
+  const [config, setConfig] = useState({});
+  const [form] = Form.useForm();
+
+  useEffect(() => {
+    fetchConfig();
+  }, []);
+
+  const fetchConfig = async () => {
+    setLoading(true);
+    try {
+      const res = await api.getSystemConfig();
+      setConfig(res.data || {});
+      form.setFieldsValue(res.data || {});
+    } catch (error) {
+      console.error('Failed to fetch config:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async (values) => {
+    try {
+      // 保存所有配置
+      for (const [key, value] of Object.entries(values)) {
+        await api.updateSystemConfig(key, value);
+      }
+      message.success('配置保存成功');
+    } catch (error) {
+      message.error('保存失败');
+    }
+  };
+
+  return (
+    <div>
+      <h2 style={{ marginBottom: 24 }}>⚙️ 系统配置</h2>
+      
+      <Card style={{ borderRadius: 12 }}>
+        <Form form={form} onFinish={handleSave} layout="vertical">
+          <Tabs defaultActiveKey="basic">
+            <TabPane tab="基础配置" key="basic">
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="appName" label="应用名称">
+                    <Input placeholder="BoostAra" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="appVersion" label="应用版本">
+                    <Input placeholder="1.0.0" />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="supportEmail" label="客服邮箱">
+                    <Input placeholder="support@boostara.com" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="supportTelegram" label="客服Telegram">
+                    <Input placeholder="@BoostAraSupport" />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="appDescription" label="应用描述">
+                <TextArea rows={3} placeholder="区块链钱包 + DeFi质押 + C2C交易平台" />
+              </Form.Item>
+            </TabPane>
+
+            <TabPane tab="钱包配置" key="wallet">
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="defaultNetwork" label="默认网络">
+                    <Input placeholder="BSC" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="gasPrice" label="Gas价格(Gwei)">
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="minWithdrawAmount" label="最小提现金额(USDT)">
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="withdrawFee" label="提现手续费(USDT)">
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="withdrawEnabled" label="提现功能" valuePropName="checked">
+                <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+              </Form.Item>
+            </TabPane>
+
+            <TabPane tab="质押配置" key="staking">
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="minStakeAmount" label="最小质押金额(USDT)">
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="maxStakeAmount" label="最大质押金额(USDT)">
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="referralRewardRate" label="推荐奖励比例(%)">
+                    <InputNumber style={{ width: '100%' }} min={0} max={100} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="referralLevels" label="推荐层级">
+                    <InputNumber style={{ width: '100%' }} min={1} max={5} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="stakingEnabled" label="质押功能" valuePropName="checked">
+                <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+              </Form.Item>
+            </TabPane>
+
+            <TabPane tab="C2C配置" key="c2c">
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="c2cMinAmount" label="最小交易金额">
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="c2cMaxAmount" label="最大交易金额">
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="c2cFeeRate" label="平台手续费率(%)">
+                    <InputNumber style={{ width: '100%' }} min={0} max={10} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="c2cOrderExpiry" label="订单有效期(小时)">
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="c2cEnabled" label="C2C交易功能" valuePropName="checked">
+                <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+              </Form.Item>
+            </TabPane>
+
+            <TabPane tab="KYC配置" key="kyc">
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="kycRequired" label="强制KYC认证" valuePropName="checked">
+                    <Switch checkedChildren="是" unCheckedChildren="否" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="kycMaxAttempts" label="最大尝试次数">
+                    <InputNumber style={{ width: '100%' }} min={1} max={10} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="kycEnabled" label="KYC认证功能" valuePropName="checked">
+                <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+              </Form.Item>
+              <Form.Item name="kycMessage" label="KYC提示信息">
+                <TextArea rows={3} placeholder="请上传清晰的证件照片..." />
+              </Form.Item>
+            </TabPane>
+
+            <TabPane tab="安全配置" key="security">
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="twoFactorEnabled" label="双因素认证" valuePropName="checked">
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="loginAttempts" label="最大登录尝试次数">
+                    <InputNumber style={{ width: '100%' }} min={1} max={10} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="sessionExpiry" label="会话过期时间(小时)">
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="passwordMinLength" label="密码最小长度">
+                    <InputNumber style={{ width: '100%' }} min={6} max={20} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="ipWhitelist" label="IP白名单">
+                <TextArea rows={3} placeholder="每行一个IP地址" />
+              </Form.Item>
+            </TabPane>
+          </Tabs>
+
+          <Divider />
+          
+          <Form.Item>
+            <Button 
+              type="primary" 
+              htmlType="submit" 
+              icon={<SaveOutlined />}
+              size="large"
+              style={{ background: '#F59E0B', borderColor: '#F59E0B' }}
+            >
+              保存配置
+            </Button>
+          </Form.Item>
+        </Form>
+      </Card>
+    </div>
+  );
+}

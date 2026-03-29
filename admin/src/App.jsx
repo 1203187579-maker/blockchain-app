@@ -1,0 +1,191 @@
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { Layout, Menu, Button, Dropdown, Avatar, message, Spin } from 'antd';
+import {
+  DashboardOutlined,
+  UserOutlined,
+  WalletOutlined,
+  DollarOutlined,
+  LockOutlined,
+  SwapOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+  SettingOutlined,
+  LineChartOutlined,
+  LogoutOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+} from '@ant-design/icons';
+import * as api from './utils/api.jsx';
+
+// Pages
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import Users from './pages/Users';
+import Wallets from './pages/Wallets';
+import Assets from './pages/Assets';
+import Staking from './pages/Staking';
+import C2C from './pages/C2C';
+import KYC from './pages/KYC';
+import Referrals from './pages/Referrals';
+import Config from './pages/Config';
+import Prices from './pages/Prices';
+
+const { Header, Sider, Content } = Layout;
+
+const menuItems = [
+  { key: '/', icon: <DashboardOutlined />, label: '仪表盘' },
+  { key: '/users', icon: <UserOutlined />, label: '用户管理' },
+  { key: '/wallets', icon: <WalletOutlined />, label: '钱包管理' },
+  { key: '/assets', icon: <DollarOutlined />, label: '资产管理' },
+  { key: '/staking', icon: <LockOutlined />, label: '质押管理' },
+  { key: '/c2c', icon: <SwapOutlined />, label: 'C2C交易' },
+  { key: '/kyc', icon: <SafetyCertificateOutlined />, label: 'KYC认证' },
+  { key: '/referrals', icon: <TeamOutlined />, label: '推广体系' },
+  { key: '/prices', icon: <LineChartOutlined />, label: '价格管理' },
+  { key: '/config', icon: <SettingOutlined />, label: '系统配置' },
+];
+
+function MainLayout() {
+  const [collapsed, setCollapsed] = useState(false);
+  const [user, setUser] = useState(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const userData = localStorage.getItem('admin_user');
+    if (userData) {
+      setUser(JSON.parse(userData));
+    }
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_user');
+    message.success('已退出登录');
+    navigate('/login');
+  };
+
+  const userMenuItems = [
+    {
+      key: 'logout',
+      icon: <LogoutOutlined />,
+      label: '退出登录',
+      onClick: handleLogout,
+    },
+  ];
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Sider
+        trigger={null}
+        collapsible
+        collapsed={collapsed}
+        style={{
+          background: '#001529',
+          boxShadow: '2px 0 8px rgba(0,0,0,0.15)',
+        }}
+      >
+        <div style={{
+          height: 64,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+        }}>
+          <span style={{
+            color: '#F59E0B',
+            fontSize: collapsed ? 16 : 20,
+            fontWeight: 'bold',
+            whiteSpace: 'nowrap',
+          }}>
+            {collapsed ? '🚀' : '🚀 BoostAra'}
+          </span>
+        </div>
+        <Menu
+          theme="dark"
+          mode="inline"
+          selectedKeys={[location.pathname]}
+          items={menuItems}
+          onClick={({ key }) => navigate(key)}
+          style={{ borderRight: 0 }}
+        />
+      </Sider>
+      <Layout>
+        <Header style={{
+          padding: '0 24px',
+          background: '#fff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+          zIndex: 10,
+        }}>
+          <Button
+            type="text"
+            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            onClick={() => setCollapsed(!collapsed)}
+            style={{ fontSize: 18 }}
+          />
+          <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
+            <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Avatar style={{ backgroundColor: '#F59E0B' }} icon={<UserOutlined />} />
+              <span>{user?.username || '管理员'}</span>
+            </div>
+          </Dropdown>
+        </Header>
+        <Content style={{
+          margin: 24,
+          padding: 24,
+          background: '#fff',
+          borderRadius: 8,
+          minHeight: 'calc(100vh - 112px)',
+          overflow: 'auto',
+        }}>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/users" element={<Users />} />
+            <Route path="/wallets" element={<Wallets />} />
+            <Route path="/assets" element={<Assets />} />
+            <Route path="/staking" element={<Staking />} />
+            <Route path="/c2c" element={<C2C />} />
+            <Route path="/kyc" element={<KYC />} />
+            <Route path="/referrals" element={<Referrals />} />
+            <Route path="/prices" element={<Prices />} />
+            <Route path="/config" element={<Config />} />
+          </Routes>
+        </Content>
+      </Layout>
+    </Layout>
+  );
+}
+
+function App() {
+  const [loading, setLoading] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem('admin_token');
+    setIsLoggedIn(!!token);
+    setLoading(false);
+  }, []);
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <Login onLogin={() => setIsLoggedIn(true)} />} />
+        <Route path="/*" element={isLoggedIn ? <MainLayout /> : <Navigate to="/login" />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
