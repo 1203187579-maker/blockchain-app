@@ -9,6 +9,7 @@ import {
   TeamOutlined,
   RiseOutlined,
   FallOutlined,
+  LockOutlined,
 } from '@ant-design/icons';
 import * as api from '../utils/api';
 
