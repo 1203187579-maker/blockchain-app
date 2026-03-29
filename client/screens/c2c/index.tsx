@@ -91,7 +91,7 @@ export default function C2CScreen() {
   const handleSell = async (buyOrderId: string) => {
     Alert.alert(
       '确认出售',
-      '确定要出售USDT给该买家吗？',
+      '确定要出售ARA给该买家吗？',
       [
         { text: '取消', style: 'cancel' },
         { 
@@ -297,7 +297,7 @@ export default function C2CScreen() {
                       数量
                     </ThemedText>
                     <ThemedText variant="smallMedium" style={styles.orderValue}>
-                      {order.amount} USDT
+                      {order.amount} ARA
                     </ThemedText>
                   </View>
                   <View style={styles.orderRow}>
@@ -357,7 +357,7 @@ export default function C2CScreen() {
                           交易订单
                         </ThemedText>
                         <ThemedText variant="caption" color={theme.textMuted}>
-                          {order.amount} USDT
+                          {order.amount} ARA
                         </ThemedText>
                       </View>
                     </View>
@@ -374,7 +374,7 @@ export default function C2CScreen() {
                         数量
                       </ThemedText>
                       <ThemedText variant="smallMedium" style={styles.orderValue}>
-                        {order.amount} USDT
+                        {order.amount} ARA
                       </ThemedText>
                     </View>
                     <View style={styles.orderRow}>
@@ -420,7 +420,7 @@ export default function C2CScreen() {
 
             <View style={styles.inputGroup}>
               <ThemedText variant="caption" style={styles.inputLabel}>
-                购买数量 (USDT)
+                购买数量 (ARA)
               </ThemedText>
               <TextInput
                 style={styles.input}
@@ -446,7 +446,7 @@ export default function C2CScreen() {
                   keyboardType="numeric"
                 />
                 <ThemedText variant="small" style={styles.suffixText}>
-                  CNY/USDT
+                  CNY/ARA
                 </ThemedText>
               </View>
             </View>

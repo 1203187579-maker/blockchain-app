@@ -15,7 +15,8 @@ export interface ApiResponse<T = any> {
 
 export interface User {
   id: string;
-  phone: string;
+  phone?: string;
+  wallet_address?: string;
   nickname?: string;
   avatar_url?: string;
   referral_code: string;
@@ -161,6 +162,28 @@ const request = async <T = any>(
 // ==================== 用户相关 API ====================
 
 export const userApi = {
+  /**
+   * 创建钱包并注册
+   * POST /api/v1/users/wallet-create
+   * Body: password, referral_code?
+   */
+  walletCreate: (password: string, referralCode?: string) =>
+    request<{ user: User; wallet: Wallet & { mnemonic?: string }; token: string; expires_at: string }>('/users/wallet-create', {
+      method: 'POST',
+      body: { password, referral_code: referralCode },
+    }),
+
+  /**
+   * 导入钱包并登录/注册
+   * POST /api/v1/users/wallet-import
+   * Body: mnemonic?, private_key?, password
+   */
+  walletImport: (data: { mnemonic?: string; private_key?: string; password: string }) =>
+    request<{ user: User; wallet: Wallet; token: string; expires_at: string; is_new_user: boolean }>('/users/wallet-import', {
+      method: 'POST',
+      body: data,
+    }),
+
   /**
    * 用户注册
    * POST /api/v1/users/register

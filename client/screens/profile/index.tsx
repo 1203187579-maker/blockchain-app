@@ -18,6 +18,7 @@ import { createStyles } from './styles';
 
 const MENU_ITEMS = [
   { icon: 'wallet', label: '我的钱包', route: '/wallet' },
+  { icon: 'book-open', label: 'ARA帮助中心', route: '/education' },
   { icon: 'clock-rotate-left', label: '交易记录', route: '/transactions' },
   { icon: 'users', label: '团队管理', route: '/team' },
   { icon: 'gift', label: '奖励中心', route: '/rewards' },
@@ -78,7 +79,11 @@ export default function ProfileScreen() {
   };
 
   const handleMenuPress = (route: string) => {
-    Alert.alert('功能开发中', '该功能正在开发中，敬请期待');
+    if (route === '/education') {
+      router.push('/education');
+    } else {
+      Alert.alert('功能开发中', '该功能正在开发中，敬请期待');
+    }
   };
 
   if (authLoading) {
@@ -123,7 +128,7 @@ export default function ProfileScreen() {
             {user.nickname || '用户'}
           </ThemedText>
           <ThemedText variant="small" style={styles.phone}>
-            {user.phone}
+            {user.wallet_address || user.phone || '用户'}
           </ThemedText>
           <TouchableOpacity style={styles.referralCode} onPress={handleCopyReferralCode}>
             <ThemedText variant="smallMedium" style={styles.referralCodeText}>

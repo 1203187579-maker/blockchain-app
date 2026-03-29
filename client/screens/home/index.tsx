@@ -57,7 +57,7 @@ export default function HomeScreen() {
       if (configResult.success && configResult.data) {
         setStakeConfig(configResult.data.config);
       }
-      if (walletsResult.success && walletsResult.data?.wallets?.length > 0) {
+      if (walletsResult.success && walletsResult.data && walletsResult.data.wallets && walletsResult.data.wallets.length > 0) {
         const addr = walletsResult.data.wallets[0].address;
         setWalletAddress(`${addr.slice(0, 6)}...${addr.slice(-4)}`);
       }

@@ -26,6 +26,7 @@ export default function RootLayout() {
           }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="login" />
+            <Stack.Screen name="education" />
             <Stack.Screen name="wallet" />
             <Stack.Screen name="wallet-receive" />
             <Stack.Screen name="wallet-send" />

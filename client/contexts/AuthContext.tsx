@@ -4,13 +4,14 @@ import {
   userApi, 
   User, 
   ReferralStats, 
+  Wallet,
   setAuthToken, 
-  getAuthToken 
 } from '@/services/api';
 
 interface AuthContextType {
   // 状态
   user: User | null;
+  wallet: Wallet | null;
   referralStats: ReferralStats | null;
   isLoading: boolean;
   isAuthenticated: boolean;
@@ -18,6 +19,8 @@ interface AuthContextType {
   // 方法
   login: (phone: string, password: string) => Promise<{ success: boolean; error?: string }>;
   register: (phone: string, password: string, referralCode?: string) => Promise<{ success: boolean; error?: string }>;
+  walletCreate: (password: string, referralCode?: string) => Promise<{ success: boolean; mnemonic?: string; error?: string }>;
+  walletImport: (data: { mnemonic?: string; private_key?: string; password: string }) => Promise<{ success: boolean; is_new_user?: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -26,9 +29,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const TOKEN_KEY = 'auth_token';
 const USER_KEY = 'user_data';
+const WALLET_KEY = 'wallet_data';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
   const [referralStats, setReferralStats] = useState<ReferralStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -44,9 +49,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (result.success && result.data) {
             setUser(result.data.user);
             setReferralStats(result.data.referral_stats || null);
+            
+            // 恢复钱包信息
+            const walletData = await AsyncStorage.getItem(WALLET_KEY);
+            if (walletData) {
+              setWallet(JSON.parse(walletData));
+            }
           } else {
             // Token 无效，清除存储
-            await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+            await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY, WALLET_KEY]);
             setAuthToken(null);
           }
         }
@@ -112,6 +123,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const walletCreate = useCallback(async (password: string, referralCode?: string) => {
+    try {
+      const result = await userApi.walletCreate(password, referralCode);
+      
+      if (result.success && result.data) {
+        const { user, wallet, token } = result.data;
+        
+        // 保存 token
+        await AsyncStorage.setItem(TOKEN_KEY, token);
+        setAuthToken(token);
+        
+        // 保存用户信息
+        setUser(user);
+        
+        // 保存钱包信息（不含助记词）
+        const walletData = { id: wallet.id, address: wallet.address };
+        await AsyncStorage.setItem(WALLET_KEY, JSON.stringify(walletData));
+        setWallet(walletData as Wallet);
+        
+        return { success: true, mnemonic: wallet.mnemonic };
+      }
+      
+      return { success: false, error: result.error || '创建钱包失败' };
+    } catch (error: any) {
+      return { success: false, error: error.message || '网络错误' };
+    }
+  }, []);
+
+  const walletImport = useCallback(async (data: { mnemonic?: string; private_key?: string; password: string }) => {
+    try {
+      const result = await userApi.walletImport(data);
+      
+      if (result.success && result.data) {
+        const { user, wallet, token, is_new_user } = result.data;
+        
+        // 保存 token
+        await AsyncStorage.setItem(TOKEN_KEY, token);
+        setAuthToken(token);
+        
+        // 保存用户信息
+        setUser(user);
+        
+        // 保存钱包信息
+        await AsyncStorage.setItem(WALLET_KEY, JSON.stringify(wallet));
+        setWallet(wallet);
+        
+        return { success: true, is_new_user };
+      }
+      
+      return { success: false, error: result.error || '导入钱包失败' };
+    } catch (error: any) {
+      return { success: false, error: error.message || '网络错误' };
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await userApi.logout();
@@ -119,9 +185,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('Logout API error:', error);
     } finally {
       // 无论 API 是否成功，都清除本地状态
-      await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+      await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY, WALLET_KEY]);
       setAuthToken(null);
       setUser(null);
+      setWallet(null);
       setReferralStats(null);
     }
   }, []);
@@ -140,11 +207,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const value: AuthContextType = {
     user,
+    wallet,
     referralStats,
     isLoading,
     isAuthenticated: !!user,
     login,
     register,
+    walletCreate,
+    walletImport,
     logout,
     refreshUser,
   };

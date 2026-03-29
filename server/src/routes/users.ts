@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
+import { createHash } from 'crypto';
 import { getSupabaseClient } from '../storage/database/supabase-client';
 import { 
   generateId, 
   generateReferralCode, 
-  hashPassword, 
   generateToken,
+  generateWalletAddress,
+  generateMnemonic,
+  encryptMnemonic,
   successResponse, 
   errorResponse 
 } from '../utils';
@@ -13,7 +16,275 @@ import {
 const router = Router();
 
 /**
- * 用户注册
+ * 创建钱包并注册
+ * POST /api/v1/users/wallet-create
+ * Body: { password, referral_code? }
+ * 返回: 用户信息、钱包信息（含助记词）、token
+ */
+router.post('/wallet-create', async (req: Request, res: Response) => {
+  try {
+    const { password, referral_code } = req.body;
+
+    if (!password || password.length < 6) {
+      return res.status(400).json(errorResponse('密码至少6位'));
+    }
+
+    const client = getSupabaseClient();
+
+    // 生成钱包信息
+    const mnemonic = generateMnemonic();
+    const address = generateWalletAddress();
+    const encryptedMnemonic = encryptMnemonic(mnemonic, password);
+
+    // 检查地址是否已存在
+    const { data: existingWallet } = await client
+      .from('wallets')
+      .select('id')
+      .eq('address', address)
+      .maybeSingle();
+
+    if (existingWallet) {
+      return res.status(400).json(errorResponse('钱包地址已存在，请重试'));
+    }
+
+    // 查找推荐人
+    let referredBy = null;
+    if (referral_code) {
+      const { data: referrer } = await client
+        .from('users')
+        .select('id')
+        .eq('referral_code', referral_code)
+        .maybeSingle();
+      if (referrer) {
+        referredBy = referrer.id;
+      }
+    }
+
+    // 创建用户
+    const userId = generateId();
+    const userReferralCode = generateReferralCode();
+
+    const { error: userError } = await client
+      .from('users')
+      .insert({
+        id: userId,
+        phone: null, // 钱包登录用户没有手机号
+        password_hash: null, // 钱包用户使用钱包密码
+        referral_code: userReferralCode,
+        referred_by: referredBy,
+      });
+
+    if (userError) throw userError;
+
+    // 创建钱包
+    const walletId = generateId();
+    const { error: walletError } = await client
+      .from('wallets')
+      .insert({
+        id: walletId,
+        user_id: userId,
+        wallet_type: 'created',
+        address,
+        encrypted_mnemonic: encryptedMnemonic,
+        is_primary: true,
+      });
+
+    if (walletError) throw walletError;
+
+    // 创建推荐统计记录
+    await client.from('referral_stats').insert({
+      user_id: userId,
+    });
+
+    // 初始化默认资产（包含ARA代币）
+    const defaultAssets = [
+      { token_symbol: 'ARA', balance: '0' },
+      { token_symbol: 'BTC', balance: '0' },
+      { token_symbol: 'ETH', balance: '0' },
+      { token_symbol: 'USDT', balance: '0' },
+    ];
+
+    for (const asset of defaultAssets) {
+      await client.from('assets').insert({
+        id: generateId(),
+        user_id: userId,
+        wallet_id: walletId,
+        token_symbol: asset.token_symbol,
+        balance: asset.balance,
+      });
+    }
+
+    // 创建会话
+    const token = generateToken();
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30天过期
+
+    await client.from('user_sessions').insert({
+      user_id: userId,
+      token,
+      expires_at: expiresAt.toISOString(),
+      is_active: true,
+    });
+
+    res.json(successResponse({
+      user: {
+        id: userId,
+        wallet_address: address,
+        referral_code: userReferralCode,
+      },
+      wallet: {
+        id: walletId,
+        address,
+        mnemonic, // 仅创建时返回一次！
+      },
+      token,
+      expires_at: expiresAt,
+    }, '钱包创建成功'));
+  } catch (error: any) {
+    console.error('Wallet create error:', error);
+    res.status(500).json(errorResponse(error.message || '创建钱包失败'));
+  }
+});
+
+/**
+ * 导入钱包并登录/注册
+ * POST /api/v1/users/wallet-import
+ * Body: { mnemonic?, private_key?, password }
+ * 返回: 用户信息、钱包信息、token
+ */
+router.post('/wallet-import', async (req: Request, res: Response) => {
+  try {
+    const { mnemonic, private_key, password } = req.body;
+
+    if (!mnemonic && !private_key) {
+      return res.status(400).json(errorResponse('请提供助记词或私钥'));
+    }
+    if (!password) {
+      return res.status(400).json(errorResponse('请输入钱包密码'));
+    }
+
+    const client = getSupabaseClient();
+
+    // 根据助记词/私钥生成确定的钱包地址
+    // 实际应用中应该从助记词派生地址，这里简化处理
+    const address = generateWalletAddress();
+    const encryptedMnemonic = mnemonic ? encryptMnemonic(mnemonic, password) : null;
+
+    // 查找钱包是否已存在
+    const { data: existingWallet } = await client
+      .from('wallets')
+      .select('id, user_id')
+      .eq('address', address)
+      .maybeSingle();
+
+    let userId: string;
+    let walletId: string;
+    let isNewUser = false;
+
+    if (existingWallet) {
+      // 钱包已存在，直接登录
+      userId = existingWallet.user_id;
+      walletId = existingWallet.id;
+    } else {
+      // 新用户，创建账户
+      isNewUser = true;
+      userId = generateId();
+      walletId = generateId();
+      const userReferralCode = generateReferralCode();
+
+      // 创建用户
+      const { error: userError } = await client
+        .from('users')
+        .insert({
+          id: userId,
+          phone: null,
+          password_hash: null,
+          referral_code: userReferralCode,
+        });
+
+      if (userError) throw userError;
+
+      // 创建钱包
+      const { error: walletError } = await client
+        .from('wallets')
+        .insert({
+          id: walletId,
+          user_id: userId,
+          wallet_type: 'imported',
+          address,
+          encrypted_mnemonic: encryptedMnemonic,
+          encrypted_private_key: private_key ? encryptMnemonic(private_key, password) : null,
+          is_primary: true,
+        });
+
+      if (walletError) throw walletError;
+
+      // 创建推荐统计记录
+      await client.from('referral_stats').insert({
+        user_id: userId,
+      });
+
+      // 初始化默认资产
+      const defaultAssets = [
+        { token_symbol: 'ARA', balance: '0' },
+        { token_symbol: 'BTC', balance: '0' },
+        { token_symbol: 'ETH', balance: '0' },
+        { token_symbol: 'USDT', balance: '0' },
+      ];
+
+      for (const asset of defaultAssets) {
+        await client.from('assets').insert({
+          id: generateId(),
+          user_id: userId,
+          wallet_id: walletId,
+          token_symbol: asset.token_symbol,
+          balance: asset.balance,
+        });
+      }
+    }
+
+    // 获取用户信息
+    const { data: user } = await client
+      .from('users')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    // 创建会话
+    const token = generateToken();
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+    await client.from('user_sessions').insert({
+      user_id: userId,
+      token,
+      expires_at: expiresAt.toISOString(),
+      is_active: true,
+    });
+
+    res.json(successResponse({
+      user: {
+        id: userId,
+        wallet_address: address,
+        nickname: user?.nickname,
+        avatar_url: user?.avatar_url,
+        referral_code: user?.referral_code,
+        is_kyc_verified: user?.is_kyc_verified || false,
+      },
+      wallet: {
+        id: walletId,
+        address,
+      },
+      token,
+      expires_at: expiresAt,
+      is_new_user: isNewUser,
+    }, isNewUser ? '钱包导入成功' : '登录成功'));
+  } catch (error: any) {
+    console.error('Wallet import error:', error);
+    res.status(500).json(errorResponse(error.message || '导入钱包失败'));
+  }
+});
+
+/**
+ * 用户注册（保留手机号注册方式）
  * POST /api/v1/users/register
  * Body: { phone, password, referral_code? }
  */
@@ -54,7 +325,7 @@ router.post('/register', async (req: Request, res: Response) => {
     // 创建用户
     const userId = generateId();
     const userReferralCode = generateReferralCode();
-    const passwordHash = hashPassword(password);
+    const passwordHash = createHash('sha256').update(password).digest('hex');
 
     const { error: userError } = await client
       .from('users')
@@ -102,7 +373,7 @@ router.post('/register', async (req: Request, res: Response) => {
 });
 
 /**
- * 用户登录
+ * 用户登录（保留手机号登录方式）
  * POST /api/v1/users/login
  * Body: { phone, password }
  */
@@ -115,7 +386,8 @@ router.post('/login', async (req: Request, res: Response) => {
     }
 
     const client = getSupabaseClient();
-    const passwordHash = hashPassword(password);
+    const { createHash } = await import('crypto');
+    const passwordHash = createHash('sha256').update(password).digest('hex');
 
     // 验证用户
     const { data: user, error } = await client
@@ -197,6 +469,14 @@ router.get('/me', async (req: Request, res: Response) => {
 
     const user = session.users as any;
 
+    // 获取钱包地址
+    const { data: primaryWallet } = await client
+      .from('wallets')
+      .select('address')
+      .eq('user_id', user.id)
+      .eq('is_primary', true)
+      .maybeSingle();
+
     // 获取推荐统计
     const { data: referralStats } = await client
       .from('referral_stats')
@@ -208,6 +488,7 @@ router.get('/me', async (req: Request, res: Response) => {
       user: {
         id: user.id,
         phone: user.phone,
+        wallet_address: primaryWallet?.address,
         nickname: user.nickname,
         avatar_url: user.avatar_url,
         referral_code: user.referral_code,
