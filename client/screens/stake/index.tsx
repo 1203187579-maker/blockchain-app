@@ -8,14 +8,14 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
-  type DimensionValue,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
 import { useTheme } from '@/hooks/useTheme';
+import { useAuth } from '@/contexts/AuthContext';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { stakeApi, type StakeRecord } from '@/services/api';
 import { createStyles } from './styles';
 
@@ -29,13 +29,14 @@ interface StakeConfig {
 export default function StakeScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const router = useSafeRouter();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   
   const [config, setConfig] = useState<StakeConfig[]>([]);
   const [records, setRecords] = useState<StakeRecord[]>([]);
   const [pendingRewards, setPendingRewards] = useState('0');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'my' | 'new'>('my');
   
   // Modal 状态
   const [showStakeModal, setShowStakeModal] = useState(false);
@@ -44,7 +45,16 @@ export default function StakeScreen() {
   const [stakePassword, setStakePassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // 检查登录状态
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      router.replace('/login');
+    }
+  }, [authLoading, isAuthenticated]);
+
   const loadData = useCallback(async () => {
+    if (!isAuthenticated) return;
+    
     try {
       const [configResult, recordsResult, rewardsResult] = await Promise.all([
         stakeApi.getConfig(),
@@ -66,7 +76,7 @@ export default function StakeScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useFocusEffect(
     useCallback(() => {
@@ -151,7 +161,7 @@ export default function StakeScreen() {
   const handleRedeem = async (recordId: string) => {
     Alert.alert(
       '赎回确认',
-      '确定要赎回该质押吗？活期质押可随时赎回，定期质押需到期后赎回。',
+      '确定要赎回该质押吗？',
       [
         { text: '取消', style: 'cancel' },
         { 
@@ -176,7 +186,7 @@ export default function StakeScreen() {
 
   const getStakeTypeName = (type: string) => {
     switch (type) {
-      case 'flexible': return '活期质押';
+      case 'flexible': return '灵活质押';
       case 'fixed_180': return '180天定期';
       case 'fixed_360': return '360天定期';
       default: return type;
@@ -185,222 +195,201 @@ export default function StakeScreen() {
 
   const getStakeConfigRate = (type: string) => {
     const cfg = config.find(c => c.stake_type === type);
-    return cfg?.daily_rate || '0';
+    return cfg?.daily_rate || '0.05%';
   };
 
-  const getStakeConfigMinAmount = (type: string) => {
-    const cfg = config.find(c => c.stake_type === type);
-    return cfg?.min_amount || '100';
-  };
-
-  const renderStakeCard = (stake: StakeRecord) => {
-    const isFixed = stake.stake_type !== 'flexible';
-    const progressWidth: DimensionValue = '50%'; // 简化进度计算
-    
+  // 显示加载状态
+  if (authLoading || loading) {
     return (
-      <View key={stake.id} style={styles.stakeCard}>
-        <View style={styles.stakeHeader}>
-          <View style={styles.stakeType}>
-            <View style={styles.stakeTypeIcon}>
-              <FontAwesome6 
-                name={isFixed ? 'lock' : 'unlock'} 
-                size={16} 
-                color="#00F0FF" 
-              />
-            </View>
-            <View>
-              <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                {getStakeTypeName(stake.stake_type)}
-              </ThemedText>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                日利率 {stake.daily_rate}
-              </ThemedText>
-            </View>
-          </View>
-          <ThemedText 
-            variant="captionMedium" 
-            color={stake.status === 'active' ? '#00FF88' : theme.textMuted}
-          >
-            {stake.status === 'active' ? 'ACTIVE' : 'REDEEMED'}
+      <Screen backgroundColor="#000000" statusBarStyle="light">
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#F59E0B" />
+          <ThemedText variant="caption" color={theme.textMuted} style={{ marginTop: 16 }}>
+            加载中...
           </ThemedText>
-        </View>
-
-        <View style={styles.stakeInfo}>
-          <View style={styles.stakeRow}>
-            <ThemedText variant="caption" color={theme.textMuted}>
-              STAKE AMOUNT
-            </ThemedText>
-            <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-              {stake.amount} PLATFORM
-            </ThemedText>
-          </View>
-          <View style={styles.stakeRow}>
-            <ThemedText variant="caption" color={theme.textMuted}>
-              TOTAL REWARDS
-            </ThemedText>
-            <ThemedText variant="bodyMedium" color="#00FF88">
-              +{stake.total_reward}
-            </ThemedText>
-          </View>
-        </View>
-
-        {stake.status === 'active' && !isFixed && (
-          <TouchableOpacity 
-            style={styles.redeemBtn}
-            onPress={() => handleRedeem(stake.id)}
-          >
-            <ThemedText variant="smallMedium" color="#00F0FF">
-              赎回
-            </ThemedText>
-          </TouchableOpacity>
-        )}
-      </View>
-    );
-  };
-
-  const renderStakeOption = (type: string) => {
-    const name = getStakeTypeName(type);
-    const rate = getStakeConfigRate(type);
-    const minAmount = getStakeConfigMinAmount(type);
-    
-    return (
-      <View key={type} style={styles.stakeOptionCard}>
-        <View style={styles.stakeOptionHeader}>
-          <View>
-            <ThemedText variant="h4" color={theme.textPrimary}>
-              {name}
-            </ThemedText>
-            <ThemedText variant="caption" color={theme.textMuted}>
-              Min. {minAmount} PLATFORM
-            </ThemedText>
-          </View>
-          <View style={styles.rateDisplay}>
-            <ThemedText variant="stat" color="#00F0FF" style={styles.rateValue}>
-              {rate}
-            </ThemedText>
-            <ThemedText variant="caption" color={theme.textMuted}>
-              DAILY RATE
-            </ThemedText>
-          </View>
-        </View>
-
-        <TouchableOpacity 
-          style={styles.stakeButton}
-          onPress={() => handleOpenStakeModal(type)}
-        >
-          <ThemedText variant="smallMedium" color="#0A0A0F">
-            立即质押
-          </ThemedText>
-        </TouchableOpacity>
-      </View>
-    );
-  };
-
-  if (loading) {
-    return (
-      <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="large" color="#00F0FF" />
         </View>
       </Screen>
     );
   }
 
+  // 未登录状态
+  if (!isAuthenticated) {
+    return null;
+  }
+
   return (
-    <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
+    <Screen backgroundColor="#000000" statusBarStyle="light">
       <ScrollView 
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl 
             refreshing={refreshing} 
             onRefresh={onRefresh}
-            tintColor="#00F0FF"
+            tintColor="#F59E0B"
           />
         }
       >
+        {/* Header */}
+        <View style={styles.header}>
+          <ThemedText variant="h3" style={styles.headerTitle}>
+            质押
+          </ThemedText>
+        </View>
+
         {/* Stats Card */}
         <View style={styles.statsCard}>
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
-              <ThemedText variant="statLarge" color={theme.textPrimary} style={styles.statValue}>
+              <ThemedText variant="stat" style={styles.statValue}>
                 {totalStaked.toLocaleString()}
               </ThemedText>
-              <ThemedText variant="label" color={theme.textMuted} style={styles.statLabel}>
-                TOTAL STAKED
+              <ThemedText variant="caption" style={styles.statLabel}>
+                质押总额
               </ThemedText>
             </View>
-            <View style={styles.statDivider} />
             <View style={styles.statItem}>
-              <ThemedText variant="statLarge" color="#00FF88" style={styles.statValue}>
+              <ThemedText variant="stat" style={[styles.statValue, { color: '#10B981' }]}>
                 +{totalRewards.toFixed(2)}
               </ThemedText>
-              <ThemedText variant="label" color={theme.textMuted} style={styles.statLabel}>
-                TOTAL REWARDS
+              <ThemedText variant="caption" style={styles.statLabel}>
+                累计收益
+              </ThemedText>
+            </View>
+            <View style={styles.statItem}>
+              <ThemedText variant="stat" style={[styles.statValue, { color: '#10B981' }]}>
+                +{pendingRewards}
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.statLabel}>
+                待领取
               </ThemedText>
             </View>
           </View>
         </View>
 
-        {/* Pending Rewards */}
-        <View style={styles.pendingRewards}>
-          <View style={styles.pendingInfo}>
-            <ThemedText variant="label" color={theme.textMuted}>
-              PENDING REWARDS
-            </ThemedText>
-            <ThemedText variant="h3" color="#00F0FF">
-              +{pendingRewards} PLATFORM
+        {/* Stake Options */}
+        <View style={styles.sectionHeader}>
+          <ThemedText variant="title" style={styles.sectionTitle}>
+            质押产品
+          </ThemedText>
+        </View>
+
+        {/* 灵活质押 */}
+        <View style={styles.stakeCard}>
+          <View style={styles.stakeCardTop}>
+            <View style={styles.stakeIconGreen}>
+              <FontAwesome6 name="leaf" size={20} color="#10B981" />
+            </View>
+            <View style={styles.stakeInfo}>
+              <ThemedText variant="smallMedium" style={styles.stakeTitle}>
+                灵活质押
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.stakeDesc}>
+                随时可取，每日领取收益
+              </ThemedText>
+            </View>
+            <ThemedText variant="smallMedium" style={styles.stakeApy}>
+              ~{getStakeConfigRate('flexible')}/天
             </ThemedText>
           </View>
-          <TouchableOpacity style={styles.claimButton} onPress={handleClaimRewards}>
-            <ThemedText variant="smallMedium" color="#0A0A0F">
-              领取
+          <View style={styles.stakeCardBottom}>
+            <ThemedText variant="caption" style={styles.stakeAmount}>
+              已质押: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} PLATFORM
             </ThemedText>
-          </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.stakeButton}
+              onPress={() => handleOpenStakeModal('flexible')}
+            >
+              <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
+                质押
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* Tab Navigation */}
-        <View style={styles.tabNav}>
-          <TouchableOpacity 
-            style={[styles.tabItem, activeTab === 'my' && styles.tabItemActive]}
-            onPress={() => setActiveTab('my')}
-          >
-            <ThemedText 
-              variant="smallMedium" 
-              color={activeTab === 'my' ? '#00F0FF' : theme.textMuted}
-            >
-              我的质押
+        {/* 定期质押 */}
+        <View style={styles.stakeCard}>
+          <View style={styles.stakeCardTop}>
+            <View style={styles.stakeIconBlue}>
+              <FontAwesome6 name="lock" size={20} color="#F59E0B" />
+            </View>
+            <View style={styles.stakeInfo}>
+              <ThemedText variant="smallMedium" style={styles.stakeTitle}>
+                定期质押
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.stakeDesc}>
+                180/360天，更高收益
+              </ThemedText>
+            </View>
+            <ThemedText variant="smallMedium" style={styles.stakeApy}>
+              ~{getStakeConfigRate('fixed_180')}/天
             </ThemedText>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.tabItem, activeTab === 'new' && styles.tabItemActive]}
-            onPress={() => setActiveTab('new')}
-          >
-            <ThemedText 
-              variant="smallMedium" 
-              color={activeTab === 'new' ? '#00F0FF' : theme.textMuted}
-            >
-              新增质押
+          </View>
+          <View style={styles.stakeCardBottom}>
+            <ThemedText variant="caption" style={styles.stakeAmount}>
+              已质押: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} PLATFORM
             </ThemedText>
-          </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.stakeButton}
+              onPress={() => handleOpenStakeModal('fixed_180')}
+            >
+              <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
+                质押
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* Content */}
-        {activeTab === 'my' ? (
-          <View style={styles.section}>
-            {records.length > 0 ? (
-              records.map(renderStakeCard)
-            ) : (
-              <View style={styles.emptyState}>
-                <FontAwesome6 name="coins" size={48} color={theme.textMuted} />
-                <ThemedText variant="body" color={theme.textMuted} style={{ marginTop: 16 }}>
-                  暂无质押记录
+        {/* My Records */}
+        <View style={styles.sectionHeader}>
+          <ThemedText variant="title" style={styles.sectionTitle}>
+            我的质押
+          </ThemedText>
+          {parseFloat(pendingRewards) > 0 && (
+            <TouchableOpacity onPress={handleClaimRewards}>
+              <ThemedText variant="smallMedium" style={styles.sectionAction}>
+                领取收益
+              </ThemedText>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {records.length > 0 ? records.map((record) => (
+          <View key={record.id} style={styles.recordCard}>
+            <View style={styles.recordRow}>
+              <View style={styles.recordLeft}>
+                <ThemedText variant="smallMedium" style={styles.recordType}>
+                  {getStakeTypeName(record.stake_type)}
+                </ThemedText>
+                <ThemedText variant="caption" style={styles.recordDate}>
+                  {new Date(record.start_date).toLocaleDateString()}
                 </ThemedText>
               </View>
+              <View style={styles.recordRight}>
+                <ThemedText variant="bodyMedium" style={styles.recordAmount}>
+                  {record.amount} PLATFORM
+                </ThemedText>
+                <ThemedText variant="caption" style={styles.recordReward}>
+                  +{record.total_reward}
+                </ThemedText>
+              </View>
+            </View>
+            {record.status === 'active' && record.stake_type === 'flexible' && (
+              <TouchableOpacity 
+                style={{ marginTop: 12, alignItems: 'flex-end' }}
+                onPress={() => handleRedeem(record.id)}
+              >
+                <ThemedText variant="captionMedium" color="#F59E0B">
+                  赎回
+                </ThemedText>
+              </TouchableOpacity>
             )}
           </View>
-        ) : (
-          <View style={styles.section}>
-            {['flexible', 'fixed_180', 'fixed_360'].map(renderStakeOption)}
+        )) : (
+          <View style={styles.emptyState}>
+            <FontAwesome6 name="coins" size={40} color="#6B7280" />
+            <ThemedText variant="small" style={styles.emptyText}>
+              暂无质押记录
+            </ThemedText>
           </View>
         )}
       </ScrollView>
@@ -409,59 +398,52 @@ export default function StakeScreen() {
       <Modal visible={showStakeModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <ThemedText variant="h4" color={theme.textPrimary} style={{ marginBottom: 20 }}>
-              {getStakeTypeName(selectedType)}
-            </ThemedText>
-            
-            <ThemedText variant="label" color={theme.textMuted}>
+            <View style={styles.modalHeader}>
+              <ThemedText variant="title" style={styles.modalTitle}>
+                {getStakeTypeName(selectedType)}
+              </ThemedText>
+              <TouchableOpacity onPress={() => setShowStakeModal(false)}>
+                <ThemedText style={styles.modalClose}>✕</ThemedText>
+              </TouchableOpacity>
+            </View>
+
+            <ThemedText variant="caption" style={styles.inputLabel}>
               质押金额 (PLATFORM)
             </ThemedText>
             <TextInput
-              style={styles.modalInput}
-              placeholder={`最小 ${getStakeConfigMinAmount(selectedType)}`}
-              placeholderTextColor={theme.textMuted}
+              style={styles.input}
+              placeholder="输入金额"
+              placeholderTextColor="#6B7280"
               value={stakeAmount}
               onChangeText={setStakeAmount}
               keyboardType="decimal-pad"
             />
 
-            <ThemedText variant="label" color={theme.textMuted}>
+            <ThemedText variant="caption" style={styles.inputLabel}>
               支付密码
             </ThemedText>
             <TextInput
-              style={styles.modalInput}
+              style={styles.input}
               placeholder="输入支付密码"
-              placeholderTextColor={theme.textMuted}
+              placeholderTextColor="#6B7280"
               value={stakePassword}
               onChangeText={setStakePassword}
               secureTextEntry
             />
 
-            <View style={styles.modalInfo}>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                日利率: {getStakeConfigRate(selectedType)}
-              </ThemedText>
-            </View>
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity 
-                style={styles.modalCancelBtn}
-                onPress={() => setShowStakeModal(false)}
-              >
-                <ThemedText variant="smallMedium" color={theme.textMuted}>取消</ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.modalConfirmBtn}
-                onPress={handleStake}
-                disabled={submitting}
-              >
-                {submitting ? (
-                  <ActivityIndicator color="#0A0A0F" />
-                ) : (
-                  <ThemedText variant="smallMedium" color="#0A0A0F">确认质押</ThemedText>
-                )}
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity 
+              style={styles.submitButton}
+              onPress={handleStake}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator color="#000000" />
+              ) : (
+                <ThemedText variant="smallMedium" style={styles.submitButtonText}>
+                  确认质押
+                </ThemedText>
+              )}
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>

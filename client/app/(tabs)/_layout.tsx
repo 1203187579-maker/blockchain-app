@@ -12,42 +12,53 @@ export default function TabLayout() {
     <Tabs screenOptions={{
       headerShown: false,
       tabBarStyle: {
-        backgroundColor: '#0A0A0F',
+        backgroundColor: '#000000',
         borderTopWidth: 1,
-        borderTopColor: 'rgba(0,240,255,0.1)',
+        borderTopColor: 'rgba(255,255,255,0.1)',
         height: Platform.OS === 'web' ? 60 : 50 + insets.bottom,
         paddingBottom: Platform.OS === 'web' ? 0 : insets.bottom,
       },
-      tabBarActiveTintColor: '#00F0FF',
-      tabBarInactiveTintColor: '#555570',
+      tabBarActiveTintColor: '#F59E0B',
+      tabBarInactiveTintColor: '#6B7280',
       tabBarItemStyle: {
         height: Platform.OS === 'web' ? 60 : undefined,
       },
       tabBarLabelStyle: {
         fontSize: 10,
-        fontWeight: '700',
-        letterSpacing: 1.5,
-        textTransform: 'uppercase',
+        fontWeight: '500',
       },
     }}>
+      {/* 资产 - 首页 */}
       <Tabs.Screen
         name="index"
         options={{
-          title: '首页',
+          title: '资产',
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="house" size={20} color={color} />
+            <FontAwesome6 name="wallet" size={20} color={color} />
           ),
         }}
       />
+      {/* 行情 */}
+      <Tabs.Screen
+        name="market"
+        options={{
+          title: '行情',
+          tabBarIcon: ({ color }) => (
+            <FontAwesome6 name="chart-line" size={20} color={color} />
+          ),
+        }}
+      />
+      {/* 质押 */}
       <Tabs.Screen
         name="stake"
         options={{
           title: '质押',
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="coins" size={20} color={color} />
+            <FontAwesome6 name="leaf" size={20} color={color} />
           ),
         }}
       />
+      {/* C2C */}
       <Tabs.Screen
         name="c2c"
         options={{
@@ -57,6 +68,7 @@ export default function TabLayout() {
           ),
         }}
       />
+      {/* 我的 */}
       <Tabs.Screen
         name="profile"
         options={{

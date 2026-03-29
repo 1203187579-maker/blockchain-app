@@ -1,40 +1,56 @@
-// 暗黑科技风配色 - 适用于加密货币/区块链钱包应用
+// 加密货币钱包配色 - 橙黄亮色调风格
 export const Colors = {
   light: {
-    textPrimary: "#EAEAEA",
-    textSecondary: "#8888AA",
-    textMuted: "#555570",
-    primary: "#00F0FF", // 电光青 - 主色
-    accent: "#BF00FF", // 霓虹紫 - 辅助色
-    success: "#00FF88", // 矩阵绿
-    error: "#FF003C", // 危险红
-    warning: "#FFB800",
-    backgroundRoot: "#0A0A0F", // 纯黑背景
-    backgroundDefault: "#12121A", // 微亮黑卡片背景
-    backgroundTertiary: "#1A1A24", // 三级背景
-    buttonPrimaryText: "#0A0A0F",
-    tabIconSelected: "#00F0FF",
-    border: "rgba(0,240,255,0.15)",
-    borderLight: "rgba(0,240,255,0.08)",
-    shadowGlow: "rgba(0,240,255,0.4)", // 霓虹发光色
+    textPrimary: "#FFFFFF",
+    textSecondary: "#9CA3AF",
+    textMuted: "#6B7280",
+    primary: "#F59E0B", // 橙黄色 - 主色
+    primaryLight: "#FBBF24", // 浅橙黄
+    primaryDark: "#D97706", // 深橙黄
+    accent: "#10B981", // 绿色 - 辅助色（用于质押收益）
+    success: "#22C55E", // 成功绿
+    error: "#EF4444", // 错误红
+    warning: "#F59E0B",
+    backgroundRoot: "#000000", // 纯黑背景
+    backgroundDefault: "#111827", // 卡片背景
+    backgroundTertiary: "#1F2937", // 三级背景
+    backgroundCard: "#1A1A1A", // 资产卡片背景
+    buttonPrimaryText: "#000000",
+    tabIconSelected: "#F59E0B",
+    tabIconDefault: "#6B7280",
+    border: "rgba(255,255,255,0.1)",
+    borderLight: "rgba(255,255,255,0.05)",
+    shadowGlow: "rgba(245,158,11,0.3)", // 橙黄发光色
+    orange: "#F59E0B",
+    orangeLight: "#FBBF24",
+    green: "#10B981",
+    greenLight: "#34D399",
   },
   dark: {
-    textPrimary: "#EAEAEA",
-    textSecondary: "#8888AA",
-    textMuted: "#555570",
-    primary: "#00F0FF",
-    accent: "#BF00FF",
-    success: "#00FF88",
-    error: "#FF003C",
-    warning: "#FFB800",
-    backgroundRoot: "#0A0A0F",
-    backgroundDefault: "#12121A",
-    backgroundTertiary: "#1A1A24",
-    buttonPrimaryText: "#0A0A0F",
-    tabIconSelected: "#00F0FF",
-    border: "rgba(0,240,255,0.15)",
-    borderLight: "rgba(0,240,255,0.08)",
-    shadowGlow: "rgba(0,240,255,0.4)",
+    textPrimary: "#FFFFFF",
+    textSecondary: "#9CA3AF",
+    textMuted: "#6B7280",
+    primary: "#F59E0B",
+    primaryLight: "#FBBF24",
+    primaryDark: "#D97706",
+    accent: "#10B981",
+    success: "#22C55E",
+    error: "#EF4444",
+    warning: "#F59E0B",
+    backgroundRoot: "#000000",
+    backgroundDefault: "#111827",
+    backgroundTertiary: "#1F2937",
+    backgroundCard: "#1A1A1A",
+    buttonPrimaryText: "#000000",
+    tabIconSelected: "#F59E0B",
+    tabIconDefault: "#6B7280",
+    border: "rgba(255,255,255,0.1)",
+    borderLight: "rgba(255,255,255,0.05)",
+    shadowGlow: "rgba(245,158,11,0.3)",
+    orange: "#F59E0B",
+    orangeLight: "#FBBF24",
+    green: "#10B981",
+    greenLight: "#34D399",
   },
 };
 
@@ -53,12 +69,12 @@ export const Spacing = {
 
 export const BorderRadius = {
   xs: 4,
-  sm: 6, // 锐利但圆滑
-  md: 8,
-  lg: 12,
-  xl: 16,
-  "2xl": 20,
-  "3xl": 24,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  "2xl": 24,
+  "3xl": 28,
   "4xl": 32,
   full: 9999,
 };
@@ -104,7 +120,7 @@ export const Typography = {
   title: {
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: "700" as const,
+    fontWeight: "600" as const,
   },
   body: {
     fontSize: 16,
@@ -137,18 +153,14 @@ export const Typography = {
     fontWeight: "500" as const,
   },
   label: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "600" as const,
-    letterSpacing: 2,
-    textTransform: "uppercase" as const,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "500" as const,
   },
   labelSmall: {
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "500" as const,
-    letterSpacing: 1.5,
-    textTransform: "uppercase" as const,
   },
   stat: {
     fontSize: 28,
@@ -170,9 +182,7 @@ export const Typography = {
   navLabel: {
     fontSize: 10,
     lineHeight: 14,
-    fontWeight: "700" as const,
-    letterSpacing: 1.5,
-    textTransform: "uppercase" as const,
+    fontWeight: "500" as const,
   },
   link: {
     fontSize: 16,

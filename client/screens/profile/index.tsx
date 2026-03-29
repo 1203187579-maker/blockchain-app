@@ -14,7 +14,6 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
-import { referralApi } from '@/services/api';
 import { createStyles } from './styles';
 
 const MENU_ITEMS = [
@@ -79,15 +78,14 @@ export default function ProfileScreen() {
   };
 
   const handleMenuPress = (route: string) => {
-    // 检查路由是否存在，如果不存在则显示提示
     Alert.alert('功能开发中', '该功能正在开发中，敬请期待');
   };
 
   if (authLoading) {
     return (
-      <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="large" color="#00F0FF" />
+      <Screen backgroundColor="#000000" statusBarStyle="light">
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#F59E0B" />
         </View>
       </Screen>
     );
@@ -98,138 +96,111 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
+    <Screen backgroundColor="#000000" statusBarStyle="light">
       <ScrollView 
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl 
             refreshing={refreshing} 
             onRefresh={onRefresh}
-            tintColor="#00F0FF"
+            tintColor="#F59E0B"
           />
         }
       >
-        {/* Profile Header */}
-        <View style={styles.profileHeader}>
+        {/* Header */}
+        <View style={styles.header}>
+          <ThemedText variant="h3" style={styles.headerTitle}>
+            我的
+          </ThemedText>
+        </View>
+
+        {/* Profile Card */}
+        <View style={styles.profileCard}>
           <View style={styles.avatar}>
-            <FontAwesome6 name="user" size={32} color="#00F0FF" />
+            <FontAwesome6 name="user" size={32} color="#F59E0B" />
           </View>
-          <ThemedText variant="h4" color={theme.textPrimary} style={styles.nickname}>
+          <ThemedText variant="title" style={styles.nickname}>
             {user.nickname || '用户'}
           </ThemedText>
-          <ThemedText variant="body" color={theme.textSecondary}>
+          <ThemedText variant="small" style={styles.phone}>
             {user.phone}
           </ThemedText>
-          <View style={styles.referralCode}>
-            <ThemedText variant="caption" color={theme.textMuted}>
-              推荐码:
+          <TouchableOpacity style={styles.referralCode} onPress={handleCopyReferralCode}>
+            <ThemedText variant="smallMedium" style={styles.referralCodeText}>
+              推荐码: {user.referral_code}
             </ThemedText>
-            <ThemedText variant="bodyMedium" color="#00F0FF">
-              {user.referral_code}
-            </ThemedText>
-            <TouchableOpacity style={styles.copyBtn} onPress={handleCopyReferralCode}>
-              <FontAwesome6 name="copy" size={14} color="#00F0FF" />
-            </TouchableOpacity>
+            <FontAwesome6 name="copy" size={12} color="#F59E0B" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Stats Card */}
+        <View style={styles.statsCard}>
+          <ThemedText variant="smallMedium" style={styles.statsTitle}>
+            推广统计
+          </ThemedText>
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <ThemedText variant="stat" style={styles.statValue}>
+                {referralStats?.direct_count || 0}
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.statLabel}>
+                直推人数
+              </ThemedText>
+            </View>
+            <View style={styles.statItem}>
+              <ThemedText variant="stat" style={styles.statValue}>
+                {referralStats?.team_count || 0}
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.statLabel}>
+                团队人数
+              </ThemedText>
+            </View>
+            <View style={styles.statItem}>
+              <ThemedText variant="stat" style={[styles.statValue, { color: '#10B981' }]}>
+                {referralStats?.total_reward || '0'}
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.statLabel}>
+                总收益
+              </ThemedText>
+            </View>
           </View>
         </View>
 
-        {/* Stats Grid */}
-        <View style={styles.statsGrid}>
-          <View style={styles.statItem}>
-            <ThemedText variant="stat" color={theme.textPrimary}>
-              {referralStats?.direct_count || 0}
-            </ThemedText>
-            <ThemedText variant="label" color={theme.textMuted}>
-              直推人数
-            </ThemedText>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <ThemedText variant="stat" color={theme.textPrimary}>
-              {referralStats?.team_count || 0}
-            </ThemedText>
-            <ThemedText variant="label" color={theme.textMuted}>
-              团队人数
-            </ThemedText>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <ThemedText variant="stat" color="#00FF88">
-              {referralStats?.total_reward || '0'}
-            </ThemedText>
-            <ThemedText variant="label" color={theme.textMuted}>
-              总收益
-            </ThemedText>
-          </View>
-        </View>
-
-        {/* KYC Card */}
-        <View style={styles.kycCard}>
-          <View style={styles.kycStatus}>
-            <View style={[styles.kycIcon, user.is_kyc_verified ? styles.kycVerified : styles.kycPending]}>
+        {/* KYC Status */}
+        <View style={styles.menuSection}>
+          <ThemedText variant="caption" style={styles.sectionTitle}>
+            认证状态
+          </ThemedText>
+          <TouchableOpacity style={styles.menuItem} onPress={handleKYC}>
+            <View style={styles.menuIcon}>
               <FontAwesome6 
                 name={user.is_kyc_verified ? 'shield-check' : 'shield-halved'} 
-                size={20} 
-                color={user.is_kyc_verified ? '#00FF88' : '#FFB800'} 
+                size={18} 
+                color={user.is_kyc_verified ? '#22C55E' : '#F59E0B'} 
               />
             </View>
-            <View>
-              <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                KYC 认证
-              </ThemedText>
+            <ThemedText variant="smallMedium" style={styles.menuText}>
+              KYC认证
+            </ThemedText>
+            <View style={[styles.kycBadge, !user.is_kyc_verified && styles.kycBadgePending]}>
+              <FontAwesome6 
+                name={user.is_kyc_verified ? 'check' : 'clock'} 
+                size={10} 
+                color={user.is_kyc_verified ? '#22C55E' : '#F59E0B'} 
+              />
               <ThemedText 
-                variant="caption" 
-                color={user.is_kyc_verified ? '#00FF88' : '#FFB800'}
+                variant="tiny" 
+                style={[styles.kycBadgeText, !user.is_kyc_verified && styles.kycBadgeTextPending]}
               >
                 {user.is_kyc_verified ? '已认证' : '未认证'}
               </ThemedText>
             </View>
-          </View>
-          {!user.is_kyc_verified && (
-            <TouchableOpacity style={styles.kycButton} onPress={handleKYC}>
-              <ThemedText variant="smallMedium" color="#0A0A0F">
-                立即认证
-              </ThemedText>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Referral Card */}
-        <View style={styles.referralCard}>
-          <ThemedText variant="label" color={theme.textMuted}>
-            推广收益
-          </ThemedText>
-          <View style={styles.referralStats}>
-            <View style={styles.referralStat}>
-              <ThemedText variant="stat" color="#00F0FF">
-                {referralStats?.level || 1}
-              </ThemedText>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                当前级别
-              </ThemedText>
-            </View>
-            <View style={styles.referralStat}>
-              <ThemedText variant="stat" color={theme.textPrimary}>
-                S{referralStats?.level || 1}
-              </ThemedText>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                级别名称
-              </ThemedText>
-            </View>
-            <View style={styles.referralStat}>
-              <ThemedText variant="stat" color="#00FF88">
-                +{referralStats?.total_reward || '0'}
-              </ThemedText>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                累计奖励
-              </ThemedText>
-            </View>
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* Menu Section */}
         <View style={styles.menuSection}>
-          <ThemedText variant="label" color={theme.textMuted} style={styles.menuTitle}>
+          <ThemedText variant="caption" style={styles.sectionTitle}>
             功能菜单
           </ThemedText>
           {MENU_ITEMS.map((item) => (
@@ -239,23 +210,19 @@ export default function ProfileScreen() {
               onPress={() => handleMenuPress(item.route)}
             >
               <View style={styles.menuIcon}>
-                <FontAwesome6 name={item.icon as any} size={18} color="#00F0FF" />
+                <FontAwesome6 name={item.icon as any} size={18} color="#F59E0B" />
               </View>
-              <View style={styles.menuContent}>
-                <ThemedText variant="body" color={theme.textPrimary}>
-                  {item.label}
-                </ThemedText>
-              </View>
-              <View style={styles.menuArrow}>
-                <FontAwesome6 name="chevron-right" size={14} color={theme.textMuted} />
-              </View>
+              <ThemedText variant="smallMedium" style={styles.menuText}>
+                {item.label}
+              </ThemedText>
+              <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Logout Button */}
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <ThemedText variant="smallMedium" color="#FF003C">
+          <ThemedText variant="smallMedium" style={styles.logoutButtonText}>
             退出登录
           </ThemedText>
         </TouchableOpacity>

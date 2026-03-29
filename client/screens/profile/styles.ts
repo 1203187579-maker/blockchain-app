@@ -1,159 +1,195 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 import { Spacing, BorderRadius, Theme } from '@/constants/theme';
 
 export const createStyles = (theme: Theme) => {
   return StyleSheet.create({
-    scrollContent: {
-      flexGrow: 1,
-      paddingHorizontal: Spacing.xl,
-      paddingTop: Spacing.xl,
-      paddingBottom: Spacing['3xl'],
+    container: {
+      flex: 1,
+      backgroundColor: '#000000',
     },
-    profileHeader: {
+    scrollContent: {
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.lg,
+      paddingBottom: Spacing['6xl'],
+    },
+    
+    // Header
+    header: {
+      marginBottom: Spacing.xl,
+    },
+    headerTitle: {
+      color: '#FFFFFF',
+      fontSize: 24,
+      fontWeight: '700',
+    },
+    
+    // Profile Card
+    profileCard: {
+      backgroundColor: '#111827',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      marginBottom: Spacing.xl,
       alignItems: 'center',
-      paddingVertical: Spacing.xl,
     },
     avatar: {
       width: 80,
       height: 80,
       borderRadius: 40,
-      backgroundColor: 'rgba(0, 240, 255, 0.1)',
+      backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
       marginBottom: Spacing.lg,
-      borderWidth: 2,
-      borderColor: 'rgba(0, 240, 255, 0.3)',
     },
     nickname: {
+      color: '#FFFFFF',
+      fontSize: 18,
+      fontWeight: '600',
       marginBottom: Spacing.xs,
+    },
+    phone: {
+      color: '#6B7280',
+      fontSize: 14,
+      marginBottom: Spacing.lg,
     },
     referralCode: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: Spacing.md,
-      backgroundColor: 'rgba(0, 240, 255, 0.1)',
+      backgroundColor: 'rgba(245,158,11,0.1)',
       paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.sm,
+      paddingVertical: Spacing.md,
       borderRadius: BorderRadius.lg,
-      gap: Spacing.sm,
     },
-    copyBtn: {
-      width: 28,
-      height: 28,
-      justifyContent: 'center',
-      alignItems: 'center',
+    referralCodeText: {
+      color: '#F59E0B',
+      fontSize: 14,
+      fontWeight: '500',
+      marginRight: Spacing.sm,
     },
-    statsGrid: {
-      flexDirection: 'row',
-      backgroundColor: '#12121A',
-      borderRadius: BorderRadius.xl,
-      padding: Spacing.xl,
+    
+    // Stats Card
+    statsCard: {
+      backgroundColor: '#111827',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      marginBottom: Spacing.xl,
+    },
+    statsTitle: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '600',
       marginBottom: Spacing.lg,
-      borderWidth: 1,
-      borderColor: 'rgba(0, 240, 255, 0.2)',
+    },
+    statsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
     },
     statItem: {
       flex: 1,
       alignItems: 'center',
     },
-    statDivider: {
-      width: 1,
-      height: 40,
-      backgroundColor: 'rgba(0, 240, 255, 0.2)',
+    statValue: {
+      color: '#F59E0B',
+      fontSize: 24,
+      fontWeight: '700',
+      marginBottom: Spacing.xs,
     },
-    kycCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: '#12121A',
-      borderRadius: BorderRadius.xl,
-      padding: Spacing.xl,
-      marginBottom: Spacing.lg,
-      borderWidth: 1,
-      borderColor: 'rgba(0, 240, 255, 0.2)',
+    statLabel: {
+      color: '#6B7280',
+      fontSize: 12,
     },
-    kycStatus: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    kycIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: Spacing.lg,
-    },
-    kycVerified: {
-      backgroundColor: 'rgba(0, 255, 136, 0.1)',
-    },
-    kycPending: {
-      backgroundColor: 'rgba(255, 184, 0, 0.1)',
-    },
-    kycButton: {
-      backgroundColor: '#00F0FF',
-      paddingHorizontal: Spacing.xl,
-      paddingVertical: Spacing.md,
-      borderRadius: BorderRadius.lg,
-    },
-    referralCard: {
-      backgroundColor: '#12121A',
-      borderRadius: BorderRadius.xl,
-      padding: Spacing.xl,
-      marginBottom: Spacing.lg,
-      borderWidth: 1,
-      borderColor: 'rgba(0, 240, 255, 0.2)',
-    },
-    referralStats: {
-      flexDirection: 'row',
-      marginTop: Spacing.lg,
-    },
-    referralStat: {
-      flex: 1,
-      alignItems: 'center',
-    },
+    
+    // Menu Section
     menuSection: {
-      marginTop: Spacing.md,
+      marginBottom: Spacing.xl,
     },
-    menuTitle: {
+    sectionTitle: {
+      color: '#6B7280',
+      fontSize: 12,
+      fontWeight: '500',
       marginBottom: Spacing.md,
+      marginLeft: Spacing.sm,
     },
+    
+    // Menu Item
     menuItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#12121A',
-      borderRadius: BorderRadius.lg,
+      backgroundColor: '#111827',
       padding: Spacing.lg,
+      borderRadius: BorderRadius.lg,
       marginBottom: Spacing.sm,
-      borderWidth: 1,
-      borderColor: 'rgba(0, 240, 255, 0.1)',
     },
     menuIcon: {
       width: 40,
       height: 40,
-      borderRadius: 20,
-      backgroundColor: 'rgba(0, 240, 255, 0.1)',
+      borderRadius: BorderRadius.lg,
+      backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: Spacing.lg,
+      marginRight: Spacing.md,
     },
-    menuContent: {
+    menuText: {
       flex: 1,
+      color: '#FFFFFF',
+      fontSize: 14,
+      fontWeight: '500',
     },
     menuArrow: {
-      width: 24,
-      height: 24,
+      color: '#6B7280',
+    },
+    
+    // KYC Status
+    kycBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.md,
+      backgroundColor: 'rgba(34,197,94,0.15)',
+    },
+    kycBadgePending: {
+      backgroundColor: 'rgba(245,158,11,0.15)',
+    },
+    kycBadgeText: {
+      color: '#22C55E',
+      fontSize: 12,
+      fontWeight: '500',
+      marginLeft: Spacing.xs,
+    },
+    kycBadgeTextPending: {
+      color: '#F59E0B',
+    },
+    
+    // Logout Button
+    logoutButton: {
+      backgroundColor: '#1F2937',
+      paddingVertical: Spacing.lg,
+      borderRadius: BorderRadius.lg,
+      alignItems: 'center',
+      marginTop: Spacing.lg,
+    },
+    logoutButtonText: {
+      color: '#EF4444',
+      fontSize: 16,
+      fontWeight: '500',
+    },
+    
+    // Loading
+    loadingContainer: {
+      flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
     },
-    logoutButton: {
-      backgroundColor: 'rgba(255, 0, 60, 0.1)',
-      borderRadius: BorderRadius.lg,
-      paddingVertical: Spacing.lg,
+    
+    // Empty State
+    emptyState: {
       alignItems: 'center',
-      marginTop: Spacing.xl,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 0, 60, 0.3)',
+      paddingVertical: Spacing['4xl'],
+    },
+    emptyText: {
+      color: '#6B7280',
+      fontSize: 14,
+      marginTop: Spacing.md,
     },
   });
 };
