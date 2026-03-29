@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { stakeApi, type StakeRecord } from '@/services/api';
 import { createStyles } from './styles';
+import MiningAnimation from '@/components/MiningAnimation';
 
 interface StakeConfig {
   stake_type: string;
@@ -262,6 +263,13 @@ export default function StakeScreen() {
             </View>
           </View>
         </View>
+
+        {/* 挖矿动画 */}
+        <MiningAnimation 
+          totalStaked={totalStaked}
+          dailyReward={totalStaked * 0.005}
+          isActive={totalStaked > 0}
+        />
 
         {/* Stake Options */}
         <View style={styles.sectionHeader}>
