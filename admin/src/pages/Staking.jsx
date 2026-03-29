@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic } from 'antd';
 import { LockOutlined, EditOutlined, SyncOutlined } from '@ant-design/icons';
-import * as api from '../utils/api.jsx';
+import * as api from '../utils/api';
 
 export default function Staking() {
   const [loading, setLoading] = useState(true);

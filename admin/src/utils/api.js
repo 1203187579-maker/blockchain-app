@@ -10,7 +10,7 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('admin_token');
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      config.headers.Authorization = 'Bearer ' + token;
     }
     return config;
   },
@@ -21,11 +21,11 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response && error.response.status === 401) {
       localStorage.removeItem('admin_token');
       window.location.href = '/login';
     }
-    return Promise.reject(error.response?.data || error);
+    return Promise.reject(error.response ? error.response.data : error);
   }
 );
 
@@ -38,8 +38,8 @@ export const getDashboardStats = () => api.get('/admin/stats');
 
 // 用户管理
 export const getUsers = (params) => api.get('/admin/users', { params });
-export const updateUser = (id, data) => api.put(`/admin/users/${id}`, data);
-export const getUserDetail = (id) => api.get(`/admin/users/${id}/detail');
+export const updateUser = (id, data) => api.put('/admin/users/' + id, data);
+export const getUserDetail = (id) => api.get('/admin/users/' + id + '/detail');
 
 // 钱包管理
 export const getWallets = (params) => api.get('/admin/wallets', { params });
@@ -47,23 +47,23 @@ export const getWallets = (params) => api.get('/admin/wallets', { params });
 // 资产管理
 export const getAssets = (params) => api.get('/admin/assets', { params });
 export const updateAsset = (userId, symbol, data) => 
-  api.put(`/admin/assets/${userId}/${symbol}`, data);
+  api.put('/admin/assets/' + userId + '/' + symbol, data);
 
 // 质押管理
 export const getStakeRecords = (params) => api.get('/admin/stakes', { params });
 export const getStakeConfig = () => api.get('/admin/stakes/config');
-export const updateStakeConfig = (id, data) => api.put(`/admin/stakes/config/${id}`, data);
+export const updateStakeConfig = (id, data) => api.put('/admin/stakes/config/' + id, data);
 
 // C2C订单管理
 export const getC2COrders = (params) => api.get('/admin/c2c/orders', { params });
 export const getBuyOrders = (params) => api.get('/admin/c2c/buy-orders', { params });
 export const updateOrderStatus = (id, status) => 
-  api.put(`/admin/c2c/orders/${id}/status`, { status });
+  api.put('/admin/c2c/orders/' + id + '/status', { status });
 
 // KYC管理
 export const getKYCList = (params) => api.get('/admin/kyc', { params });
-export const approveKYC = (id) => api.put(`/admin/kyc/${id}/approve`);
-export const rejectKYC = (id, reason) => api.put(`/admin/kyc/${id}/reject`, { reason });
+export const approveKYC = (id) => api.put('/admin/kyc/' + id + '/approve');
+export const rejectKYC = (id, reason) => api.put('/admin/kyc/' + id + '/reject', { reason });
 
 // 推广管理
 export const getReferralStats = (params) => api.get('/admin/referrals', { params });
@@ -71,11 +71,11 @@ export const getReferralStats = (params) => api.get('/admin/referrals', { params
 // 系统配置
 export const getSystemConfig = () => api.get('/admin/config');
 export const updateSystemConfig = (key, value) => 
-  api.put(`/admin/config/${key}`, { value });
+  api.put('/admin/config/' + key, { value });
 
 // 代币价格
 export const getTokenPrices = () => api.get('/prices');
 export const updateTokenPrice = (symbol, data) => 
-  api.put(`/admin/prices/${symbol}`, data);
+  api.put('/admin/prices/' + symbol, data);
 
 export default api;

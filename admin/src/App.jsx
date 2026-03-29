@@ -16,7 +16,7 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
 } from '@ant-design/icons';
-import * as api from './utils/api.jsx';
+import * as api from '../utils/api';
 
 // Pages
 import Login from './pages/Login';

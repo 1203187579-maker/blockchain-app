@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Input } from 'antd';
 import { LineChartOutlined, EditOutlined, RiseOutlined, FallOutlined } from '@ant-design/icons';
-import * as api from '../utils/api.jsx';
+import * as api from '../utils/api';
 
 export default function Prices() {
   const [loading, setLoading] = useState(true);

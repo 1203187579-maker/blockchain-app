@@ -10,7 +10,7 @@ import {
   RiseOutlined,
   FallOutlined,
 } from '@ant-design/icons';
-import * as api from '../utils/api.jsx';
+import * as api from '../utils/api';
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Card, Tag, Space, Button, Modal, Descriptions, Row, Col, Statistic, Tree } from 'antd';
 import { TeamOutlined, UserOutlined, GiftOutlined, EyeOutlined } from '@ant-design/icons';
-import * as api from '../utils/api.jsx';
+import * as api from '../utils/api';
 
 export default function Referrals() {
   const [loading, setLoading] = useState(true);

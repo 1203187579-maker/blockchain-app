@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Card, Tag, Space, Input, Select, Button, message } from 'antd';
 import { SearchOutlined, WalletOutlined, CopyOutlined } from '@ant-design/icons';
-import * as api from '../utils/api.jsx';
+import * as api from '../utils/api';
 
 const { Search } = Input;
 const { Option } = Select;

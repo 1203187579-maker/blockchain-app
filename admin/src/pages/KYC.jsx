@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Image, Row, Col, Statistic } from 'antd';
 import { EyeOutlined, CheckOutlined, CloseOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
-import * as api from '../utils/api.jsx';
+import * as api from '../utils/api';
 
 export default function KYC() {
   const [loading, setLoading] = useState(true);

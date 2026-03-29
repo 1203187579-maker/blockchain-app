@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Form, Input, InputNumber, Switch, Button, message, Divider, Row, Col, Tabs } from 'antd';
 import { SaveOutlined, SettingOutlined } from '@ant-design/icons';
-import * as api from '../utils/api.jsx';
+import * as api from '../utils/api';
 
 const { TabPane } = Tabs;
 const { TextArea } = Input;
