@@ -32,7 +32,7 @@ export default function StakeScreen() {
   const router = useSafeRouter();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   
-  const [config, setConfig] = useState<StakeConfig[]>([]);
+  const [configs, setConfigs] = useState<StakeConfig[]>([]);
   const [records, setRecords] = useState<StakeRecord[]>([]);
   const [pendingRewards, setPendingRewards] = useState('0');
   const [loading, setLoading] = useState(true);
@@ -56,20 +56,17 @@ export default function StakeScreen() {
     if (!isAuthenticated) return;
     
     try {
-      const [configResult, recordsResult, rewardsResult] = await Promise.all([
+      const [configResult, recordsResult] = await Promise.all([
         stakeApi.getConfig(),
         stakeApi.getRecords(),
-        stakeApi.getPendingRewards(),
       ]);
 
       if (configResult.success && configResult.data) {
-        setConfig(configResult.data.config);
+        setConfigs(configResult.data.configs || []);
       }
       if (recordsResult.success && recordsResult.data) {
-        setRecords(recordsResult.data.records);
-      }
-      if (rewardsResult.success && rewardsResult.data) {
-        setPendingRewards(rewardsResult.data.total);
+        setRecords(recordsResult.data.stakes || []);
+        setPendingRewards(recordsResult.data.total_pending_reward || '0');
       }
     } catch (error) {
       console.error('Load data error:', error);
@@ -146,7 +143,7 @@ export default function StakeScreen() {
     try {
       const result = await stakeApi.claim();
       if (result.success) {
-        Alert.alert('成功', `已领取 ${result.data?.claimed_amount || pendingRewards} PLATFORM`);
+        Alert.alert('成功', `已领取 ${result.data?.claimed_amount || pendingRewards} ARA`);
         loadData();
       } else {
         Alert.alert('领取失败', result.error || '请稍后重试');
@@ -194,7 +191,7 @@ export default function StakeScreen() {
   };
 
   const getStakeConfigRate = (type: string) => {
-    const cfg = config.find(c => c.stake_type === type);
+    const cfg = configs.find(c => c.stake_type === type);
     return cfg?.daily_rate || '0.05%';
   };
 
@@ -293,7 +290,7 @@ export default function StakeScreen() {
           </View>
           <View style={styles.stakeCardBottom}>
             <ThemedText variant="caption" style={styles.stakeAmount}>
-              已质押: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} PLATFORM
+              已质押: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} ARA
             </ThemedText>
             <TouchableOpacity 
               style={styles.stakeButton}
@@ -326,7 +323,7 @@ export default function StakeScreen() {
           </View>
           <View style={styles.stakeCardBottom}>
             <ThemedText variant="caption" style={styles.stakeAmount}>
-              已质押: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} PLATFORM
+              已质押: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} ARA
             </ThemedText>
             <TouchableOpacity 
               style={styles.stakeButton}
@@ -366,7 +363,7 @@ export default function StakeScreen() {
               </View>
               <View style={styles.recordRight}>
                 <ThemedText variant="bodyMedium" style={styles.recordAmount}>
-                  {record.amount} PLATFORM
+                  {record.amount} ARA
                 </ThemedText>
                 <ThemedText variant="caption" style={styles.recordReward}>
                   +{record.total_reward}
@@ -408,7 +405,7 @@ export default function StakeScreen() {
             </View>
 
             <ThemedText variant="caption" style={styles.inputLabel}>
-              质押金额 (PLATFORM)
+              质押金额 (ARA)
             </ThemedText>
             <TextInput
               style={styles.input}
