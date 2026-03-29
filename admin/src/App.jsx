@@ -16,7 +16,7 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
 } from '@ant-design/icons';
-import * as api from '../utils/api';
+import * as api from './utils/api';
 
 // Pages
 import Login from './pages/Login';
@@ -179,7 +179,7 @@ function App() {
   }
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/admin">
       <Routes>
         <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <Login onLogin={() => setIsLoggedIn(true)} />} />
         <Route path="/*" element={isLoggedIn ? <MainLayout /> : <Navigate to="/login" />} />

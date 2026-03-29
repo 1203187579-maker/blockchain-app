@@ -1,5 +1,10 @@
 import express from "express";
 import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // 路由导入
 import userRoutes from "./routes/users";
@@ -20,6 +25,14 @@ const port = process.env.PORT || 9091;
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// 管理后台静态文件服务
+app.use('/admin', express.static(path.join(__dirname, '../public/admin')));
+
+// 管理后台 SPA 路由处理
+app.get('/admin/*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/admin/index.html'));
+});
 
 // 健康检查
 app.get('/api/v1/health', (req, res) => {
