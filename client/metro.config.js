@@ -89,7 +89,12 @@ const streamProxy = createProxyMiddleware({
 
 const shouldProxyToBackend = (url) => {
   if (!url) return false;
+  // 代理 API 请求
   if (/^\/api\/v\d+\//.test(url)) {
+    return true;
+  }
+  // 代理管理后台
+  if (/^\/admin/.test(url)) {
     return true;
   }
   return false;
