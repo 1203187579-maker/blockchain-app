@@ -290,6 +290,8 @@ export default function Users() {
           </Button>
         ]}
         width={800}
+        style={{ top: 20 }}
+        bodyStyle={{ maxHeight: '75vh', overflowY: 'auto' }}
       >
         {currentUser && (
           <>
