@@ -1,7 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import multer from 'multer';
-import { getSupabaseClient } from '../storage/database/supabase-client';
+import { S3Storage } from 'coze-coding-dev-sdk';
 import { successResponse, errorResponse } from '../utils';
 
 const router = express.Router();
@@ -10,6 +10,15 @@ const router = express.Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 50 * 1024 * 1024 } // 50MB
+});
+
+// 初始化 S3 对象存储
+const storage = new S3Storage({
+  endpointUrl: process.env.COZE_BUCKET_ENDPOINT_URL,
+  accessKey: "",
+  secretKey: "",
+  bucketName: process.env.COZE_BUCKET_NAME,
+  region: "cn-beijing",
 });
 
 /**
@@ -25,43 +34,40 @@ router.post('/', upload.single('file'), async (req: Request, res: Response) => {
 
     const { buffer, originalname, mimetype } = req.file;
     
-    // 生成唯一文件名
+    // 生成文件名（添加时间戳防止冲突）
     const ext = originalname.split('.').pop() || 'jpg';
-    const fileName = `payment_proofs/${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
+    const fileName = `uploads/${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
     
-    // 上传到Supabase Storage
-    const client = getSupabaseClient();
-    const { data, error } = await client
-      .storage
-      .from('uploads')
-      .upload(fileName, buffer, {
+    try {
+      // 上传到 S3 对象存储
+      const fileKey = await storage.uploadFile({
+        fileContent: buffer,
+        fileName: fileName,
         contentType: mimetype,
-        upsert: false
       });
 
-    if (error) {
-      console.error('Upload to storage error:', error);
-      // 如果storage不存在，返回临时的公网URL（使用base64）
+      // 生成签名 URL（有效期 7 天）
+      const signedUrl = await storage.generatePresignedUrl({
+        key: fileKey,
+        expireTime: 7 * 24 * 60 * 60, // 7 天
+      });
+
+      res.json({
+        success: true,
+        url: signedUrl,
+        key: fileKey,
+      });
+    } catch (storageError) {
+      console.error('Upload to S3 storage error:', storageError);
+      // 降级：返回 base64 数据 URL
       const base64 = buffer.toString('base64');
       const dataUrl = `data:${mimetype};base64,${base64}`;
-      return res.json({
+      res.json({
         success: true,
         url: dataUrl,
-        message: '文件已处理（临时存储）'
+        message: '文件已处理（本地存储）'
       });
     }
-
-    // 获取公开URL
-    const { data: urlData } = client
-      .storage
-      .from('uploads')
-      .getPublicUrl(fileName);
-
-    res.json({
-      success: true,
-      url: urlData.publicUrl,
-      path: data.path
-    });
   } catch (error: any) {
     console.error('Upload error:', error);
     res.status(500).json(errorResponse(error.message || '上传失败'));

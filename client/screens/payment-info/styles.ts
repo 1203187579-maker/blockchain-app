@@ -93,6 +93,9 @@ export const createStyles = (theme: Theme) => {
     inputContainer: {
       marginTop: Spacing.sm,
     },
+    inputContainerNoLabel: {
+      marginTop: Spacing.md,
+    },
     inputLabel: {
       color: '#9CA3AF',
       fontSize: 12,

@@ -149,7 +149,7 @@ export default function PaymentInfoScreen() {
       const uri = result.assets[0].uri;
       try {
         const formData = new FormData();
-        const file = createFormDataFile(uri, 'qrcode.jpg', 'image/jpeg');
+        const file = await createFormDataFile(uri, 'qrcode.jpg', 'image/jpeg');
         formData.append('file', file as any);
         
         const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/upload`, {
@@ -161,7 +161,7 @@ export default function PaymentInfoScreen() {
         if (data.success && data.url) {
           setQrcodeUrl(data.url);
         } else {
-          alert('上传失败', '请稍后重试');
+          alert('上传失败', data.message || '请稍后重试');
         }
       } catch (error) {
         console.error('Upload QR code error:', error);
@@ -329,15 +329,12 @@ export default function PaymentInfoScreen() {
                     />
                   </View>
 
-                  <View style={styles.inputContainer}>
-                    <ThemedText variant="caption" style={styles.inputLabel}>
-                      手机号（可选）
-                    </ThemedText>
+                  <View style={styles.inputContainerNoLabel}>
                     <TextInput
                       style={styles.input}
                       value={phoneNumber}
                       onChangeText={setPhoneNumber}
-                      placeholder="用于银行转账等场景"
+                      placeholder="手机号（用于银行转账等场景）"
                       placeholderTextColor="#6B7280"
                       keyboardType="phone-pad"
                     />
