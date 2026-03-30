@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 // 动态获取后端 URL
 // Web 端：使用当前域名（前端和后端在同一域名下通过代理访问）
 // 移动端：使用环境变量 EXPO_PUBLIC_BACKEND_BASE_URL
-const getBaseUrl = () => {
+export const getBaseUrl = () => {
   // Web 端优先使用当前域名（避免跨域问题）
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     return window.location.origin;

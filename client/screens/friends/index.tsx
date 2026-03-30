@@ -16,6 +16,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
+import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 
 interface FriendRequest {
@@ -60,7 +61,7 @@ export default function FriendsScreen() {
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       // Fetch friends
       const friendsRes = await fetch(`${baseUrl}/api/v1/plaza/friends`, {
@@ -105,7 +106,7 @@ export default function FriendsScreen() {
     setAdding(true);
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/friends/request`, {
         method: 'POST',
@@ -134,7 +135,7 @@ export default function FriendsScreen() {
   const handleAcceptRequest = async (requestId: string) => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(
         `${baseUrl}/api/v1/plaza/friends/requests/${requestId}/accept`,
@@ -156,7 +157,7 @@ export default function FriendsScreen() {
   const handleRejectRequest = async (requestId: string) => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(
         `${baseUrl}/api/v1/plaza/friends/requests/${requestId}/reject`,

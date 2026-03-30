@@ -17,10 +17,9 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
+import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 import { alert } from '@/utils/alert';
-
-const EXPO_PUBLIC_BACKEND_BASE_URL = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
 
 // 支付类型配置
 const PAYMENT_TYPES_CONFIG = [
@@ -95,7 +94,7 @@ export default function PaymentInfoScreen() {
     
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/payment-info`, {
+      const response = await fetch(`${getBaseUrl()}/api/v1/payment-info`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       
@@ -152,7 +151,7 @@ export default function PaymentInfoScreen() {
         const file = await createFormDataFile(uri, 'qrcode.jpg', 'image/jpeg');
         formData.append('file', file as any);
         
-        const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/upload`, {
+        const response = await fetch(`${getBaseUrl()}/api/v1/upload`, {
           method: 'POST',
           body: formData,
         });
@@ -186,7 +185,7 @@ export default function PaymentInfoScreen() {
       setSaving(true);
       const token = await AsyncStorage.getItem('auth_token');
       
-      const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/payment-info`, {
+      const response = await fetch(`${getBaseUrl()}/api/v1/payment-info`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -222,7 +221,7 @@ export default function PaymentInfoScreen() {
     try {
       const token = await AsyncStorage.getItem('auth_token');
       
-      const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/payment-info/${paymentType}`, {
+      const response = await fetch(`${getBaseUrl()}/api/v1/payment-info/${paymentType}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` },
       });

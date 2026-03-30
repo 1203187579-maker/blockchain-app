@@ -16,17 +16,7 @@ import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// 动态获取后端URL
-const getBaseUrl = () => {
-  if (process.env.EXPO_PUBLIC_BACKEND_BASE_URL) {
-    return process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
-  }
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    return window.location.origin;
-  }
-  return 'http://localhost:9091';
-};
+import { getBaseUrl } from '@/services/api';
 
 // 活体检测动作
 const LIVENESS_ACTIONS = [

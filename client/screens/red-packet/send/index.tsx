@@ -13,6 +13,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
+import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 
 export default function SendRedPacketScreen() {
@@ -36,7 +37,7 @@ export default function SendRedPacketScreen() {
     setSending(true);
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/red-packet/send`, {
         method: 'POST',

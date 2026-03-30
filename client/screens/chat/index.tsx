@@ -19,6 +19,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
+import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 
 interface Message {
@@ -57,7 +58,7 @@ export default function ChatScreen() {
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       // 获取消息
       const messagesResponse = await fetch(
@@ -115,7 +116,7 @@ export default function ChatScreen() {
     setSending(true);
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       console.log('[Chat] Sending message to group:', groupId);
 
@@ -153,7 +154,7 @@ export default function ChatScreen() {
   const handleClaimRedPacket = async (messageId: string) => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(
         `${baseUrl}/api/v1/plaza/red-packet/${messageId}/claim`,

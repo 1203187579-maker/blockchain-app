@@ -17,6 +17,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
+import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 
 interface Group {
@@ -76,7 +77,7 @@ export default function PlazaScreen() {
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       console.log('[Plaza] Token exists:', !!token);
 
@@ -135,7 +136,7 @@ export default function PlazaScreen() {
     setCreating(true);
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/groups`, {
         method: 'POST',

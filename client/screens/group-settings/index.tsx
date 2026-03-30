@@ -18,6 +18,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
+import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 
 interface Member {
@@ -129,7 +130,7 @@ export default function GroupSettingsScreen() {
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const [settingsRes, botsRes] = await Promise.all([
         fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/settings`, {
@@ -197,7 +198,7 @@ export default function GroupSettingsScreen() {
   const updateGroupSettings = async (updates: Record<string, any>) => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/settings`, {
         method: 'PUT',
@@ -226,7 +227,7 @@ export default function GroupSettingsScreen() {
   const updateMemberSettings = async (updates: Record<string, any>) => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/member-settings`, {
         method: 'PUT',
@@ -257,7 +258,7 @@ export default function GroupSettingsScreen() {
     setLoadingBots(true);
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/available-bots`, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -283,7 +284,7 @@ export default function GroupSettingsScreen() {
   const handleAddBot = async (botId: string) => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/bots`, {
         method: 'POST',
@@ -316,7 +317,7 @@ export default function GroupSettingsScreen() {
         onPress: async () => {
           try {
             const token = await AsyncStorage.getItem('auth_token');
-            const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+            const baseUrl = getBaseUrl();
 
             const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/bots/${botId}`, {
               method: 'DELETE',
@@ -343,7 +344,7 @@ export default function GroupSettingsScreen() {
     setLoadingFriends(true);
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/friends`, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -386,7 +387,7 @@ export default function GroupSettingsScreen() {
     setInviting(true);
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/invite`, {
         method: 'POST',
@@ -490,7 +491,7 @@ export default function GroupSettingsScreen() {
   const handleSetAdmin = async (memberUserId: string, makeAdmin: boolean) => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/members/${memberUserId}/role`, {
         method: 'PUT',
@@ -522,7 +523,7 @@ export default function GroupSettingsScreen() {
         onPress: async () => {
           try {
             const token = await AsyncStorage.getItem('auth_token');
-            const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+            const baseUrl = getBaseUrl();
 
             const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/members/${memberUserId}`, {
               method: 'DELETE',
@@ -554,7 +555,7 @@ export default function GroupSettingsScreen() {
         onPress: async () => {
           try {
             const token = await AsyncStorage.getItem('auth_token');
-            const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+            const baseUrl = getBaseUrl();
 
             const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/messages`, {
               method: 'DELETE',
@@ -586,7 +587,7 @@ export default function GroupSettingsScreen() {
         onPress: async () => {
           try {
             const token = await AsyncStorage.getItem('auth_token');
-            const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+            const baseUrl = getBaseUrl();
 
             const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}`, {
               method: 'DELETE',
@@ -617,7 +618,7 @@ export default function GroupSettingsScreen() {
         onPress: async () => {
           try {
             const token = await AsyncStorage.getItem('auth_token');
-            const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+            const baseUrl = getBaseUrl();
 
             const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/leave`, {
               method: 'POST',

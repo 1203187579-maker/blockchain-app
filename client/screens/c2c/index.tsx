@@ -22,10 +22,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { showAlert, alert, confirm } from '@/utils/alert';
 import { c2cApi, type BuyOrder, type C2COrder, type ChatMessage } from '@/services/api';
+import { getBaseUrl } from '@/services/api';
 import { createFormDataFile } from '@/utils';
 import { createStyles } from './styles';
-
-const EXPO_PUBLIC_BACKEND_BASE_URL = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || '';
 
 // 排队购买动画组件
 function QueueAnimation() {
@@ -235,7 +234,7 @@ export default function C2CScreen() {
     // 加载卖家收款信息
     if (order.seller_id) {
       try {
-        const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/payment-info/user/${order.seller_id}`);
+        const response = await fetch(`${getBaseUrl()}/api/v1/payment-info/user/${order.seller_id}`);
         const data = await response.json();
         if (data.success && data.data) {
           const paymentInfo = data.data.payment_info || [];
@@ -253,7 +252,7 @@ export default function C2CScreen() {
     // 加载买家手机号
     if (order.buyer_id) {
       try {
-        const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/payment-info/user/${order.buyer_id}`);
+        const response = await fetch(`${getBaseUrl()}/api/v1/payment-info/user/${order.buyer_id}`);
         const data = await response.json();
         if (data.success && data.data && data.data.payment_info) {
           // 从收款信息中提取手机号
@@ -369,7 +368,7 @@ export default function C2CScreen() {
       const file = await createFormDataFile(imageUri, 'payment_proof.jpg', 'image/jpeg');
       formData.append('file', file as any);
 
-      const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/upload`, {
+      const response = await fetch(`${getBaseUrl()}/api/v1/upload`, {
         method: 'POST',
         body: formData,
       });

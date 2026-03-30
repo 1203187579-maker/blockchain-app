@@ -16,6 +16,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
+import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 
 interface Group {
@@ -54,7 +55,7 @@ export default function DiscoverScreen() {
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/groups`, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -99,7 +100,7 @@ export default function DiscoverScreen() {
     setJoiningGroupId(groupId);
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
 
       const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/join`, {
         method: 'POST',
