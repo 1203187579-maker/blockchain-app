@@ -11,9 +11,26 @@ export const createStyles = (theme: Theme) => {
       paddingBottom: Spacing["5xl"],
     },
     header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
       paddingHorizontal: Spacing.lg,
       paddingTop: Spacing["2xl"],
       marginBottom: Spacing.lg,
+    },
+    filterToggle: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: '#1F2937',
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 20,
+    },
+    filterToggleText: {
+      fontSize: 14,
+      color: '#F59E0B',
+      fontWeight: '500',
     },
     filterWrap: {
       marginBottom: Spacing.lg,

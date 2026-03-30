@@ -29,7 +29,7 @@ const TYPE_CONFIG: Record<string, { label: string; icon: string; color: 'green' 
   admin_deduct: { label: '扣减', icon: 'minus-circle', color: 'red', isPositive: false },
 };
 
-// 全部筛选选项
+// 筛选选项
 const FILTER_OPTIONS = [
   { key: 'all', label: '全部' },
   { key: 'stake', label: '质押' },
@@ -58,6 +58,7 @@ export default function TransactionsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [showFilter, setShowFilter] = useState(false);
 
   const fetchTransactions = useCallback(async () => {
     try {
@@ -85,6 +86,11 @@ export default function TransactionsScreen() {
     fetchTransactions();
   }, [fetchTransactions]);
 
+  const handleFilterSelect = (key: string) => {
+    setActiveFilter(key);
+    setShowFilter(false);
+  };
+
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
@@ -111,6 +117,11 @@ export default function TransactionsScreen() {
     return isPositive ? styles.amountGreen : styles.amountRed;
   };
 
+  const getCurrentFilterLabel = () => {
+    const found = FILTER_OPTIONS.find(opt => opt.key === activeFilter);
+    return found ? found.label : '全部';
+  };
+
   if (!isAuthenticated) {
     return (
       <Screen backgroundColor="#000000" statusBarStyle="light">
@@ -132,27 +143,40 @@ export default function TransactionsScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
-        {/* 标题 */}
+        {/* 标题和筛选按钮 */}
         <View style={styles.header}>
           <ThemedText variant="h2" style={{ color: '#FFFFFF' }}>交易记录</ThemedText>
+          <TouchableOpacity 
+            style={styles.filterToggle}
+            onPress={() => setShowFilter(!showFilter)}
+          >
+            <Text style={styles.filterToggleText}>{getCurrentFilterLabel()}</Text>
+            <FontAwesome6 
+              name={showFilter ? "chevron-up" : "chevron-down"} 
+              size={12} 
+              color="#F59E0B" 
+            />
+          </TouchableOpacity>
         </View>
 
-        {/* 筛选栏 - 横排显示 */}
-        <View style={styles.filterWrap}>
-          <View style={styles.filterRow}>
-            {FILTER_OPTIONS.map((opt) => (
-              <TouchableOpacity
-                key={opt.key}
-                style={[styles.filterButton, activeFilter === opt.key && styles.filterButtonActive]}
-                onPress={() => setActiveFilter(opt.key)}
-              >
-                <Text style={[styles.filterButtonText, activeFilter === opt.key && styles.filterButtonTextActive]}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+        {/* 筛选选项 - 可展开/收缩 */}
+        {showFilter && (
+          <View style={styles.filterWrap}>
+            <View style={styles.filterRow}>
+              {FILTER_OPTIONS.map((opt) => (
+                <TouchableOpacity
+                  key={opt.key}
+                  style={[styles.filterButton, activeFilter === opt.key && styles.filterButtonActive]}
+                  onPress={() => handleFilterSelect(opt.key)}
+                >
+                  <Text style={[styles.filterButtonText, activeFilter === opt.key && styles.filterButtonTextActive]}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-        </View>
+        )}
 
         {/* 列表 */}
         {loading ? (
