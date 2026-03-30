@@ -134,16 +134,43 @@ export default function KYCScreen() {
 
   // 拍照
   const takePhoto = async () => {
-    if (!cameraRef.current) return;
+    if (!cameraRef.current) {
+      console.log('cameraRef.current is null');
+      return;
+    }
 
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.8,
+        quality: 0.5,
         base64: true,
+        skipProcessing: true,
+      });
+      
+      console.log('Photo taken:', {
+        uri: photo.uri ? photo.uri.substring(0, 50) : 'none',
+        base64: photo.base64 ? `${photo.base64.length} chars` : 'none',
+        width: photo.width,
+        height: photo.height
       });
       
       setCapturedPhoto(photo.uri);
-      setCapturedBase64(photo.base64 ? `data:image/jpeg;base64,${photo.base64}` : null);
+      
+      // 优先使用base64，Web端可能使用uri
+      if (photo.base64) {
+        setCapturedBase64(`data:image/jpeg;base64,${photo.base64}`);
+        console.log('Using base64 data');
+      } else if (photo.uri && photo.uri.startsWith('data:')) {
+        // Web端可能直接返回data URI
+        setCapturedBase64(photo.uri);
+        console.log('Using data URI');
+      } else if (photo.uri) {
+        // 如果是本地文件URI，尝试读取
+        console.log('Photo is local file URI, need to convert');
+        setCapturedBase64(null);
+      } else {
+        console.log('No image data available');
+        setCapturedBase64(null);
+      }
     } catch (error) {
       console.error('Take photo error:', error);
       Alert.alert('错误', '拍照失败，请重试');
@@ -158,17 +185,24 @@ export default function KYCScreen() {
 
   // 提交审核
   const submitKYC = async () => {
+    console.log('submitKYC called, capturedBase64:', capturedBase64 ? `${capturedBase64.substring(0, 50)}...` : 'none');
+    console.log('current step:', step);
+    
     if (!capturedBase64) {
       Alert.alert('错误', '照片数据丢失，请重新拍摄');
-      retakePhoto();
+      setCapturedPhoto(null);
       return;
     }
 
+    // 显示加载状态
     setStep('submitting');
 
     try {
       const token = await AsyncStorage.getItem('authToken');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      
+      console.log('Submitting KYC to:', `${baseUrl}/api/v1/kyc/submit`);
+      console.log('Token exists:', !!token);
 
       const apiResponse = await fetch(`${baseUrl}/api/v1/kyc/submit`, {
         method: 'POST',
@@ -183,14 +217,13 @@ export default function KYCScreen() {
       });
 
       const data = await apiResponse.json();
+      console.log('KYC submit response:', data);
 
       if (data.success) {
         setKycStatus({ status: 'pending', submitted_at: new Date().toISOString() });
         refreshUser?.();
         // 提交成功后直接返回上一页
-        Alert.alert('提交成功', '您的KYC申请已提交，请等待审核', [
-          { text: '确定', onPress: () => router.back() }
-        ]);
+        router.back();
       } else {
         Alert.alert('提交失败', data.message || '请稍后重试');
         setStep('capture');
@@ -340,7 +373,13 @@ export default function KYCScreen() {
               <Text style={styles.retakeText}>重拍</Text>
             </TouchableOpacity>
             
-            <TouchableOpacity style={styles.submitButton} onPress={submitKYC}>
+            <TouchableOpacity 
+              style={styles.submitButton} 
+              onPress={() => {
+                console.log('Submit button pressed');
+                submitKYC();
+              }}
+            >
               <FontAwesome6 name="check" size={20} color="#000000" />
               <Text style={styles.submitText}>提交审核</Text>
             </TouchableOpacity>
