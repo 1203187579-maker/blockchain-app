@@ -1878,4 +1878,189 @@ router.delete('/chat-groups/:id', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * GET /api/v1/admin/chat-groups/:id/expand-logs
+ * 获取群扩容日志
+ */
+router.get('/chat-groups/:id/expand-logs', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { page = 1, pageSize = 10 } = req.query;
+    const client = getSupabaseClient();
+
+    const offset = (Number(page) - 1) * Number(pageSize);
+
+    const { data: logs, count, error } = await client
+      .from('capacity_expand_logs')
+      .select('*', { count: 'exact' })
+      .eq('group_id', id)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + Number(pageSize) - 1);
+
+    if (error) throw error;
+
+    // 获取用户信息
+    const userIds = [...new Set((logs || []).map((l: any) => l.user_id))];
+    let userMap: Record<string, any> = {};
+    if (userIds.length > 0) {
+      const { data: users } = await client
+        .from('users')
+        .select('id, nickname, phone')
+        .in('id', userIds);
+      (users || []).forEach((u: any) => {
+        userMap[u.id] = u;
+      });
+    }
+
+    const result = (logs || []).map((l: any) => ({
+      id: l.id,
+      groupId: l.group_id,
+      userId: l.user_id,
+      user: userMap[l.user_id],
+      expandCount: l.amount,
+      araCost: l.cost,
+      currency: l.currency,
+      createdAt: l.created_at,
+    }));
+
+    res.json({
+      success: true,
+      data: {
+        logs: result,
+        total: count || 0,
+      },
+    });
+  } catch (error) {
+    console.error('Get group expand logs error:', error);
+    res.status(500).json({ success: false, message: '获取扩容日志失败' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/expand-logs
+ * 获取所有扩容日志（统计用）
+ */
+router.get('/expand-logs', async (req: Request, res: Response) => {
+  try {
+    const { page = 1, pageSize = 10, groupId } = req.query;
+    const client = getSupabaseClient();
+
+    const offset = (Number(page) - 1) * Number(pageSize);
+
+    let query = client
+      .from('capacity_expand_logs')
+      .select('*', { count: 'exact' });
+
+    if (groupId) {
+      query = query.eq('group_id', groupId);
+    }
+
+    const { data: logs, count, error } = await query
+      .order('created_at', { ascending: false })
+      .range(offset, offset + Number(pageSize) - 1);
+
+    if (error) throw error;
+
+    // 获取用户和群组信息
+    const userIds = [...new Set((logs || []).map((l: any) => l.user_id))];
+    const groupIds = [...new Set((logs || []).map((l: any) => l.group_id))];
+    
+    let userMap: Record<string, any> = {};
+    let groupMap: Record<string, any> = {};
+    
+    if (userIds.length > 0) {
+      const { data: users } = await client
+        .from('users')
+        .select('id, nickname, phone')
+        .in('id', userIds);
+      (users || []).forEach((u: any) => {
+        userMap[u.id] = u;
+      });
+    }
+    
+    if (groupIds.length > 0) {
+      const { data: groups } = await client
+        .from('chat_groups')
+        .select('id, name')
+        .in('id', groupIds);
+      (groups || []).forEach((g: any) => {
+        groupMap[g.id] = g;
+      });
+    }
+
+    const result = (logs || []).map((l: any) => ({
+      id: l.id,
+      groupId: l.group_id,
+      groupName: groupMap[l.group_id]?.name || '未知群组',
+      userId: l.user_id,
+      user: userMap[l.user_id],
+      expandCount: l.amount,
+      araCost: l.cost,
+      currency: l.currency,
+      createdAt: l.created_at,
+    }));
+
+    res.json({
+      success: true,
+      data: {
+        logs: result,
+        total: count || 0,
+      },
+    });
+  } catch (error) {
+    console.error('Get expand logs error:', error);
+    res.status(500).json({ success: false, message: '获取扩容日志失败' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/chat-groups/stats
+ * 获取群组统计信息
+ */
+router.get('/chat-groups/stats', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+
+    // 总群数
+    const { count: totalGroups } = await client
+      .from('chat_groups')
+      .select('*', { count: 'exact', head: true });
+
+    // 总成员数（去重）
+    const { data: memberData } = await client
+      .from('chat_group_members')
+      .select('user_id');
+    const uniqueMembers = new Set((memberData || []).map((m: any) => m.user_id)).size;
+
+    // 扩容总次数和总花费
+    const { data: expandData } = await client
+      .from('capacity_expand_logs')
+      .select('cost');
+    const totalExpandCount = (expandData || []).length;
+    const totalAraSpent = (expandData || []).reduce((sum: number, e: any) => sum + parseFloat(e.cost || '0'), 0);
+
+    // 今日新建群数
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const { count: todayGroups } = await client
+      .from('chat_groups')
+      .select('*', { count: 'exact', head: true })
+      .gte('created_at', today.toISOString());
+
+    res.json({
+      success: true,
+      data: {
+        totalGroups: totalGroups || 0,
+        totalMembers: uniqueMembers,
+        totalExpandCount,
+        totalAraSpent: totalAraSpent.toFixed(2),
+        todayGroups: todayGroups || 0,
+      },
+    });
+  } catch (error) {
+    console.error('Get chat groups stats error:', error);
+    res.status(500).json({ success: false, message: '获取群组统计失败' });
+  }
+});
+
 export default router;

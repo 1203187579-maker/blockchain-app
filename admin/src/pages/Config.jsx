@@ -259,6 +259,146 @@ export default function Config() {
               </Form.Item>
             </TabPane>
 
+            <TabPane tab="群组配置" key="group">
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_default_capacity" 
+                    label="默认群容量"
+                    extra="新建群的默认最大成员数"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={10} max={5000} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_max_capacity" 
+                    label="群最大容量上限"
+                    extra="群可扩容的最大成员数"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={100} max={10000} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_expand_unit" 
+                    label="扩容单位(人)"
+                    extra="每次扩容增加的成员数"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={10} max={500} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_expand_cost" 
+                    label="扩容费用(ARA)"
+                    extra="每次扩容消耗的ARA数量"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={1} step={10} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_free_capacity" 
+                    label="免费扩容阈值(人)"
+                    extra="低于此容量可免费扩容，超过需消耗ARA"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={50} max={200} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_create_cost" 
+                    label="建群费用(ARA)"
+                    extra="创建群组需消耗的ARA数量，0表示免费"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} step={10} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_name_min_length" 
+                    label="群名最小长度"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={2} max={10} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_name_max_length" 
+                    label="群名最大长度"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={10} max={50} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_description_max_length" 
+                    label="群简介最大长度"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={100} max={500} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_announcement_max_length" 
+                    label="群公告最大长度"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={100} max={1000} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_max_avatar_size" 
+                    label="头像最大尺寸(KB)"
+                    extra="群头像图片的最大文件大小"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={100} max={5120} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_message_history_days" 
+                    label="消息保留天数"
+                    extra="群聊消息保留天数，0表示永久保留"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} max={365} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_allow_search" 
+                    label="允许群搜索" 
+                    valuePropName="checked"
+                    extra="开启后，用户可通过群名搜索公开群"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="group_allow_transfer" 
+                    label="允许转让群主" 
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </TabPane>
+
             <TabPane tab="安全配置" key="security">
               <Row gutter={24}>
                 <Col span={12}>
