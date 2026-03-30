@@ -1043,4 +1043,333 @@ router.get('/friends/requests', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 群设置管理 ====================
+
+/**
+ * GET /api/v1/plaza/groups/:groupId/settings
+ * 获取群设置和成员列表
+ */
+router.get('/groups/:groupId/settings', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 获取群组信息
+    const { data: group, error: groupError } = await client
+      .from('chat_groups')
+      .select('*')
+      .eq('id', groupId)
+      .single();
+
+    if (groupError || !group) {
+      return res.status(404).json({ success: false, message: '群组不存在' });
+    }
+
+    // 获取成员列表
+    const { data: members, error: membersError } = await client
+      .from('chat_group_members')
+      .select('id, user_id, role, joined_at')
+      .eq('group_id', groupId)
+      .order('joined_at', { ascending: true });
+
+    if (membersError) throw membersError;
+
+    // 获取成员用户信息
+    const userIds = (members || []).map((m: any) => m.user_id);
+    let userMap: Record<string, any> = {};
+    if (userIds.length > 0) {
+      const { data: users } = await client
+        .from('users')
+        .select('id, nickname, phone')
+        .in('id', userIds);
+      (users || []).forEach((u: any) => {
+        userMap[u.id] = u;
+      });
+    }
+
+    const membersList = (members || []).map((m: any) => ({
+      id: m.id,
+      userId: m.user_id,
+      userName: userMap[m.user_id]?.nickname || userMap[m.user_id]?.phone || '未知用户',
+      role: m.role,
+      joinedAt: m.joined_at,
+    }));
+
+    res.json({
+      success: true,
+      data: {
+        group: {
+          id: group.id,
+          name: group.name,
+          description: group.description,
+          avatarUrl: group.avatar_url,
+          ownerId: group.owner_id,
+          memberCount: group.member_count,
+          createdAt: group.created_at,
+        },
+        members: membersList,
+      },
+    });
+  } catch (error) {
+    console.error('Get group settings error:', error);
+    res.status(500).json({ success: false, message: '获取群设置失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/plaza/groups/:groupId
+ * 更新群信息（仅群主）
+ */
+router.put('/groups/:groupId', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { name, description, avatarUrl } = req.body;
+    const client = getSupabaseClient();
+
+    // 检查是否是群主
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('owner_id')
+      .eq('id', groupId)
+      .single();
+
+    if (!group || group.owner_id !== userId) {
+      return res.status(403).json({ success: false, message: '只有群主可以修改群信息' });
+    }
+
+    // 更新群信息
+    const { error } = await client
+      .from('chat_groups')
+      .update({
+        name,
+        description,
+        avatar_url: avatarUrl,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', groupId);
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '群信息已更新' });
+  } catch (error) {
+    console.error('Update group error:', error);
+    res.status(500).json({ success: false, message: '更新群信息失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/plaza/groups/:groupId/members/:memberUserId/role
+ * 设置成员角色（仅群主）
+ */
+router.put('/groups/:groupId/members/:memberUserId/role', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId, memberUserId } = req.params;
+    const { role } = req.body;
+
+    if (!['admin', 'member'].includes(role)) {
+      return res.status(400).json({ success: false, message: '无效的角色' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查是否是群主
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('owner_id')
+      .eq('id', groupId)
+      .single();
+
+    if (!group || group.owner_id !== userId) {
+      return res.status(403).json({ success: false, message: '只有群主可以设置管理员' });
+    }
+
+    // 不能修改群主的角色
+    if (memberUserId === group.owner_id) {
+      return res.status(400).json({ success: false, message: '不能修改群主的角色' });
+    }
+
+    // 更新成员角色
+    const { error } = await client
+      .from('chat_group_members')
+      .update({ role })
+      .eq('group_id', groupId)
+      .eq('user_id', memberUserId);
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '角色已更新' });
+  } catch (error) {
+    console.error('Set member role error:', error);
+    res.status(500).json({ success: false, message: '设置角色失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/plaza/groups/:groupId/members/:memberUserId
+ * 踢出成员（仅群主）
+ */
+router.delete('/groups/:groupId/members/:memberUserId', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId, memberUserId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查是否是群主
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('owner_id, member_count')
+      .eq('id', groupId)
+      .single();
+
+    if (!group || group.owner_id !== userId) {
+      return res.status(403).json({ success: false, message: '只有群主可以踢出成员' });
+    }
+
+    // 不能踢出群主
+    if (memberUserId === group.owner_id) {
+      return res.status(400).json({ success: false, message: '不能踢出群主' });
+    }
+
+    // 删除成员
+    const { error } = await client
+      .from('chat_group_members')
+      .delete()
+      .eq('group_id', groupId)
+      .eq('user_id', memberUserId);
+
+    if (error) throw error;
+
+    // 更新成员数
+    await client
+      .from('chat_groups')
+      .update({ member_count: Math.max(0, (group.member_count || 1) - 1) })
+      .eq('id', groupId);
+
+    res.json({ success: true, message: '成员已移出' });
+  } catch (error) {
+    console.error('Kick member error:', error);
+    res.status(500).json({ success: false, message: '踢出成员失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/plaza/groups/:groupId
+ * 解散群组（仅群主）
+ */
+router.delete('/groups/:groupId', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查是否是群主
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('owner_id')
+      .eq('id', groupId)
+      .single();
+
+    if (!group || group.owner_id !== userId) {
+      return res.status(403).json({ success: false, message: '只有群主可以解散群组' });
+    }
+
+    // 删除所有成员
+    await client
+      .from('chat_group_members')
+      .delete()
+      .eq('group_id', groupId);
+
+    // 删除所有消息
+    await client
+      .from('chat_messages')
+      .delete()
+      .eq('group_id', groupId);
+
+    // 删除群组
+    await client
+      .from('chat_groups')
+      .delete()
+      .eq('id', groupId);
+
+    res.json({ success: true, message: '群组已解散' });
+  } catch (error) {
+    console.error('Dismiss group error:', error);
+    res.status(500).json({ success: false, message: '解散群组失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/leave
+ * 退出群组
+ */
+router.post('/groups/:groupId/leave', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查是否是群主
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('owner_id, member_count')
+      .eq('id', groupId)
+      .single();
+
+    if (!group) {
+      return res.status(404).json({ success: false, message: '群组不存在' });
+    }
+
+    if (group.owner_id === userId) {
+      return res.status(400).json({ success: false, message: '群主不能退出群组，请先解散群组或转让群主' });
+    }
+
+    // 删除成员记录
+    const { error } = await client
+      .from('chat_group_members')
+      .delete()
+      .eq('group_id', groupId)
+      .eq('user_id', userId);
+
+    if (error) throw error;
+
+    // 更新成员数
+    await client
+      .from('chat_groups')
+      .update({ member_count: Math.max(0, (group.member_count || 1) - 1) })
+      .eq('id', groupId);
+
+    res.json({ success: true, message: '已退出群组' });
+  } catch (error) {
+    console.error('Leave group error:', error);
+    res.status(500).json({ success: false, message: '退出群组失败' });
+  }
+});
+
 export default router;

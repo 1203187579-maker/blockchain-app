@@ -267,7 +267,10 @@ export default function ChatScreen() {
             >
               <FontAwesome6 name="envelope" size={20} color="#F59E0B" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionButton}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => router.push(`/group-settings?groupId=${groupId}`)}
+            >
               <FontAwesome6 name="ellipsis-vertical" size={20} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
