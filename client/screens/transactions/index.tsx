@@ -7,7 +7,6 @@ import {
   Text,
   TouchableOpacity,
 } from 'react-native';
-import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
@@ -16,33 +15,36 @@ import { createStyles } from './styles';
 import { assetApi, Transaction } from '@/services/api';
 
 // 交易类型映射
-const TRANSACTION_TYPE_MAP: Record<string, { label: string; icon: string; isPositive: boolean }> = {
-  deposit: { label: '充值', icon: 'arrow-down', isPositive: true },
-  withdraw: { label: '提现', icon: 'arrow-up', isPositive: false },
-  transfer: { label: '转账', icon: 'arrow-right-arrow-left', isPositive: false },
-  stake: { label: '质押', icon: 'lock', isPositive: false },
-  redeem: { label: '赎回', icon: 'unlock', isPositive: true },
-  reward: { label: '奖励', icon: 'gift', isPositive: true },
-  c2c_buy: { label: 'C2C买入', icon: 'cart-shopping', isPositive: true },
-  c2c_sell: { label: 'C2C卖出', icon: 'tag', isPositive: false },
-  airdrop: { label: '空投', icon: 'parachute-box', isPositive: true },
-  admin_deposit: { label: '后台充值', icon: 'plus-circle', isPositive: true },
-  admin_deduct: { label: '后台扣减', icon: 'minus-circle', isPositive: false },
+const TYPE_CONFIG: Record<string, { label: string; icon: string; color: 'green' | 'red' | 'purple' | 'blue'; isPositive: boolean }> = {
+  deposit: { label: '充值', icon: 'arrow-down', color: 'green', isPositive: true },
+  withdraw: { label: '提现', icon: 'arrow-up', color: 'red', isPositive: false },
+  transfer: { label: '转账', icon: 'arrow-right-arrow-left', color: 'blue', isPositive: false },
+  stake: { label: '质押', icon: 'lock', color: 'purple', isPositive: false },
+  redeem: { label: '赎回', icon: 'unlock', color: 'green', isPositive: true },
+  reward: { label: '奖励', icon: 'gift', color: 'green', isPositive: true },
+  c2c_buy: { label: '买入', icon: 'cart-shopping', color: 'green', isPositive: true },
+  c2c_sell: { label: '卖出', icon: 'tag', color: 'red', isPositive: false },
+  airdrop: { label: '空投', icon: 'parachute-box', color: 'green', isPositive: true },
+  admin_deposit: { label: '充值', icon: 'plus-circle', color: 'green', isPositive: true },
+  admin_deduct: { label: '扣减', icon: 'minus-circle', color: 'red', isPositive: false },
 };
 
-// 筛选选项
 const FILTER_OPTIONS = [
   { key: 'all', label: '全部' },
   { key: 'stake', label: '质押' },
   { key: 'reward', label: '奖励' },
   { key: 'transfer', label: '转账' },
-  { key: 'deposit', label: '充值' },
-  { key: 'withdraw', label: '提现' },
 ];
 
+const ICON_COLORS = {
+  green: '#22C55E',
+  red: '#EF4444',
+  purple: '#A855F7',
+  blue: '#3B82F6',
+};
+
 export default function TransactionsScreen() {
-  const { theme, isDark } = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = useMemo(() => createStyles({} as any), []);
   const { isAuthenticated } = useAuth();
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -76,63 +78,37 @@ export default function TransactionsScreen() {
     fetchTransactions();
   }, [fetchTransactions]);
 
-  const getTypeConfig = (type: string) => {
-    return TRANSACTION_TYPE_MAP[type] || { label: type, icon: 'circle', isPositive: false };
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
   };
 
-  const getTypeIconStyle = (type: string) => {
-    const styleMap: Record<string, any> = {
-      deposit: styles.typeIconDeposit,
-      withdraw: styles.typeIconWithdraw,
-      transfer: styles.typeIconTransfer,
-      stake: styles.typeIconStake,
-      reward: styles.typeIconReward,
-      redeem: styles.typeIconReward,
-      c2c_buy: styles.typeIconDeposit,
-      c2c_sell: styles.typeIconWithdraw,
-      airdrop: styles.typeIconReward,
-      admin_deposit: styles.typeIconDeposit,
-      admin_deduct: styles.typeIconWithdraw,
-    };
-    return styleMap[type] || styles.typeIconDefault;
-  };
-
-  const formatAmount = (amount: string, type: string) => {
-    const config = getTypeConfig(type);
+  const formatAmount = (amount: string) => {
     const num = Math.abs(parseFloat(amount));
-    if (num >= 1000000) {
-      return `${(num / 1000000).toFixed(2)}M`;
-    } else if (num >= 1000) {
-      return `${(num / 1000).toFixed(2)}K`;
-    }
+    if (num >= 1000000) return `${(num / 1000000).toFixed(2)}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(2)}K`;
     return num.toFixed(4);
   };
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (date.toDateString() === today.toDateString()) {
-      return `今天 ${date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
-    } else if (date.toDateString() === yesterday.toDateString()) {
-      return `昨天 ${date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
-    }
-    return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) + 
-           ' ' + date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  const getIconStyle = (color: string) => {
+    const map: Record<string, any> = {
+      green: styles.iconGreen,
+      red: styles.iconRed,
+      purple: styles.iconPurple,
+      blue: styles.iconBlue,
+    };
+    return map[color] || styles.iconGreen;
   };
 
-  const getIconColor = (type: string) => {
-    const config = getTypeConfig(type);
-    return config.isPositive ? '#22C55E' : '#EF4444';
+  const getAmountStyle = (isPositive: boolean) => {
+    return isPositive ? styles.amountGreen : styles.amountRed;
   };
 
   if (!isAuthenticated) {
     return (
       <Screen backgroundColor="#000000" statusBarStyle="light">
         <View style={styles.emptyContainer}>
-          <FontAwesome6 name="lock" size={48} color="#6B7280" />
+          <FontAwesome6 name="lock" size={40} color="#6B7280" />
           <Text style={styles.emptyText}>请先登录</Text>
         </View>
       </Screen>
@@ -145,98 +121,70 @@ export default function TransactionsScreen() {
         style={styles.container}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor="#F59E0B"
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#F59E0B" />
         }
+        showsVerticalScrollIndicator={false}
       >
         {/* 标题 */}
         <View style={styles.header}>
-          <ThemedText variant="h2" style={{ color: '#FFFFFF' }}>
-            交易记录
-          </ThemedText>
+          <ThemedText variant="h2" style={{ color: '#FFFFFF' }}>交易记录</ThemedText>
         </View>
 
-        {/* 筛选栏 */}
+        {/* 筛选 */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.filterScroll}
           contentContainerStyle={styles.filterContent}
         >
-          {FILTER_OPTIONS.map((option) => (
+          {FILTER_OPTIONS.map((opt) => (
             <TouchableOpacity
-              key={option.key}
-              style={[
-                styles.filterButton,
-                activeFilter === option.key && styles.filterButtonActive,
-              ]}
-              onPress={() => setActiveFilter(option.key)}
+              key={opt.key}
+              style={[styles.filterButton, activeFilter === opt.key && styles.filterButtonActive]}
+              onPress={() => setActiveFilter(opt.key)}
             >
-              <Text
-                style={[
-                  styles.filterButtonText,
-                  activeFilter === option.key && styles.filterButtonTextActive,
-                ]}
-              >
-                {option.label}
+              <Text style={[styles.filterButtonText, activeFilter === opt.key && styles.filterButtonTextActive]}>
+                {opt.label}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
-        {/* 交易列表 */}
+        {/* 列表 */}
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#F59E0B" />
           </View>
         ) : transactions.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <FontAwesome6 name="receipt" size={48} color="#6B7280" style={styles.emptyIcon} />
-            <Text style={styles.emptyText}>暂无交易记录</Text>
+            <FontAwesome6 name="receipt" size={40} color="#6B7280" style={styles.emptyIcon} />
+            <Text style={styles.emptyText}>暂无记录</Text>
           </View>
         ) : (
           <View style={styles.listContainer}>
             {transactions.map((tx) => {
-              const typeConfig = getTypeConfig(tx.type);
+              const config = TYPE_CONFIG[tx.type] || { label: tx.type, icon: 'circle', color: 'blue' as const, isPositive: false };
+              const iconColor = ICON_COLORS[config.color];
+              
               return (
                 <View key={tx.id} style={styles.transactionCard}>
-                  <View style={styles.transactionHeader}>
-                    <View style={styles.typeContainer}>
-                      <View style={[styles.typeIconWrap, getTypeIconStyle(tx.type)]}>
-                        <FontAwesome6
-                          name={typeConfig.icon as any}
-                          size={18}
-                          color={getIconColor(tx.type)}
-                        />
-                      </View>
-                      <View style={styles.typeInfo}>
-                        <Text style={styles.typeText}>{typeConfig.label}</Text>
-                        <Text style={styles.dateText}>{formatDate(tx.created_at)}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.amountSection}>
-                      <Text
-                        style={[
-                          styles.amountText,
-                          typeConfig.isPositive ? styles.amountPositive : styles.amountNegative,
-                        ]}
-                      >
-                        {typeConfig.isPositive ? '+' : '-'}{formatAmount(tx.amount, tx.type)}
-                      </Text>
-                      <Text style={styles.tokenText}>{tx.token_symbol}</Text>
-                    </View>
+                  {/* 图标 */}
+                  <View style={[styles.iconWrap, getIconStyle(config.color)]}>
+                    <FontAwesome6 name={config.icon as any} size={20} color={iconColor} />
                   </View>
 
-                  <View style={styles.statusBadge}>
-                    <Text style={styles.noteText}>
-                      {tx.note || '交易完成'}
-                    </Text>
-                    <Text style={styles.statusText}>
-                      {tx.status === 'completed' ? '已完成' : tx.status === 'pending' ? '处理中' : '失败'}
-                    </Text>
+                  {/* 内容 */}
+                  <View style={styles.contentSection}>
+                    <View style={styles.topRow}>
+                      <Text style={styles.typeText}>{config.label}</Text>
+                      <Text style={[styles.amountText, getAmountStyle(config.isPositive)]}>
+                        {config.isPositive ? '+' : '-'}{formatAmount(tx.amount)} {tx.token_symbol}
+                      </Text>
+                    </View>
+                    <View style={styles.bottomRow}>
+                      <Text style={styles.dateText}>{formatDate(tx.created_at)}</Text>
+                      <Text style={styles.tokenText}>{tx.status === 'completed' ? '已完成' : '处理中'}</Text>
+                    </View>
                   </View>
                 </View>
               );

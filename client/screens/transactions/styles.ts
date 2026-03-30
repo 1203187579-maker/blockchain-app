@@ -8,142 +8,116 @@ export const createStyles = (theme: Theme) => {
       backgroundColor: '#000000',
     },
     scrollContent: {
-      paddingHorizontal: Spacing.lg,
-      paddingTop: Spacing["2xl"],
       paddingBottom: Spacing["5xl"],
     },
     header: {
-      marginBottom: Spacing.xl,
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing["2xl"],
+      marginBottom: Spacing.lg,
     },
     filterScroll: {
-      marginBottom: Spacing.xl,
+      paddingHorizontal: Spacing.lg,
+      marginBottom: Spacing.lg,
     },
     filterContent: {
       flexDirection: 'row',
-      gap: Spacing.sm,
+      gap: 8,
     },
     filterButton: {
-      paddingVertical: Spacing.sm,
-      paddingHorizontal: Spacing.lg,
-      borderRadius: BorderRadius.full,
-      backgroundColor: '#1F2937',
-      borderWidth: 1,
-      borderColor: '#374151',
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 20,
+      backgroundColor: 'transparent',
     },
     filterButtonActive: {
       backgroundColor: '#F59E0B',
-      borderColor: '#F59E0B',
     },
     filterButtonText: {
-      fontSize: 13,
-      color: '#9CA3AF',
-      fontWeight: '500',
+      fontSize: 14,
+      color: '#6B7280',
     },
     filterButtonTextActive: {
       color: '#000000',
       fontWeight: '600',
     },
     listContainer: {
-      gap: Spacing.md,
+      paddingHorizontal: Spacing.lg,
+      gap: 12,
     },
     transactionCard: {
-      backgroundColor: '#0D0D0D',
-      borderRadius: BorderRadius.lg,
-      padding: Spacing.lg,
-      borderWidth: 1,
-      borderColor: '#1F2937',
-    },
-    transactionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    typeContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: Spacing.md,
+      backgroundColor: '#0A0A0A',
+      paddingVertical: 16,
+      paddingHorizontal: 16,
+      borderRadius: 16,
+      gap: 12,
     },
-    typeIconWrap: {
-      width: 44,
-      height: 44,
-      borderRadius: BorderRadius.md,
+    iconWrap: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
       justifyContent: 'center',
       alignItems: 'center',
     },
-    typeIconDeposit: {
+    iconGreen: {
       backgroundColor: 'rgba(34, 197, 94, 0.15)',
     },
-    typeIconWithdraw: {
+    iconRed: {
       backgroundColor: 'rgba(239, 68, 68, 0.15)',
     },
-    typeIconTransfer: {
-      backgroundColor: 'rgba(59, 130, 246, 0.15)',
-    },
-    typeIconStake: {
+    iconPurple: {
       backgroundColor: 'rgba(168, 85, 247, 0.15)',
     },
-    typeIconReward: {
-      backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    iconBlue: {
+      backgroundColor: 'rgba(59, 130, 246, 0.15)',
     },
-    typeIconDefault: {
-      backgroundColor: 'rgba(107, 114, 128, 0.15)',
+    contentSection: {
+      flex: 1,
     },
-    typeInfo: {
-      gap: 2,
+    topRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 4,
     },
     typeText: {
       fontSize: 15,
       fontWeight: '600',
       color: '#FFFFFF',
     },
-    dateText: {
-      fontSize: 12,
-      color: '#6B7280',
-    },
-    amountSection: {
-      alignItems: 'flex-end',
-    },
     amountText: {
       fontSize: 16,
       fontWeight: '700',
     },
-    amountPositive: {
+    amountGreen: {
       color: '#22C55E',
     },
-    amountNegative: {
+    amountRed: {
       color: '#EF4444',
     },
-    tokenText: {
-      fontSize: 12,
-      color: '#9CA3AF',
-      marginTop: 2,
-    },
-    statusBadge: {
-      marginTop: Spacing.md,
-      paddingTop: Spacing.md,
-      borderTopWidth: 1,
-      borderTopColor: '#1F2937',
+    bottomRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
     },
-    statusText: {
-      fontSize: 12,
-      color: '#22C55E',
-      fontWeight: '500',
-    },
-    noteText: {
-      fontSize: 12,
+    dateText: {
+      fontSize: 13,
       color: '#6B7280',
+    },
+    tokenText: {
+      fontSize: 13,
+      color: '#9CA3AF',
     },
     emptyContainer: {
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      paddingTop: Spacing["6xl"],
+      paddingTop: 100,
     },
     emptyIcon: {
-      marginBottom: Spacing.lg,
+      marginBottom: 16,
+      opacity: 0.5,
     },
     emptyText: {
       fontSize: 15,
@@ -153,7 +127,7 @@ export const createStyles = (theme: Theme) => {
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      paddingTop: Spacing["6xl"],
+      paddingTop: 100,
     },
   });
 };
