@@ -7,6 +7,7 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  Modal,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -26,14 +27,20 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   appealing: { label: '申诉中', color: '#EF4444' },
 };
 
+type MainTab = 'buy' | 'completed';
+
 export default function C2CScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   
-  const [activeTab, setActiveTab] = useState<'market' | 'my' | 'create'>('market');
-  const [orderType, setOrderType] = useState<'small' | 'big'>('small');
+  // 主Tab: 新人区求购/大单区求购/已完成
+  const [activeMainTab, setActiveMainTab] = useState<MainTab>('buy');
+  
+  // 分区选择: 新人区/大单区
+  const [zoneType, setZoneType] = useState<'newbie' | 'big'>('newbie');
+  
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   
@@ -41,10 +48,15 @@ export default function C2CScreen() {
   const [buyOrders, setBuyOrders] = useState<BuyOrder[]>([]);
   const [myOrders, setMyOrders] = useState<C2COrder[]>([]);
   
-  // 表单状态
+  // 发布求购弹窗
+  const [showBuyModal, setShowBuyModal] = useState(false);
   const [buyAmount, setBuyAmount] = useState('');
   const [buyPrice, setBuyPrice] = useState('7.25');
   const [submitting, setSubmitting] = useState(false);
+  
+  // 出售弹窗
+  const [showSellModal, setShowSellModal] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<BuyOrder | null>(null);
 
   // 检查登录状态
   useEffect(() => {
@@ -57,6 +69,7 @@ export default function C2CScreen() {
     if (!isAuthenticated) return;
     
     try {
+      const orderType = zoneType === 'newbie' ? 'small' : 'big';
       const [ordersResult, myResult] = await Promise.all([
         c2cApi.getBuyOrders(orderType),
         c2cApi.getMyOrders(),
@@ -73,7 +86,7 @@ export default function C2CScreen() {
     } finally {
       setLoading(false);
     }
-  }, [orderType, isAuthenticated]);
+  }, [zoneType, isAuthenticated]);
 
   useFocusEffect(
     useCallback(() => {
@@ -88,31 +101,25 @@ export default function C2CScreen() {
     setRefreshing(false);
   };
 
-  const handleSell = async (buyOrderId: string) => {
-    Alert.alert(
-      '确认出售',
-      '确定要出售ARA给该买家吗？',
-      [
-        { text: '取消', style: 'cancel' },
-        { 
-          text: '确定', 
-          onPress: async () => {
-            try {
-              const result = await c2cApi.sell(buyOrderId);
-              if (result.success) {
-                Alert.alert('成功', '订单已创建，请等待买家付款');
-                loadData();
-                setActiveTab('my');
-              } else {
-                Alert.alert('出售失败', result.error || '请稍后重试');
-              }
-            } catch (error: any) {
-              Alert.alert('出售失败', error.message || '网络错误');
-            }
-          }
-        }
-      ]
-    );
+  const handleSell = async () => {
+    if (!selectedOrder) return;
+    
+    try {
+      setSubmitting(true);
+      const result = await c2cApi.sell(selectedOrder.id);
+      if (result.success) {
+        Alert.alert('成功', '订单已创建，请等待买家付款');
+        setShowSellModal(false);
+        setSelectedOrder(null);
+        loadData();
+      } else {
+        Alert.alert('出售失败', result.error || '请稍后重试');
+      }
+    } catch (error: any) {
+      Alert.alert('出售失败', error.message || '网络错误');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleRelease = async (orderId: string) => {
@@ -152,14 +159,14 @@ export default function C2CScreen() {
       const result = await c2cApi.createBuyOrder({
         amount: buyAmount,
         price: buyPrice,
-        order_type: orderType,
+        order_type: zoneType === 'newbie' ? 'small' : 'big',
       });
 
       if (result.success) {
         Alert.alert('成功', '买单发布成功！');
         setBuyAmount('');
+        setShowBuyModal(false);
         loadData();
-        setActiveTab('market');
       } else {
         Alert.alert('发布失败', result.error || '请稍后重试');
       }
@@ -173,10 +180,10 @@ export default function C2CScreen() {
   // 显示加载状态
   if (authLoading || loading) {
     return (
-      <Screen backgroundColor="#000000" statusBarStyle="light">
+      <Screen backgroundColor="#0D0D0D" statusBarStyle="light">
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#F59E0B" />
-          <ThemedText variant="caption" color={theme.textMuted} style={{ marginTop: 16 }}>
+          <ThemedText variant="caption" color="#6B7280" style={{ marginTop: 16 }}>
             加载中...
           </ThemedText>
         </View>
@@ -189,8 +196,149 @@ export default function C2CScreen() {
     return null;
   }
 
+  // 渲染求购单列表
+  const renderBuyOrders = () => {
+    const filteredOrders = buyOrders.filter(order => {
+      const amount = parseFloat(order.amount) || 0;
+      if (zoneType === 'newbie') {
+        return amount < 100;
+      }
+      return amount >= 100;
+    });
+
+    if (filteredOrders.length === 0) {
+      return (
+        <View style={styles.emptyContainer}>
+          <View style={styles.emptyIcon}>
+            <FontAwesome6 name="bag-shopping" size={32} color="#4B5563" />
+          </View>
+          <ThemedText variant="small" style={styles.emptyText}>
+            暂无求购单
+          </ThemedText>
+        </View>
+      );
+    }
+
+    return filteredOrders.map((order) => (
+      <View key={order.id} style={styles.orderCard}>
+        <View style={styles.orderHeader}>
+          <View style={styles.userInfo}>
+            <View style={styles.avatar}>
+              <FontAwesome6 name="user" size={14} color="#F59E0B" />
+            </View>
+            <View>
+              <ThemedText variant="smallMedium" style={styles.userName}>
+                买家
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.orderTime}>
+                {new Date(order.created_at).toLocaleDateString()}
+              </ThemedText>
+            </View>
+          </View>
+          <ThemedText variant="smallMedium" style={styles.orderTotal}>
+            ¥{order.total_price}
+          </ThemedText>
+        </View>
+
+        <View style={styles.orderDivider} />
+
+        <View style={styles.orderDetails}>
+          <View style={styles.orderDetailRow}>
+            <ThemedText variant="caption" style={styles.detailLabel}>数量</ThemedText>
+            <ThemedText variant="small" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+          </View>
+          <View style={styles.orderDetailRow}>
+            <ThemedText variant="caption" style={styles.detailLabel}>单价</ThemedText>
+            <ThemedText variant="small" style={styles.detailValue}>¥{order.price}</ThemedText>
+          </View>
+        </View>
+
+        <TouchableOpacity 
+          style={styles.sellButton}
+          onPress={() => {
+            setSelectedOrder(order);
+            setShowSellModal(true);
+          }}
+        >
+          <ThemedText variant="smallMedium" style={styles.sellButtonText}>
+            出售
+          </ThemedText>
+        </TouchableOpacity>
+      </View>
+    ));
+  };
+
+  // 渲染已完成订单
+  const renderCompletedOrders = () => {
+    if (myOrders.length === 0) {
+      return (
+        <View style={styles.emptyContainer}>
+          <View style={styles.emptyIcon}>
+            <FontAwesome6 name="clipboard-list" size={32} color="#4B5563" />
+          </View>
+          <ThemedText variant="small" style={styles.emptyText}>
+            暂无订单记录
+          </ThemedText>
+        </View>
+      );
+    }
+
+    return myOrders.map((order) => {
+      const statusInfo = STATUS_MAP[order.status] || STATUS_MAP.completed;
+      
+      return (
+        <View key={order.id} style={styles.orderCard}>
+          <View style={styles.orderHeader}>
+            <View style={styles.userInfo}>
+              <View style={styles.avatar}>
+                <FontAwesome6 name="arrow-right-arrow-left" size={14} color="#F59E0B" />
+              </View>
+              <View>
+                <ThemedText variant="smallMedium" style={styles.userName}>
+                  交易订单
+                </ThemedText>
+                <ThemedText variant="caption" style={styles.orderTime}>
+                  {order.amount} ARA
+                </ThemedText>
+              </View>
+            </View>
+            <View style={[styles.statusBadge, { backgroundColor: statusInfo.color + '20' }]}>
+              <ThemedText variant="captionMedium" style={{ color: statusInfo.color }}>
+                {statusInfo.label}
+              </ThemedText>
+            </View>
+          </View>
+
+          <View style={styles.orderDivider} />
+
+          <View style={styles.orderDetails}>
+            <View style={styles.orderDetailRow}>
+              <ThemedText variant="caption" style={styles.detailLabel}>数量</ThemedText>
+              <ThemedText variant="small" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+            </View>
+            <View style={styles.orderDetailRow}>
+              <ThemedText variant="caption" style={styles.detailLabel}>单价</ThemedText>
+              <ThemedText variant="small" style={styles.detailValue}>¥{order.price}</ThemedText>
+            </View>
+          </View>
+
+          {order.status === 'paid' && (
+            <TouchableOpacity 
+              style={styles.releaseButton}
+              onPress={() => handleRelease(order.id)}
+            >
+              <ThemedText variant="smallMedium" style={styles.releaseButtonText}>
+                放币
+              </ThemedText>
+            </TouchableOpacity>
+          )}
+        </View>
+      );
+    });
+  };
+
   return (
-    <Screen backgroundColor="#000000" statusBarStyle="light">
+    <Screen backgroundColor="#0D0D0D" statusBarStyle="light">
       <ScrollView 
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -200,230 +348,158 @@ export default function C2CScreen() {
             tintColor="#F59E0B"
           />
         }
+        showsVerticalScrollIndicator={false}
       >
         {/* Header */}
         <View style={styles.header}>
-          <ThemedText variant="h3" style={styles.headerTitle}>
-            C2C交易
-          </ThemedText>
+          <View style={styles.headerLeft}>
+            <ThemedText variant="h2" style={styles.headerTitle}>
+              C2C 交易
+            </ThemedText>
+            <ThemedText variant="caption" style={styles.headerSubtitle}>
+              安全便捷的场外交易
+            </ThemedText>
+          </View>
+          <TouchableOpacity style={styles.headerRight} onPress={() => setActiveMainTab('completed')}>
+            <FontAwesome6 name="list" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
         </View>
 
-        {/* Tab Navigation */}
-        <View style={styles.tabNav}>
+        {/* Main Tabs */}
+        <View style={styles.mainTabs}>
           <TouchableOpacity 
-            style={[styles.tabItem, activeTab === 'market' && styles.tabItemActive]}
-            onPress={() => setActiveTab('market')}
+            style={[styles.mainTab, activeMainTab === 'buy' && styles.mainTabActive]}
+            onPress={() => setActiveMainTab('buy')}
           >
-            <ThemedText 
-              variant="smallMedium" 
-              style={activeTab === 'market' ? styles.tabTextActive : styles.tabText}
-            >
-              市场挂单
+            <ThemedText style={activeMainTab === 'buy' ? styles.mainTabTextActive : styles.mainTabText}>
+              {zoneType === 'newbie' ? '新人区求购' : '大单区求购'}
             </ThemedText>
           </TouchableOpacity>
           <TouchableOpacity 
-            style={[styles.tabItem, activeTab === 'my' && styles.tabItemActive]}
-            onPress={() => setActiveTab('my')}
+            style={[styles.mainTab, activeMainTab === 'completed' && styles.mainTabActive]}
+            onPress={() => setActiveMainTab('completed')}
           >
-            <ThemedText 
-              variant="smallMedium" 
-              style={activeTab === 'my' ? styles.tabTextActive : styles.tabText}
-            >
-              我的订单
-            </ThemedText>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.tabItem, activeTab === 'create' && styles.tabItemActive]}
-            onPress={() => setActiveTab('create')}
-          >
-            <ThemedText 
-              variant="smallMedium" 
-              style={activeTab === 'create' ? styles.tabTextActive : styles.tabText}
-            >
-              发布买单
+            <ThemedText style={activeMainTab === 'completed' ? styles.mainTabTextActive : styles.mainTabText}>
+              已完成
             </ThemedText>
           </TouchableOpacity>
         </View>
 
-        {activeTab === 'market' && (
+        {/* Action Buttons */}
+        <View style={styles.actionButtons}>
+          <TouchableOpacity 
+            style={styles.buyButton}
+            onPress={() => setShowBuyModal(true)}
+          >
+            <View style={styles.buyButtonIcon}>
+              <FontAwesome6 name="cart-plus" size={24} color="#F59E0B" />
+            </View>
+            <ThemedText variant="smallMedium" style={styles.buyButtonTitle}>
+              发布求购
+            </ThemedText>
+            <ThemedText variant="caption" style={styles.buyButtonDesc}>
+              发布买单等待卖家
+            </ThemedText>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.sellActionButton}
+            onPress={() => {
+              if (buyOrders.length > 0) {
+                setSelectedOrder(buyOrders[0]);
+                setShowSellModal(true);
+              } else {
+                Alert.alert('提示', '当前没有可出售的求购单');
+              }
+            }}
+          >
+            <View style={styles.sellButtonIcon}>
+              <FontAwesome6 name="coins" size={24} color="#000000" />
+            </View>
+            <ThemedText variant="smallMedium" style={styles.sellButtonTitle}>
+              出售 ARA
+            </ThemedText>
+            <ThemedText variant="caption" style={styles.sellButtonDesc}>
+              自动匹配求购单
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
+
+        {/* Zone Toggle (only show in buy tab) */}
+        {activeMainTab === 'buy' && (
           <>
-            {/* Order Type Toggle */}
-            <View style={styles.orderTypeToggle}>
+            <View style={styles.zoneToggle}>
               <TouchableOpacity 
-                style={[styles.orderTypeBtn, orderType === 'small' && styles.orderTypeBtnActive]}
-                onPress={() => setOrderType('small')}
+                style={[styles.zoneBtn, zoneType === 'newbie' && styles.zoneBtnActive]}
+                onPress={() => setZoneType('newbie')}
               >
-                <ThemedText 
-                  variant="smallMedium" 
-                  style={orderType === 'small' ? styles.orderTypeTextActive : styles.orderTypeText}
-                >
-                  小单区 {'<'}10,000
+                <ThemedText style={zoneType === 'newbie' ? styles.zoneTextActive : styles.zoneText}>
+                  新人区
                 </ThemedText>
               </TouchableOpacity>
               <TouchableOpacity 
-                style={[styles.orderTypeBtn, orderType === 'big' && styles.orderTypeBtnActive]}
-                onPress={() => setOrderType('big')}
+                style={[styles.zoneBtn, zoneType === 'big' && styles.zoneBtnActive]}
+                onPress={() => setZoneType('big')}
               >
-                <ThemedText 
-                  variant="smallMedium" 
-                  style={orderType === 'big' ? styles.orderTypeTextActive : styles.orderTypeText}
-                >
-                  大单区 ≥10,000
+                <ThemedText style={zoneType === 'big' ? styles.zoneTextActive : styles.zoneText}>
+                  大单区
                 </ThemedText>
               </TouchableOpacity>
             </View>
 
-            {buyOrders.length > 0 ? buyOrders.map((order) => (
-              <View key={order.id} style={styles.orderCard}>
-                <View style={styles.orderHeader}>
-                  <View style={styles.orderUser}>
-                    <View style={styles.orderAvatar}>
-                      <FontAwesome6 name="user" size={16} color="#F59E0B" />
-                    </View>
-                    <View>
-                      <ThemedText variant="smallMedium" style={styles.orderUserName}>
-                        买家
-                      </ThemedText>
-                      <ThemedText variant="caption" color={theme.textMuted}>
-                        {new Date(order.created_at).toLocaleDateString()}
-                      </ThemedText>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.orderInfo}>
-                  <View style={styles.orderRow}>
-                    <ThemedText variant="caption" style={styles.orderLabel}>
-                      数量
-                    </ThemedText>
-                    <ThemedText variant="smallMedium" style={styles.orderValue}>
-                      {order.amount} ARA
-                    </ThemedText>
-                  </View>
-                  <View style={styles.orderRow}>
-                    <ThemedText variant="caption" style={styles.orderLabel}>
-                      单价
-                    </ThemedText>
-                    <ThemedText variant="smallMedium" style={styles.orderValue}>
-                      ¥{order.price}
-                    </ThemedText>
-                  </View>
-                  <View style={styles.orderRow}>
-                    <ThemedText variant="caption" style={styles.orderLabel}>
-                      总价
-                    </ThemedText>
-                    <ThemedText variant="smallMedium" style={styles.orderValueHighlight}>
-                      ¥{order.total_price}
-                    </ThemedText>
-                  </View>
-                </View>
-
-                <View style={styles.orderActions}>
-                  <TouchableOpacity 
-                    style={styles.actionButton}
-                    onPress={() => handleSell(order.id)}
-                  >
-                    <ThemedText variant="smallMedium" style={styles.actionButtonText}>
-                      出售
-                    </ThemedText>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )) : (
-              <View style={styles.emptyState}>
-                <FontAwesome6 name="receipt" size={40} color="#6B7280" />
-                <ThemedText variant="small" style={styles.emptyText}>
-                  暂无挂单
+            {/* Zone Content */}
+            <View style={styles.zoneContent}>
+              <View style={styles.zoneHeader}>
+                <ThemedText variant="title" style={styles.zoneTitle}>
+                  {zoneType === 'newbie' ? '新人区' : '大单区'}
+                </ThemedText>
+                <ThemedText variant="caption" style={styles.zoneDesc}>
+                  单笔 {zoneType === 'newbie' ? '< 100' : '≥ 100'} BERA
                 </ThemedText>
               </View>
-            )}
-          </>
-        )}
-
-        {activeTab === 'my' && (
-          <>
-            {myOrders.length > 0 ? myOrders.map((order) => {
-              const statusInfo = STATUS_MAP[order.status] || STATUS_MAP.completed;
               
-              return (
-                <View key={order.id} style={styles.orderCard}>
-                  <View style={styles.orderHeader}>
-                    <View style={styles.orderUser}>
-                      <View style={styles.orderAvatar}>
-                        <FontAwesome6 name="arrow-right-arrow-left" size={16} color="#F59E0B" />
-                      </View>
-                      <View>
-                        <ThemedText variant="smallMedium" style={styles.orderUserName}>
-                          交易订单
-                        </ThemedText>
-                        <ThemedText variant="caption" color={theme.textMuted}>
-                          {order.amount} ARA
-                        </ThemedText>
-                      </View>
-                    </View>
-                    <View style={[styles.statusBadge, { backgroundColor: statusInfo.color + '20' }]}>
-                      <ThemedText variant="captionMedium" style={{ color: statusInfo.color }}>
-                        {statusInfo.label}
-                      </ThemedText>
-                    </View>
-                  </View>
-
-                  <View style={styles.orderInfo}>
-                    <View style={styles.orderRow}>
-                      <ThemedText variant="caption" style={styles.orderLabel}>
-                        数量
-                      </ThemedText>
-                      <ThemedText variant="smallMedium" style={styles.orderValue}>
-                        {order.amount} ARA
-                      </ThemedText>
-                    </View>
-                    <View style={styles.orderRow}>
-                      <ThemedText variant="caption" style={styles.orderLabel}>
-                        单价
-                      </ThemedText>
-                      <ThemedText variant="smallMedium" style={styles.orderValue}>
-                        ¥{order.price}
-                      </ThemedText>
-                    </View>
-                  </View>
-
-                  {order.status === 'paid' && (
-                    <View style={styles.orderActions}>
-                      <TouchableOpacity 
-                        style={styles.actionButton}
-                        onPress={() => handleRelease(order.id)}
-                      >
-                        <ThemedText variant="smallMedium" style={styles.actionButtonText}>
-                          放币
-                        </ThemedText>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-              );
-            }) : (
-              <View style={styles.emptyState}>
-                <FontAwesome6 name="receipt" size={40} color="#6B7280" />
-                <ThemedText variant="small" style={styles.emptyText}>
-                  暂无订单
-                </ThemedText>
-              </View>
-            )}
+              {renderBuyOrders()}
+            </View>
           </>
         )}
 
-        {activeTab === 'create' && (
-          <View style={styles.formCard}>
-            <ThemedText variant="title" style={styles.formTitle}>
-              发布买单
-            </ThemedText>
-
-            <View style={styles.inputGroup}>
-              <ThemedText variant="caption" style={styles.inputLabel}>
-                购买数量 (ARA)
+        {/* Completed Orders */}
+        {activeMainTab === 'completed' && (
+          <View style={styles.zoneContent}>
+            <View style={styles.zoneHeader}>
+              <ThemedText variant="title" style={styles.zoneTitle}>
+                订单记录
               </ThemedText>
+              <ThemedText variant="caption" style={styles.zoneDesc}>
+                查看所有交易记录
+              </ThemedText>
+            </View>
+            
+            {renderCompletedOrders()}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* 发布求购弹窗 */}
+      <Modal
+        visible={showBuyModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowBuyModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <ThemedText variant="title" style={styles.modalTitle}>发布求购</ThemedText>
+              <TouchableOpacity onPress={() => setShowBuyModal(false)}>
+                <FontAwesome6 name="xmark" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.formGroup}>
+              <ThemedText variant="caption" style={styles.formLabel}>购买数量 (ARA)</ThemedText>
               <TextInput
-                style={styles.input}
+                style={styles.formInput}
                 value={buyAmount}
                 onChangeText={setBuyAmount}
                 placeholder="输入数量"
@@ -432,52 +508,98 @@ export default function C2CScreen() {
               />
             </View>
 
-            <View style={styles.inputGroup}>
-              <ThemedText variant="caption" style={styles.inputLabel}>
-                单价 (CNY)
-              </ThemedText>
-              <View style={styles.inputRow}>
+            <View style={styles.formGroup}>
+              <ThemedText variant="caption" style={styles.formLabel}>单价 (CNY)</ThemedText>
+              <View style={styles.inputWithSuffix}>
                 <TextInput
-                  style={[styles.input, { flex: 1 }]}
+                  style={styles.formInputFlex}
                   value={buyPrice}
                   onChangeText={setBuyPrice}
                   placeholder="输入单价"
                   placeholderTextColor="#6B7280"
                   keyboardType="numeric"
                 />
-                <ThemedText variant="small" style={styles.suffixText}>
-                  CNY/ARA
-                </ThemedText>
+                <ThemedText variant="small" style={styles.inputSuffix}>CNY/ARA</ThemedText>
               </View>
             </View>
 
-            <View style={styles.priceInfo}>
-              <View style={styles.priceRow}>
-                <ThemedText variant="caption" style={styles.priceLabel}>
-                  总金额
-                </ThemedText>
-                <ThemedText variant="smallMedium" style={styles.priceValue}>
-                  ¥{((parseFloat(buyAmount) || 0) * (parseFloat(buyPrice) || 0)).toFixed(2)}
-                </ThemedText>
-              </View>
+            <View style={styles.totalInfo}>
+              <ThemedText variant="caption" style={styles.totalLabel}>总金额</ThemedText>
+              <ThemedText variant="title" style={styles.totalValue}>
+                ¥{((parseFloat(buyAmount) || 0) * (parseFloat(buyPrice) || 0)).toFixed(2)}
+              </ThemedText>
             </View>
 
             <TouchableOpacity 
-              style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
+              style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={handleCreateBuyOrder}
               disabled={submitting}
             >
               {submitting ? (
                 <ActivityIndicator color="#000000" />
               ) : (
-                <ThemedText variant="smallMedium" style={styles.submitButtonText}>
-                  发布买单
-                </ThemedText>
+                <ThemedText variant="smallMedium" style={styles.submitBtnText}>发布买单</ThemedText>
               )}
             </TouchableOpacity>
           </View>
-        )}
-      </ScrollView>
+        </View>
+      </Modal>
+
+      {/* 出售确认弹窗 */}
+      <Modal
+        visible={showSellModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowSellModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <ThemedText variant="title" style={styles.modalTitle}>确认出售</ThemedText>
+              <TouchableOpacity onPress={() => setShowSellModal(false)}>
+                <FontAwesome6 name="xmark" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            {selectedOrder && (
+              <>
+                <View style={styles.confirmInfo}>
+                  <View style={styles.confirmRow}>
+                    <ThemedText variant="caption" style={styles.confirmLabel}>数量</ThemedText>
+                    <ThemedText variant="smallMedium" style={styles.confirmValue}>
+                      {selectedOrder.amount} ARA
+                    </ThemedText>
+                  </View>
+                  <View style={styles.confirmRow}>
+                    <ThemedText variant="caption" style={styles.confirmLabel}>单价</ThemedText>
+                    <ThemedText variant="smallMedium" style={styles.confirmValue}>
+                      ¥{selectedOrder.price}
+                    </ThemedText>
+                  </View>
+                  <View style={styles.confirmRow}>
+                    <ThemedText variant="caption" style={styles.confirmLabel}>总金额</ThemedText>
+                    <ThemedText variant="title" style={styles.confirmValueHighlight}>
+                      ¥{selectedOrder.total_price}
+                    </ThemedText>
+                  </View>
+                </View>
+
+                <TouchableOpacity 
+                  style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
+                  onPress={handleSell}
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <ActivityIndicator color="#000000" />
+                  ) : (
+                    <ThemedText variant="smallMedium" style={styles.submitBtnText}>确认出售</ThemedText>
+                  )}
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
