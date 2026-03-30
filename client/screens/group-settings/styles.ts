@@ -9,7 +9,7 @@ export const createStyles = (theme: Theme) => {
     },
     scrollContent: {
       flexGrow: 1,
-      paddingBottom: Spacing['2xl'],
+      paddingBottom: Spacing['3xl'],
     },
     header: {
       flexDirection: 'row',
@@ -31,171 +31,12 @@ export const createStyles = (theme: Theme) => {
       fontSize: 18,
       fontWeight: '600',
       color: '#FFFFFF',
-      marginRight: 40,
     },
-    groupInfo: {
-      alignItems: 'center',
-      paddingVertical: Spacing.xl,
-      borderBottomWidth: 1,
-      borderBottomColor: 'rgba(255, 255, 255, 0.1)',
-    },
-    groupAvatar: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: '#F59E0B',
+    shareButton: {
+      width: 40,
+      height: 40,
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: Spacing.md,
-    },
-    groupAvatarText: {
-      fontSize: 32,
-      fontWeight: 'bold',
-      color: '#000000',
-    },
-    groupName: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: '#FFFFFF',
-      marginBottom: Spacing.xs,
-    },
-    groupDesc: {
-      fontSize: 14,
-      color: '#9CA3AF',
-      textAlign: 'center',
-      paddingHorizontal: Spacing.xl,
-    },
-    sectionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: 'rgba(255, 255, 255, 0.05)',
-    },
-    sectionTitle: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: '#9CA3AF',
-    },
-    memberCount: {
-      fontSize: 14,
-      color: '#6B7280',
-    },
-    memberList: {
-      paddingHorizontal: Spacing.lg,
-    },
-    memberItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: Spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: 'rgba(255, 255, 255, 0.05)',
-    },
-    memberAvatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: 'rgba(245, 158, 11, 0.2)',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    memberAvatarText: {
-      fontSize: 18,
-      fontWeight: '600',
-      color: '#F59E0B',
-    },
-    memberInfo: {
-      flex: 1,
-      marginLeft: Spacing.md,
-    },
-    memberName: {
-      fontSize: 15,
-      fontWeight: '500',
-      color: '#FFFFFF',
-    },
-    memberRole: {
-      fontSize: 12,
-      color: '#6B7280',
-      marginTop: 2,
-    },
-    ownerBadge: {
-      fontSize: 12,
-      color: '#F59E0B',
-      marginTop: 2,
-    },
-    adminBadge: {
-      fontSize: 12,
-      color: '#22C55E',
-      marginTop: 2,
-    },
-    memberActions: {
-      flexDirection: 'row',
-      gap: Spacing.sm,
-    },
-    actionBtn: {
-      paddingHorizontal: Spacing.md,
-      paddingVertical: Spacing.xs,
-      borderRadius: BorderRadius.full,
-      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    },
-    dangerBtn: {
-      backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    },
-    actionBtnText: {
-      fontSize: 12,
-      color: '#FFFFFF',
-    },
-    dangerBtnText: {
-      color: '#EF4444',
-    },
-    settingsSection: {
-      marginTop: Spacing.lg,
-    },
-    settingItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: 'rgba(255, 255, 255, 0.05)',
-    },
-    settingLabel: {
-      fontSize: 15,
-      color: '#FFFFFF',
-    },
-    settingValue: {
-      fontSize: 14,
-      color: '#6B7280',
-    },
-    dangerSection: {
-      marginTop: Spacing.xl,
-      paddingHorizontal: Spacing.lg,
-    },
-    dangerButton: {
-      backgroundColor: 'rgba(239, 68, 68, 0.1)',
-      borderRadius: BorderRadius.lg,
-      paddingVertical: Spacing.md,
-      alignItems: 'center',
-      marginBottom: Spacing.sm,
-    },
-    dangerButtonText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: '#EF4444',
-    },
-    leaveButton: {
-      backgroundColor: 'rgba(245, 158, 11, 0.1)',
-      borderRadius: BorderRadius.lg,
-      paddingVertical: Spacing.md,
-      alignItems: 'center',
-    },
-    leaveButtonText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: '#F59E0B',
     },
     loadingContainer: {
       flex: 1,
@@ -208,6 +49,112 @@ export const createStyles = (theme: Theme) => {
       textAlign: 'center',
       paddingVertical: Spacing.xl,
     },
+
+    // Group Info Card
+    groupInfoCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: Spacing.lg,
+      marginHorizontal: Spacing.lg,
+      marginTop: Spacing.lg,
+      marginBottom: Spacing.md,
+      backgroundColor: '#1A1A1A',
+      borderRadius: BorderRadius.lg,
+    },
+    groupAvatar: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: '#F59E0B',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    groupAvatarText: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: '#000000',
+    },
+    groupInfoContent: {
+      flex: 1,
+      marginLeft: Spacing.md,
+    },
+    groupName: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: '#FFFFFF',
+      marginBottom: 2,
+    },
+    groupMemberCount: {
+      fontSize: 14,
+      color: '#9CA3AF',
+    },
+
+    // Settings List
+    settingsList: {
+      backgroundColor: '#1A1A1A',
+      marginHorizontal: Spacing.lg,
+      marginTop: Spacing.md,
+      borderRadius: BorderRadius.lg,
+      overflow: 'hidden',
+    },
+    settingItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    },
+    settingItemWithDesc: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    },
+    settingLeft: {
+      flex: 1,
+    },
+    settingLabel: {
+      fontSize: 16,
+      color: '#FFFFFF',
+    },
+    settingDesc: {
+      fontSize: 12,
+      color: '#6B7280',
+      marginTop: 2,
+    },
+    settingRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+    },
+    settingValue: {
+      fontSize: 14,
+      color: '#9CA3AF',
+    },
+
+    // Danger Section
+    dangerSection: {
+      marginTop: Spacing.xl,
+      marginHorizontal: Spacing.lg,
+    },
+    dangerItem: {
+      backgroundColor: '#1A1A1A',
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.lg,
+      borderRadius: BorderRadius.lg,
+      marginBottom: Spacing.sm,
+      alignItems: 'center',
+    },
+    dangerText: {
+      fontSize: 16,
+      color: '#EF4444',
+    },
+
     // Modal styles
     modalOverlay: {
       flex: 1,
@@ -251,7 +198,7 @@ export const createStyles = (theme: Theme) => {
       marginBottom: Spacing.md,
     },
     textArea: {
-      minHeight: 80,
+      minHeight: 100,
       textAlignVertical: 'top',
     },
     modalActions: {
@@ -281,37 +228,40 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
       color: '#000000',
     },
-    // Bot styles
-    addBotButton: {
-      flexDirection: 'row',
+    disabledButton: {
+      opacity: 0.5,
+    },
+
+    // Empty modal
+    emptyModal: {
       alignItems: 'center',
-      gap: Spacing.xs,
-    },
-    addBotText: {
-      color: '#F59E0B',
-      fontWeight: '500',
-    },
-    botAvatar: {
-      backgroundColor: 'rgba(139, 92, 246, 0.2)',
-    },
-    botKeywords: {
-      color: '#8B5CF6',
-      marginTop: 2,
-    },
-    emptyBots: {
       paddingVertical: Spacing.xl,
-      alignItems: 'center',
     },
-    emptyBotsText: {
+    emptyModalText: {
+      color: '#FFFFFF',
+      marginTop: Spacing.md,
+    },
+    emptyModalSubtext: {
       color: '#6B7280',
+      marginTop: Spacing.xs,
     },
-    // Bot option in modal
+
+    // Divider
+    divider: {
+      height: 1,
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      marginVertical: Spacing.md,
+    },
+    dividerTitle: {
+      color: '#6B7280',
+      marginBottom: Spacing.md,
+    },
+
+    // Bot option
     botOption: {
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: Spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: 'rgba(255, 255, 255, 0.05)',
     },
     botOptionIcon: {
       width: 48,
@@ -333,23 +283,11 @@ export const createStyles = (theme: Theme) => {
       color: '#9CA3AF',
       marginTop: 2,
     },
-    botOptionKeywords: {
-      color: '#8B5CF6',
-      marginTop: 4,
-    },
-    // Invite friends styles
-    sectionRight: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: Spacing.md,
-    },
-    inviteButton: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: 'rgba(245, 158, 11, 0.1)',
-      justifyContent: 'center',
-      alignItems: 'center',
+
+    // Friend selection
+    selectedCount: {
+      color: '#9CA3AF',
+      marginBottom: Spacing.md,
     },
     friendOption: {
       flexDirection: 'row',
@@ -391,25 +329,6 @@ export const createStyles = (theme: Theme) => {
     checkboxSelected: {
       backgroundColor: '#F59E0B',
       borderColor: '#F59E0B',
-    },
-    selectedCount: {
-      color: '#9CA3AF',
-      marginBottom: Spacing.md,
-    },
-    emptyFriends: {
-      alignItems: 'center',
-      paddingVertical: Spacing.xl,
-    },
-    emptyFriendsText: {
-      color: '#FFFFFF',
-      marginTop: Spacing.md,
-    },
-    emptyFriendsSubtext: {
-      color: '#6B7280',
-      marginTop: Spacing.xs,
-    },
-    disabledButton: {
-      opacity: 0.5,
     },
   });
 };

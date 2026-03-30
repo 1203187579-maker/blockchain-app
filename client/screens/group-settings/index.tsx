@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Switch,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -58,6 +59,15 @@ interface GroupInfo {
   description: string;
   ownerId: string;
   memberCount: number;
+  announcement?: string;
+  joinSetting?: 'free' | 'admin_approval' | 'invite_only';
+  messageFrequency?: 'unlimited' | 'limited';
+  autoDelete?: boolean;
+  autoDeleteDays?: number;
+  capacity?: number;
+  isPinned?: boolean;
+  isMuted?: boolean;
+  myNickname?: string;
 }
 
 export default function GroupSettingsScreen() {
@@ -83,25 +93,24 @@ export default function GroupSettingsScreen() {
   const [selectedFriends, setSelectedFriends] = useState<Set<string>>(new Set());
   const [loadingFriends, setLoadingFriends] = useState(false);
   const [inviting, setInviting] = useState(false);
+  
+  // 设置项状态
+  const [isPinned, setIsPinned] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [announcementModalVisible, setAnnouncementModalVisible] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
 
   const groupId = params.groupId;
 
   const fetchData = useCallback(async () => {
     if (!groupId) {
-      console.log('[GroupSettings] No groupId provided');
       setLoading(false);
       return;
     }
 
-    console.log('[GroupSettings] Fetching data for groupId:', groupId);
-
     try {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
-
-      console.log('[GroupSettings] Token exists:', !!token);
-      console.log('[GroupSettings] Current user ID:', user?.id);
-      console.log('[GroupSettings] API URL:', `${baseUrl}/api/v1/plaza/groups/${groupId}/settings`);
 
       const [settingsRes, botsRes] = await Promise.all([
         fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/settings`, {
@@ -113,20 +122,15 @@ export default function GroupSettingsScreen() {
       ]);
 
       const settingsData = await settingsRes.json();
-      console.log('[GroupSettings] Settings response:', JSON.stringify(settingsData).slice(0, 500));
-      
       if (settingsData.success) {
         setGroup(settingsData.data?.group);
         setMembers(settingsData.data?.members || []);
-        console.log('[GroupSettings] Group owner ID:', settingsData.data?.group?.ownerId);
-        console.log('[GroupSettings] Members:', JSON.stringify(settingsData.data?.members).slice(0, 200));
-      } else {
-        console.log('[GroupSettings] Settings API error:', settingsData.message);
+        setIsPinned(settingsData.data?.group?.isPinned || false);
+        setIsMuted(settingsData.data?.group?.isMuted || false);
+        setAnnouncement(settingsData.data?.group?.announcement || '');
       }
 
       const botsData = await botsRes.json();
-      console.log('[GroupSettings] Bots response:', JSON.stringify(botsData).slice(0, 200));
-      
       if (botsData.success) {
         setBots(botsData.data || []);
       }
@@ -141,7 +145,7 @@ export default function GroupSettingsScreen() {
     fetchData();
   }, [fetchData]);
 
-  // 比较UUID时忽略连字符差异
+  // 权限判断
   const normalizeUuid = (uuid: string | undefined) => uuid?.replace(/-/g, '').toLowerCase();
   const normalizedOwnerId = normalizeUuid(group?.ownerId);
   const normalizedUserId = normalizeUuid(user?.id);
@@ -149,17 +153,6 @@ export default function GroupSettingsScreen() {
   const currentMember = members.find(m => normalizeUuid(m.userId) === normalizedUserId);
   const isAdmin = currentMember?.role === 'admin';
   const canManageBots = isOwner || isAdmin;
-  
-  console.log('[GroupSettings] Permission check:', {
-    userId: user?.id,
-    normalizedUserId,
-    ownerId: group?.ownerId,
-    normalizedOwnerId,
-    isOwner,
-    currentMemberRole: currentMember?.role,
-    isAdmin,
-    canManageBots,
-  });
 
   const fetchAvailableBots = async () => {
     setLoadingBots(true);
@@ -173,7 +166,6 @@ export default function GroupSettingsScreen() {
 
       const data = await response.json();
       if (data.success) {
-        // 过滤掉已添加的机器人
         const addedBotIds = new Set(bots.map(b => b.botId));
         setAvailableBots((data.data || []).filter((b: AvailableBot) => !addedBotIds.has(b.id)));
       }
@@ -201,7 +193,6 @@ export default function GroupSettingsScreen() {
 
       const data = await response.json();
       if (data.success) {
-        // 过滤掉已在群中的好友
         const memberUserIds = new Set(members.map(m => m.userId));
         const availableFriends = (data.data || []).filter((f: Friend) => !memberUserIds.has(f.friendId));
         setFriends(availableFriends);
@@ -524,8 +515,97 @@ export default function GroupSettingsScreen() {
     );
   };
 
+  const handleClearHistory = () => {
+    Alert.alert(
+      '清除历史记录',
+      '确定要清除本群的所有聊天记录吗？此操作不可撤销。',
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '清除',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const token = await AsyncStorage.getItem('auth_token');
+              const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+              const response = await fetch(
+                `${baseUrl}/api/v1/plaza/groups/${groupId}/messages`,
+                {
+                  method: 'DELETE',
+                  headers: { 'Authorization': `Bearer ${token}` },
+                }
+              );
+
+              const data = await response.json();
+              if (data.success) {
+                Alert.alert('成功', '聊天记录已清除');
+              } else {
+                Alert.alert('错误', data.message || '清除失败');
+              }
+            } catch (error) {
+              console.error('Clear history error:', error);
+              Alert.alert('错误', '清除失败');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleSaveAnnouncement = async () => {
+    setSaving(true);
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+      const response = await fetch(
+        `${baseUrl}/api/v1/plaza/groups/${groupId}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ announcement: announcement.trim() }),
+        }
+      );
+
+      const data = await response.json();
+      if (data.success) {
+        setAnnouncementModalVisible(false);
+        fetchData();
+      } else {
+        Alert.alert('错误', data.message || '保存失败');
+      }
+    } catch (error) {
+      console.error('Save announcement error:', error);
+      Alert.alert('错误', '保存失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const getInitial = (name: string) => {
     return name?.charAt(0).toUpperCase() || '?';
+  };
+
+  const getJoinSettingText = (setting?: string) => {
+    switch (setting) {
+      case 'free': return '自由加入';
+      case 'admin_approval': return '管理员审核';
+      case 'invite_only': return '仅邀请';
+      default: return '管理员审核';
+    }
+  };
+
+  const getMessageFrequencyText = (setting?: string) => {
+    return setting === 'limited' ? '限制' : '不限制';
+  };
+
+  const getAutoDeleteText = (autoDelete?: boolean, days?: number) => {
+    if (!autoDelete) return '关闭';
+    return `${days || 7}天后删除`;
   };
 
   if (loading) {
@@ -545,9 +625,7 @@ export default function GroupSettingsScreen() {
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
             <FontAwesome6 name="arrow-left" size={20} color="#FFFFFF" />
           </TouchableOpacity>
-          <ThemedText variant="h4" style={styles.headerTitle}>
-            群设置
-          </ThemedText>
+          <ThemedText variant="h4" style={styles.headerTitle}>群设置</ThemedText>
         </View>
         <ThemedText style={styles.emptyText}>群组不存在</ThemedText>
       </Screen>
@@ -561,178 +639,162 @@ export default function GroupSettingsScreen() {
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <FontAwesome6 name="arrow-left" size={20} color="#FFFFFF" />
         </TouchableOpacity>
-        <ThemedText variant="h4" style={styles.headerTitle}>
-          群设置
-        </ThemedText>
+        <ThemedText variant="h4" style={styles.headerTitle}>群设置</ThemedText>
+        <TouchableOpacity style={styles.shareButton}>
+          <FontAwesome6 name="share-from-square" size={18} color="#FFFFFF" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Group Info */}
-        <View style={styles.groupInfo}>
+        {/* Group Info Card */}
+        <TouchableOpacity style={styles.groupInfoCard} onPress={isOwner ? handleEditGroup : undefined}>
           <View style={styles.groupAvatar}>
-            <ThemedText style={styles.groupAvatarText}>
-              {getInitial(group.name)}
-            </ThemedText>
+            <ThemedText style={styles.groupAvatarText}>{getInitial(group.name)}</ThemedText>
           </View>
-          <ThemedText variant="h3" style={styles.groupName}>
-            {group.name}
-          </ThemedText>
-          {group.description && (
-            <ThemedText variant="small" style={styles.groupDesc}>
-              {group.description}
-            </ThemedText>
-          )}
-        </View>
-
-        {/* Members Section */}
-        <View style={styles.sectionHeader}>
-          <ThemedText variant="small" style={styles.sectionTitle}>
-            群成员
-          </ThemedText>
-          <View style={styles.sectionRight}>
-            <ThemedText variant="small" style={styles.memberCount}>
+          <View style={styles.groupInfoContent}>
+            <ThemedText variant="h4" style={styles.groupName}>{group.name}</ThemedText>
+            <ThemedText variant="small" style={styles.groupMemberCount}>
               {members.length} 人
             </ThemedText>
-            {isOwner && (
-              <TouchableOpacity style={styles.inviteButton} onPress={handleOpenInvite}>
-                <FontAwesome6 name="user-plus" size={14} color="#F59E0B" />
-              </TouchableOpacity>
-            )}
           </View>
-        </View>
+          <FontAwesome6 name="chevron-right" size={16} color="#6B7280" />
+        </TouchableOpacity>
 
-        <View style={styles.memberList}>
-          {members.map((member) => {
-            const isSelf = member.userId === user?.id;
-            const canManage = isOwner && !isSelf && member.role !== 'owner';
+        {/* Settings List */}
+        <View style={styles.settingsList}>
+          {/* 公告 */}
+          <TouchableOpacity style={styles.settingItem} onPress={() => setAnnouncementModalVisible(true)}>
+            <ThemedText variant="body" style={styles.settingLabel}>公告</ThemedText>
+            <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
+          </TouchableOpacity>
 
-            return (
-              <View key={member.id} style={styles.memberItem}>
-                <View style={styles.memberAvatar}>
-                  <ThemedText style={styles.memberAvatarText}>
-                    {getInitial(member.userName)}
-                  </ThemedText>
-                </View>
-                <View style={styles.memberInfo}>
-                  <ThemedText variant="body" style={styles.memberName}>
-                    {member.userName}
-                    {isSelf && ' (我)'}
-                  </ThemedText>
-                  {member.role === 'owner' && (
-                    <ThemedText variant="caption" style={styles.ownerBadge}>
-                      群主
-                    </ThemedText>
-                  )}
-                  {member.role === 'admin' && (
-                    <ThemedText variant="caption" style={styles.adminBadge}>
-                      管理员
-                    </ThemedText>
-                  )}
-                </View>
-                {canManage && (
-                  <View style={styles.memberActions}>
-                    <TouchableOpacity
-                      style={styles.actionBtn}
-                      onPress={() => handleSetAdmin(member.userId, member.role !== 'admin')}
-                    >
-                      <ThemedText variant="tiny" style={styles.actionBtnText}>
-                        {member.role === 'admin' ? '取消管理' : '设为管理'}
-                      </ThemedText>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, styles.dangerBtn]}
-                      onPress={() => handleKickMember(member.userId, member.userName)}
-                    >
-                      <ThemedText variant="tiny" style={styles.dangerBtnText}>
-                        踢出
-                      </ThemedText>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
-            );
-          })}
-        </View>
+          {/* 查找聊天记录 */}
+          <TouchableOpacity style={styles.settingItem}>
+            <ThemedText variant="body" style={styles.settingLabel}>查找聊天记录</ThemedText>
+            <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
+          </TouchableOpacity>
 
-        {/* Bots Section */}
-        <View style={styles.sectionHeader}>
-          <ThemedText variant="small" style={styles.sectionTitle}>
-            群机器人
-          </ThemedText>
-          {canManageBots && (
-            <TouchableOpacity style={styles.addBotButton} onPress={handleOpenAddBot}>
-              <FontAwesome6 name="plus" size={14} color="#F59E0B" />
-              <ThemedText variant="caption" style={styles.addBotText}>添加</ThemedText>
+          {/* AI助手 */}
+          <TouchableOpacity style={styles.settingItem} onPress={handleOpenAddBot}>
+            <ThemedText variant="body" style={styles.settingLabel}>AI助手</ThemedText>
+            <View style={styles.settingRight}>
+              {bots.length > 0 && (
+                <ThemedText variant="small" style={styles.settingValue}>{bots.length}个</ThemedText>
+              )}
+              <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
+            </View>
+          </TouchableOpacity>
+
+          {/* 进群设置 */}
+          <TouchableOpacity style={styles.settingItemWithDesc}>
+            <View style={styles.settingLeft}>
+              <ThemedText variant="body" style={styles.settingLabel}>进群设置</ThemedText>
+              <ThemedText variant="caption" style={styles.settingDesc}>设置成员加入的条件</ThemedText>
+            </View>
+            <View style={styles.settingRight}>
+              <ThemedText variant="small" style={styles.settingValue}>
+                {getJoinSettingText(group.joinSetting)}
+              </ThemedText>
+              <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
+            </View>
+          </TouchableOpacity>
+
+          {/* 发言频率 */}
+          <TouchableOpacity style={styles.settingItemWithDesc}>
+            <View style={styles.settingLeft}>
+              <ThemedText variant="body" style={styles.settingLabel}>发言频率</ThemedText>
+              <ThemedText variant="caption" style={styles.settingDesc}>发言频率限制</ThemedText>
+            </View>
+            <View style={styles.settingRight}>
+              <ThemedText variant="small" style={styles.settingValue}>
+                {getMessageFrequencyText(group.messageFrequency)}
+              </ThemedText>
+              <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
+            </View>
+          </TouchableOpacity>
+
+          {/* 自动删除 */}
+          <TouchableOpacity style={styles.settingItemWithDesc}>
+            <View style={styles.settingLeft}>
+              <ThemedText variant="body" style={styles.settingLabel}>自动删除</ThemedText>
+              <ThemedText variant="caption" style={styles.settingDesc}>定时销毁聊天记录</ThemedText>
+            </View>
+            <View style={styles.settingRight}>
+              <ThemedText variant="small" style={styles.settingValue}>
+                {getAutoDeleteText(group.autoDelete, group.autoDeleteDays)}
+              </ThemedText>
+              <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
+            </View>
+          </TouchableOpacity>
+
+          {/* 群容量 */}
+          <TouchableOpacity style={styles.settingItemWithDesc}>
+            <View style={styles.settingLeft}>
+              <ThemedText variant="body" style={styles.settingLabel}>群容量</ThemedText>
+              <ThemedText variant="caption" style={styles.settingDesc}>任何人可花费BOX/USDT进行扩充</ThemedText>
+            </View>
+            <View style={styles.settingRight}>
+              <ThemedText variant="small" style={styles.settingValue}>
+                {group.capacity || 50000}
+              </ThemedText>
+              <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
+            </View>
+          </TouchableOpacity>
+
+          {/* 置顶 */}
+          <View style={styles.settingItem}>
+            <ThemedText variant="body" style={styles.settingLabel}>置顶</ThemedText>
+            <Switch
+              value={isPinned}
+              onValueChange={setIsPinned}
+              trackColor={{ false: '#374151', true: '#F59E0B' }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {/* 消息免打扰 */}
+          <View style={styles.settingItem}>
+            <ThemedText variant="body" style={styles.settingLabel}>消息免打扰</ThemedText>
+            <Switch
+              value={isMuted}
+              onValueChange={setIsMuted}
+              trackColor={{ false: '#374151', true: '#F59E0B' }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {/* 我在本群的昵称 */}
+          <TouchableOpacity style={styles.settingItem}>
+            <ThemedText variant="body" style={styles.settingLabel}>我在本群的昵称</ThemedText>
+            <View style={styles.settingRight}>
+              {group.myNickname && (
+                <ThemedText variant="small" style={styles.settingValue}>{group.myNickname}</ThemedText>
+              )}
+              <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
+            </View>
+          </TouchableOpacity>
+
+          {/* 邀请好友 */}
+          {isOwner && (
+            <TouchableOpacity style={styles.settingItem} onPress={handleOpenInvite}>
+              <ThemedText variant="body" style={styles.settingLabel}>邀请好友</ThemedText>
+              <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
             </TouchableOpacity>
           )}
         </View>
-
-        {bots.length > 0 ? (
-          <View style={styles.memberList}>
-            {bots.map((bot) => (
-              <View key={bot.id} style={styles.memberItem}>
-                <View style={[styles.memberAvatar, styles.botAvatar]}>
-                  <FontAwesome6 name="robot" size={20} color="#F59E0B" />
-                </View>
-                <View style={styles.memberInfo}>
-                  <ThemedText variant="body" style={styles.memberName}>
-                    {bot.name}
-                  </ThemedText>
-                  <ThemedText variant="caption" style={styles.botKeywords}>
-                    {bot.triggerKeywords?.slice(0, 3).join('、') || '无触发词'}
-                  </ThemedText>
-                </View>
-                {canManageBots && (
-                  <TouchableOpacity
-                    style={[styles.actionBtn, styles.dangerBtn]}
-                    onPress={() => handleRemoveBot(bot.id, bot.name)}
-                  >
-                    <ThemedText variant="tiny" style={styles.dangerBtnText}>
-                      移除
-                    </ThemedText>
-                  </TouchableOpacity>
-                )}
-              </View>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.emptyBots}>
-            <ThemedText variant="caption" style={styles.emptyBotsText}>
-              暂无机器人
-            </ThemedText>
-          </View>
-        )}
-
-        {/* Settings - Only for owner */}
-        {isOwner && (
-          <View style={styles.settingsSection}>
-            <View style={styles.sectionHeader}>
-              <ThemedText variant="small" style={styles.sectionTitle}>
-                群管理
-              </ThemedText>
-            </View>
-            <TouchableOpacity style={styles.settingItem} onPress={handleEditGroup}>
-              <ThemedText variant="body" style={styles.settingLabel}>
-                编辑群信息
-              </ThemedText>
-              <FontAwesome6 name="chevron-right" size={16} color="#6B7280" />
-            </TouchableOpacity>
-          </View>
-        )}
 
         {/* Danger Zone */}
         <View style={styles.dangerSection}>
+          <TouchableOpacity style={styles.dangerItem} onPress={handleClearHistory}>
+            <ThemedText variant="body" style={styles.dangerText}>清除历史记录</ThemedText>
+          </TouchableOpacity>
           {isOwner ? (
-            <TouchableOpacity style={styles.dangerButton} onPress={handleDismissGroup}>
-              <ThemedText variant="bodyMedium" style={styles.dangerButtonText}>
-                解散群组
-              </ThemedText>
+            <TouchableOpacity style={styles.dangerItem} onPress={handleDismissGroup}>
+              <ThemedText variant="body" style={styles.dangerText}>解散群组</ThemedText>
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity style={styles.leaveButton} onPress={handleLeaveGroup}>
-              <ThemedText variant="bodyMedium" style={styles.leaveButtonText}>
-                退出群组
-              </ThemedText>
+            <TouchableOpacity style={styles.dangerItem} onPress={handleLeaveGroup}>
+              <ThemedText variant="body" style={styles.dangerText}>退出</ThemedText>
             </TouchableOpacity>
           )}
         </View>
@@ -748,11 +810,8 @@ export default function GroupSettingsScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <ThemedText variant="h4" style={styles.modalTitle}>添加机器人</ThemedText>
-              <TouchableOpacity
-                style={styles.modalClose}
-                onPress={() => setAddBotModalVisible(false)}
-              >
+              <ThemedText variant="h4" style={styles.modalTitle}>添加AI助手</ThemedText>
+              <TouchableOpacity style={styles.modalClose} onPress={() => setAddBotModalVisible(false)}>
                 <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
@@ -760,31 +819,23 @@ export default function GroupSettingsScreen() {
             {loadingBots ? (
               <ActivityIndicator size="large" color="#F59E0B" style={{ marginVertical: 40 }} />
             ) : availableBots.length === 0 ? (
-              <ThemedText style={styles.emptyBotsText}>
-                暂无可添加的机器人
-              </ThemedText>
+              <View style={styles.emptyModal}>
+                <ThemedText variant="body" style={styles.emptyModalText}>暂无可添加的AI助手</ThemedText>
+              </View>
             ) : (
               <FlatList
                 data={availableBots}
                 keyExtractor={(item) => item.id}
                 style={{ maxHeight: 400 }}
                 renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={styles.botOption}
-                    onPress={() => handleAddBot(item.id)}
-                  >
+                  <TouchableOpacity style={styles.botOption} onPress={() => handleAddBot(item.id)}>
                     <View style={styles.botOptionIcon}>
                       <FontAwesome6 name="robot" size={24} color="#F59E0B" />
                     </View>
                     <View style={styles.botOptionInfo}>
-                      <ThemedText variant="body" style={styles.botOptionName}>
-                        {item.name}
-                      </ThemedText>
+                      <ThemedText variant="body" style={styles.botOptionName}>{item.name}</ThemedText>
                       <ThemedText variant="caption" style={styles.botOptionDesc}>
                         {item.description || '暂无描述'}
-                      </ThemedText>
-                      <ThemedText variant="tiny" style={styles.botOptionKeywords}>
-                        触发词: {item.triggerKeywords?.join('、') || '无'}
                       </ThemedText>
                     </View>
                     <FontAwesome6 name="plus" size={16} color="#F59E0B" />
@@ -792,11 +843,37 @@ export default function GroupSettingsScreen() {
                 )}
               />
             )}
+
+            {/* 已添加的机器人列表 */}
+            {bots.length > 0 && (
+              <>
+                <View style={styles.divider} />
+                <ThemedText variant="small" style={styles.dividerTitle}>已添加的AI助手</ThemedText>
+                {bots.map((bot) => (
+                  <View key={bot.id} style={styles.botOption}>
+                    <View style={styles.botOptionIcon}>
+                      <FontAwesome6 name="robot" size={24} color="#22C55E" />
+                    </View>
+                    <View style={styles.botOptionInfo}>
+                      <ThemedText variant="body" style={styles.botOptionName}>{bot.name}</ThemedText>
+                      <ThemedText variant="caption" style={styles.botOptionDesc}>
+                        触发词: {bot.triggerKeywords?.slice(0, 3).join('、') || '无'}
+                      </ThemedText>
+                    </View>
+                    {canManageBots && (
+                      <TouchableOpacity onPress={() => handleRemoveBot(bot.id, bot.name)}>
+                        <FontAwesome6 name="trash" size={16} color="#EF4444" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                ))}
+              </>
+            )}
           </View>
         </View>
       </Modal>
 
-      {/* Edit Modal */}
+      {/* Edit Group Modal */}
       <Modal
         visible={editModalVisible}
         transparent
@@ -807,10 +884,7 @@ export default function GroupSettingsScreen() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <ThemedText variant="h4" style={styles.modalTitle}>编辑群信息</ThemedText>
-              <TouchableOpacity
-                style={styles.modalClose}
-                onPress={() => setEditModalVisible(false)}
-              >
+              <TouchableOpacity style={styles.modalClose} onPress={() => setEditModalVisible(false)}>
                 <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
@@ -839,9 +913,7 @@ export default function GroupSettingsScreen() {
                 style={[styles.modalButton, styles.cancelButton]}
                 onPress={() => setEditModalVisible(false)}
               >
-                <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>
-                  取消
-                </ThemedText>
+                <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>取消</ThemedText>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalButton, styles.submitButton]}
@@ -851,9 +923,56 @@ export default function GroupSettingsScreen() {
                 {saving ? (
                   <ActivityIndicator size="small" color="#000000" />
                 ) : (
-                  <ThemedText variant="bodyMedium" style={styles.submitButtonText}>
-                    保存
-                  </ThemedText>
+                  <ThemedText variant="bodyMedium" style={styles.submitButtonText}>保存</ThemedText>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Announcement Modal */}
+      <Modal
+        visible={announcementModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAnnouncementModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <ThemedText variant="h4" style={styles.modalTitle}>群公告</ThemedText>
+              <TouchableOpacity style={styles.modalClose} onPress={() => setAnnouncementModalVisible(false)}>
+                <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              placeholder="输入群公告内容..."
+              placeholderTextColor="#6B7280"
+              value={announcement}
+              onChangeText={setAnnouncement}
+              multiline
+              maxLength={500}
+            />
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cancelButton]}
+                onPress={() => setAnnouncementModalVisible(false)}
+              >
+                <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>取消</ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.submitButton]}
+                onPress={handleSaveAnnouncement}
+                disabled={saving}
+              >
+                {saving ? (
+                  <ActivityIndicator size="small" color="#000000" />
+                ) : (
+                  <ThemedText variant="bodyMedium" style={styles.submitButtonText}>保存</ThemedText>
                 )}
               </TouchableOpacity>
             </View>
@@ -872,10 +991,7 @@ export default function GroupSettingsScreen() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <ThemedText variant="h4" style={styles.modalTitle}>邀请好友进群</ThemedText>
-              <TouchableOpacity
-                style={styles.modalClose}
-                onPress={() => setInviteModalVisible(false)}
-              >
+              <TouchableOpacity style={styles.modalClose} onPress={() => setInviteModalVisible(false)}>
                 <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
@@ -883,12 +999,10 @@ export default function GroupSettingsScreen() {
             {loadingFriends ? (
               <ActivityIndicator size="large" color="#F59E0B" style={{ marginVertical: 40 }} />
             ) : friends.length === 0 ? (
-              <View style={styles.emptyFriends}>
+              <View style={styles.emptyModal}>
                 <FontAwesome6 name="users" size={40} color="#6B7280" />
-                <ThemedText variant="body" style={styles.emptyFriendsText}>
-                  暂无可邀请的好友
-                </ThemedText>
-                <ThemedText variant="caption" style={styles.emptyFriendsSubtext}>
+                <ThemedText variant="body" style={styles.emptyModalText}>暂无可邀请的好友</ThemedText>
+                <ThemedText variant="caption" style={styles.emptyModalSubtext}>
                   所有好友已在群中或您还没有添加好友
                 </ThemedText>
               </View>
@@ -909,17 +1023,11 @@ export default function GroupSettingsScreen() {
                         onPress={() => toggleFriendSelection(item.friendId)}
                       >
                         <View style={styles.friendAvatar}>
-                          <ThemedText style={styles.friendAvatarText}>
-                            {getInitial(item.friendName)}
-                          </ThemedText>
+                          <ThemedText style={styles.friendAvatarText}>{getInitial(item.friendName)}</ThemedText>
                         </View>
-                        <ThemedText variant="body" style={styles.friendName}>
-                          {item.friendName}
-                        </ThemedText>
+                        <ThemedText variant="body" style={styles.friendName}>{item.friendName}</ThemedText>
                         <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
-                          {isSelected && (
-                            <FontAwesome6 name="check" size={12} color="#000000" />
-                          )}
+                          {isSelected && <FontAwesome6 name="check" size={12} color="#000000" />}
                         </View>
                       </TouchableOpacity>
                     );
@@ -930,9 +1038,7 @@ export default function GroupSettingsScreen() {
                     style={[styles.modalButton, styles.cancelButton]}
                     onPress={() => setInviteModalVisible(false)}
                   >
-                    <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>
-                      取消
-                    </ThemedText>
+                    <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>取消</ThemedText>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.modalButton, styles.submitButton, selectedFriends.size === 0 && styles.disabledButton]}
