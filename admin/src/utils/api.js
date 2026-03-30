@@ -62,6 +62,8 @@ export const getC2COrders = (params) => api.get('/admin/c2c/orders', { params })
 export const getBuyOrders = (params) => api.get('/admin/c2c/buy-orders', { params });
 export const updateOrderStatus = (id, status) => 
   api.put('/admin/c2c/orders/' + id + '/status', { status });
+export const cancelBuyOrder = (id) => 
+  api.put('/admin/c2c/buy-orders/' + id + '/cancel');
 export const getAppealOrders = (params) => api.get('/c2c/appeal-orders', { params });
 export const handleAppeal = (orderId, action) => 
   api.post('/c2c/handle-appeal', { order_id: orderId, action });

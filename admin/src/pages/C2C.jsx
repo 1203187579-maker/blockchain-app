@@ -86,6 +86,30 @@ export default function C2C() {
     }
   };
 
+  // 完成订单
+  const handleCompleteOrder = async (id) => {
+    try {
+      await api.updateOrderStatus(id, 'completed');
+      message.success('订单已完成，代币已转给买家');
+      fetchOrders();
+      setDetailVisible(false);
+    } catch (error) {
+      message.error('操作失败');
+    }
+  };
+
+  // 取消订单
+  const handleCancelOrder = async (id) => {
+    try {
+      await api.updateOrderStatus(id, 'cancelled');
+      message.success('订单已取消，代币已退还给卖家');
+      fetchOrders();
+      setDetailVisible(false);
+    } catch (error) {
+      message.error('操作失败');
+    }
+  };
+
   // 处理申诉订单
   const handleAppeal = async (orderId, action) => {
     try {
@@ -102,36 +126,43 @@ export default function C2C() {
     { 
       title: 'ID', 
       dataIndex: 'id', 
-      width: 80 
+      width: 120,
+      render: (id) => <span style={{ fontSize: 12, color: '#666' }}>{id?.slice(0, 12)}...</span>
     },
     { 
-      title: '卖家', 
-      dataIndex: 'sellerName',
-      render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>
+      title: '卖家ID', 
+      dataIndex: 'sellerId',
+      width: 120,
+      render: (id) => <span style={{ fontSize: 12, color: '#F59E0B' }}>{id?.slice(0, 12)}...</span>
+    },
+    { 
+      title: '买家ID', 
+      dataIndex: 'buyerId',
+      width: 120,
+      render: (id) => <span style={{ fontSize: 12, color: '#3B82F6' }}>{id?.slice(0, 12)}...</span>
     },
     { 
       title: '代币', 
       dataIndex: 'token',
+      width: 80,
       render: (token) => <Tag color="orange">{token}</Tag>
     },
     { 
       title: '数量', 
       dataIndex: 'amount',
+      width: 100,
       render: (amount) => <span style={{ fontWeight: 'bold' }}>{amount}</span>
-    },
-    { 
-      title: '单价', 
-      dataIndex: 'price',
-      render: (price) => <span style={{ color: '#F59E0B' }}>{price} CNY</span>
     },
     { 
       title: '总额', 
       dataIndex: 'totalPrice',
-      render: (price) => <span style={{ color: '#52c41a', fontWeight: 'bold' }}>{price} CNY</span>
+      width: 100,
+      render: (price) => <span style={{ color: '#52c41a', fontWeight: 'bold' }}>¥{price}</span>
     },
     { 
       title: '状态', 
       dataIndex: 'status',
+      width: 100,
       render: (status) => {
         const colors = { 
           pending: 'orange', 
@@ -159,32 +190,70 @@ export default function C2C() {
     { 
       title: '创建时间', 
       dataIndex: 'createdAt',
-      width: 180
+      width: 160
     },
     {
       title: '操作',
       key: 'action',
-      width: 150,
+      width: 200,
+      fixed: 'right',
       render: (_, record) => (
-        <Space>
+        <Space size="small">
           <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)}>
             详情
           </Button>
+          {record.status !== 'completed' && record.status !== 'cancelled' && (
+            <>
+              <Popconfirm
+                title="确认完成订单？"
+                description="将订单标记为已完成，代币将转给买家"
+                onConfirm={() => handleCompleteOrder(record.id)}
+                okText="确认"
+                cancelText="取消"
+              >
+                <Button type="link" size="small" style={{ color: '#52c41a' }} icon={<CheckOutlined />}>
+                  完成
+                </Button>
+              </Popconfirm>
+              <Popconfirm
+                title="确认取消订单？"
+                description="取消订单后，冻结的代币将退还给卖家"
+                onConfirm={() => handleCancelOrder(record.id)}
+                okText="确认"
+                cancelText="取消"
+              >
+                <Button type="link" size="small" danger icon={<CloseOutlined />}>
+                  取消
+                </Button>
+              </Popconfirm>
+            </>
+          )}
         </Space>
       ),
     },
   ];
 
   const buyOrderColumns = [
-    { title: 'ID', dataIndex: 'id', width: 80 },
-    { title: '买家', dataIndex: 'userName' },
-    { title: '数量', dataIndex: 'amount', render: (v) => <span style={{ fontWeight: 'bold' }}>{v}</span> },
-    { title: '单价', dataIndex: 'price', render: (v) => `${v} CNY` },
-    { title: '总价', dataIndex: 'totalPrice', render: (v) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>{v} CNY</span> },
-    { title: '订单类型', dataIndex: 'orderType', render: (t) => <Tag color={t === 'big' ? 'red' : 'green'}>{t === 'big' ? '大单' : '小单'}</Tag> },
+    { 
+      title: 'ID', 
+      dataIndex: 'id', 
+      width: 120,
+      render: (id) => <span style={{ fontSize: 12, color: '#666' }}>{id?.slice(0, 12)}...</span>
+    },
+    { 
+      title: '买家ID', 
+      dataIndex: 'userId',
+      width: 120,
+      render: (id) => <span style={{ fontSize: 12, color: '#3B82F6' }}>{id?.slice(0, 12)}...</span>
+    },
+    { title: '数量', dataIndex: 'amount', width: 100, render: (v) => <span style={{ fontWeight: 'bold' }}>{v}</span> },
+    { title: '单价', dataIndex: 'price', width: 100, render: (v) => `${v} CNY` },
+    { title: '总价', dataIndex: 'totalPrice', width: 100, render: (v) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>¥{v}</span> },
+    { title: '订单类型', dataIndex: 'orderType', width: 80, render: (t) => <Tag color={t === 'big' ? 'red' : 'green'}>{t === 'big' ? '大单' : '小单'}</Tag> },
     { 
       title: '状态', 
       dataIndex: 'status',
+      width: 100,
       render: (status) => {
         const colors = { 
           pending: 'orange', 
@@ -205,18 +274,48 @@ export default function C2C() {
         return <Tag color={colors[status]}>{texts[status] || status}</Tag>;
       }
     },
-    { title: '创建时间', dataIndex: 'createdAt', width: 180 },
+    { title: '创建时间', dataIndex: 'createdAt', width: 160 },
     {
       title: '操作',
+      key: 'action',
+      width: 150,
+      fixed: 'right',
       render: (_, record) => (
-        <Space>
+        <Space size="small">
           <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)}>
             详情
           </Button>
+          {record.status === 'pending' && (
+            <Popconfirm
+              title="确认取消此求购单？"
+              onConfirm={() => handleCancelBuyOrder(record.id)}
+              okText="确认"
+              cancelText="取消"
+            >
+              <Button type="link" size="small" danger icon={<CloseOutlined />}>
+                取消
+              </Button>
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
   ];
+
+  // 取消求购单
+  const handleCancelBuyOrder = async (id) => {
+    try {
+      const res = await api.cancelBuyOrder(id);
+      if (res.success) {
+        message.success('求购单已取消');
+        fetchBuyOrders();
+      } else {
+        message.error(res.message || '操作失败');
+      }
+    } catch (error) {
+      message.error('操作失败');
+    }
+  };
 
   // 申诉订单列
   const appealColumns = [

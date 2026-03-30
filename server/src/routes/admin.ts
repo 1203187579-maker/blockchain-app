@@ -999,6 +999,40 @@ router.put('/c2c/orders/:id/status', async (req: Request, res: Response) => {
   }
 });
 
+// 取消求购单
+router.put('/c2c/buy-orders/:id/cancel', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+    
+    // 获取求购单
+    const { data: buyOrder } = await client
+      .from('buy_orders')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    
+    if (!buyOrder) {
+      return res.status(404).json({ success: false, message: '求购单不存在' });
+    }
+    
+    if (buyOrder.status !== 'pending') {
+      return res.status(400).json({ success: false, message: '只能取消待匹配的求购单' });
+    }
+    
+    // 更新状态为已取消
+    await client
+      .from('buy_orders')
+      .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+      .eq('id', id);
+    
+    res.json({ success: true, message: '求购单已取消' });
+  } catch (error) {
+    console.error('Failed to cancel buy order:', error);
+    res.status(500).json({ success: false, message: '取消失败' });
+  }
+});
+
 // KYC管理
 router.get('/kyc', async (req: Request, res: Response) => {
   try {
