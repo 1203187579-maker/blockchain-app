@@ -283,8 +283,10 @@ export default function KYCScreen() {
         if (fetchError.name === 'AbortError') {
           Alert.alert('请求超时', '服务器响应时间过长，请重试');
         } else {
-          throw fetchError;
+          console.error('Fetch error:', fetchError);
+          Alert.alert('网络错误', fetchError.message || '请检查网络连接');
         }
+        setStep('capture'); // 确保返回拍照页面
       }
     } catch (error) {
       console.error('Submit KYC error:', error);

@@ -28,23 +28,22 @@ async function compareFaces(newFaceImage: string, existingImage: string): Promis
         content: [
           { 
             type: 'text' as const, 
-            text: `You are a face recognition expert. Compare these two face photos and determine if they belong to the same person.
+            text: `You are a professional face recognition system. Compare these two face photos.
 
-Analyze these features carefully:
-1. Face shape and contour
-2. Eyes, nose, mouth position and features
-3. Eyebrows, ears and other details
-4. Consider lighting, angle, expression differences
+CRITICAL INSTRUCTIONS:
+1. Only answer "YES" if you are 100% CERTAIN they are the EXACT SAME PERSON
+2. If there is ANY DOUBT, even slight differences in facial features, answer "NO"
+3. Different people often have similar features - be extremely careful
+4. Look for exact matches in: face shape, eye spacing, nose shape, lip shape, chin, ears
+5. Consider that lighting, angle, and expression may differ slightly
 
-IMPORTANT: Be very strict. Only answer "YES" if you are HIGHLY CONFIDENT they are the same person. If there's any doubt, answer "NO".
-
-Answer ONLY "YES" or "NO". No explanation needed.` 
+Answer ONLY "YES" or "NO".` 
           },
           {
             type: 'image_url' as const,
             image_url: {
               url: newImageData,
-              detail: 'low' as const, // 使用低精度加快速度
+              detail: 'low' as const,
             },
           },
           {
@@ -60,7 +59,7 @@ Answer ONLY "YES" or "NO". No explanation needed.`
 
     const response = await client.invoke(messages, {
       model: 'doubao-seed-1-6-vision-250815',
-      temperature: 0.1, // 低温度确保一致性
+      temperature: 0.0, // 最低温度确保一致性
     });
 
     const answer = response.content.trim().toUpperCase();
@@ -242,10 +241,11 @@ router.post('/submit', async (req: Request, res: Response) => {
             (uid) => uid !== session.user_id
           ).length;
           
-          console.log(`[KYC] Matched ${matchedUserIds.size} users, ${boundAccountCount} other accounts`);
+          console.log(`[KYC] Matched ${matchedUserIds.size} users, ${boundAccountCount} other accounts, max=${maxAccountsPerFace}, will reject=${boundAccountCount >= maxAccountsPerFace}`);
           
           // 如果已达上限，拒绝
           if (boundAccountCount >= maxAccountsPerFace) {
+            console.log(`[KYC] REJECTING: Face already verified on ${boundAccountCount} other accounts`);
             return res.status(400).json(errorResponse(
               `检测到此人脸已在其他账号完成认证，每人脸仅限认证${maxAccountsPerFace}个账号`
             ));
