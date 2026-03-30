@@ -4,17 +4,19 @@
 
 import { Platform } from 'react-native';
 
-// 动态获取后端 URL：优先使用环境变量，Web 端使用当前域名
+// 动态获取后端 URL
+// Web 端：使用当前域名（前端和后端在同一域名下通过代理访问）
+// 移动端：使用环境变量 EXPO_PUBLIC_BACKEND_BASE_URL
 const getBaseUrl = () => {
-  // 优先使用环境变量
-  if (process.env.EXPO_PUBLIC_BACKEND_BASE_URL) {
-    return process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
-  }
-  // Web 端使用当前域名（前端和后端在同一域名下）
+  // Web 端优先使用当前域名（避免跨域问题）
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     return window.location.origin;
   }
-  // 默认值（移动端需要配置环境变量）
+  // 移动端使用环境变量
+  if (process.env.EXPO_PUBLIC_BACKEND_BASE_URL) {
+    return process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+  }
+  // 默认值
   return 'http://localhost:9091';
 };
 
