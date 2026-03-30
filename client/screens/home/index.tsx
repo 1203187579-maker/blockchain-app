@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { 
   ScrollView, 
   View, 
+  TouchableOpacity, 
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
@@ -9,7 +10,6 @@ import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
-import { WebTouchable } from '@/components/WebTouchable';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
@@ -125,12 +125,12 @@ export default function HomeScreen() {
       >
         {/* Top Bar - Notification & Settings */}
         <View style={styles.topBar}>
-          <WebTouchable style={styles.topBarButton} onPress={() => {}}>
+          <TouchableOpacity style={styles.topBarButton}>
             <FontAwesome6 name="bell" size={18} color="#FFFFFF" />
-          </WebTouchable>
-          <WebTouchable style={styles.topBarButton} onPress={() => router.push('/settings')}>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.topBarButton}>
             <FontAwesome6 name="gear" size={18} color="#FFFFFF" />
-          </WebTouchable>
+          </TouchableOpacity>
         </View>
 
         {/* Asset Card - Orange Background */}
@@ -159,7 +159,7 @@ export default function HomeScreen() {
 
         {/* Quick Actions - 4 Buttons */}
         <View style={styles.quickActions}>
-          <WebTouchable 
+          <TouchableOpacity 
             style={styles.quickActionBtn}
             onPress={() => router.push('/wallet-send')}
           >
@@ -169,9 +169,9 @@ export default function HomeScreen() {
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
               发送
             </ThemedText>
-          </WebTouchable>
+          </TouchableOpacity>
 
-          <WebTouchable 
+          <TouchableOpacity 
             style={styles.quickActionBtn}
             onPress={() => router.push('/wallet-receive')}
           >
@@ -181,9 +181,9 @@ export default function HomeScreen() {
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
               接收
             </ThemedText>
-          </WebTouchable>
+          </TouchableOpacity>
 
-          <WebTouchable 
+          <TouchableOpacity 
             style={styles.quickActionBtn}
             onPress={() => router.push('/c2c')}
           >
@@ -193,9 +193,9 @@ export default function HomeScreen() {
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
               C2C
             </ThemedText>
-          </WebTouchable>
+          </TouchableOpacity>
 
-          <WebTouchable 
+          <TouchableOpacity 
             style={styles.quickActionBtn}
             onPress={() => router.push('/stake')}
           >
@@ -205,7 +205,7 @@ export default function HomeScreen() {
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
               质押
             </ThemedText>
-          </WebTouchable>
+          </TouchableOpacity>
         </View>
 
         {/* Token Assets Section */}
@@ -262,7 +262,7 @@ export default function HomeScreen() {
                 );
               })}
               {hasMoreAssets && (
-                <WebTouchable 
+                <TouchableOpacity 
                   style={styles.showMoreBtn}
                   onPress={() => setIsAssetsExpanded(!isAssetsExpanded)}
                 >
@@ -274,7 +274,7 @@ export default function HomeScreen() {
                     size={12} 
                     color="#F59E0B" 
                   />
-                </WebTouchable>
+                </TouchableOpacity>
               )}
             </>
           ) : (

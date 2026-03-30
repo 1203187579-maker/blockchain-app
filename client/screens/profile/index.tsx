@@ -2,6 +2,7 @@ import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { 
   ScrollView, 
   View, 
+  TouchableOpacity, 
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
@@ -9,7 +10,6 @@ import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
-import { WebTouchable } from '@/components/WebTouchable';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
@@ -76,7 +76,13 @@ export default function ProfileScreen() {
   };
 
   const handleMenuPress = (route: string) => {
-    router.push(route as any);
+    if (route === '/education') {
+      router.push('/education');
+    } else if (route === '/wallet') {
+      router.push('/wallet');
+    } else {
+      alert('功能开发中', '该功能正在开发中，敬请期待');
+    }
   };
 
   if (authLoading) {
@@ -123,12 +129,12 @@ export default function ProfileScreen() {
           <ThemedText variant="small" style={styles.phone}>
             {user.wallet_address || user.phone || '用户'}
           </ThemedText>
-          <WebTouchable style={styles.referralCode} onPress={handleCopyReferralCode}>
+          <TouchableOpacity style={styles.referralCode} onPress={handleCopyReferralCode}>
             <ThemedText variant="smallMedium" style={styles.referralCodeText}>
               推荐码: {user.referral_code}
             </ThemedText>
             <FontAwesome6 name="copy" size={12} color="#F59E0B" />
-          </WebTouchable>
+          </TouchableOpacity>
         </View>
 
         {/* Stats Card */}
@@ -169,7 +175,7 @@ export default function ProfileScreen() {
           <ThemedText variant="caption" style={styles.sectionTitle}>
             认证状态
           </ThemedText>
-          <WebTouchable style={styles.menuItem} onPress={handleKYC}>
+          <TouchableOpacity style={styles.menuItem} onPress={handleKYC}>
             <View style={styles.menuIcon}>
               <FontAwesome6 
                 name={user.is_kyc_verified ? 'shield-check' : 'shield-halved'} 
@@ -193,7 +199,7 @@ export default function ProfileScreen() {
                 {user.is_kyc_verified ? '已认证' : '未认证'}
               </ThemedText>
             </View>
-          </WebTouchable>
+          </TouchableOpacity>
         </View>
 
         {/* Menu Section */}
@@ -202,7 +208,7 @@ export default function ProfileScreen() {
             功能菜单
           </ThemedText>
           {MENU_ITEMS.map((item) => (
-            <WebTouchable 
+            <TouchableOpacity 
               key={item.route} 
               style={styles.menuItem}
               onPress={() => handleMenuPress(item.route)}
@@ -214,16 +220,16 @@ export default function ProfileScreen() {
                 {item.label}
               </ThemedText>
               <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
-            </WebTouchable>
+            </TouchableOpacity>
           ))}
         </View>
 
         {/* Logout Button */}
-        <WebTouchable style={styles.logoutButton} onPress={handleLogout}>
+        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <ThemedText variant="smallMedium" style={styles.logoutButtonText}>
             退出登录
           </ThemedText>
-        </WebTouchable>
+        </TouchableOpacity>
       </ScrollView>
     </Screen>
   );
