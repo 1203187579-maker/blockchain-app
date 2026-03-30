@@ -29,11 +29,6 @@ export default function HomeScreen() {
   const [walletAddress, setWalletAddress] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [isAssetsExpanded, setIsAssetsExpanded] = useState(false);
-
-  // 显示的代币列表（默认显示前2个）
-  const displayAssets = isAssetsExpanded ? assets : assets.slice(0, 2);
-  const hasMoreAssets = assets.length > 2;
 
   // 检查登录状态
   useEffect(() => {
@@ -208,85 +203,8 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Token Assets Section */}
-        <View style={styles.sectionHeader}>
-          <ThemedText variant="title" style={styles.sectionTitle}>
-            代币资产
-          </ThemedText>
-        </View>
-
-        <View style={styles.tokenList}>
-          {assets.length > 0 ? (
-            <>
-              {displayAssets.map((asset) => {
-                const balance = parseFloat(asset.balance);
-                const valueUsd = parseFloat((asset as any).value_usd || '0');
-                
-                return (
-                  <View key={asset.id} style={styles.tokenItem}>
-                    <View style={styles.tokenLeft}>
-                      <View style={styles.tokenIcon}>
-                        <FontAwesome6 
-                          name={
-                            asset.token_symbol === 'BTC' ? 'bitcoin' : 
-                            asset.token_symbol === 'ETH' ? 'ethereum' : 
-                            asset.token_symbol === 'ARA' ? 'gem' :
-                            'coins'
-                          } 
-                          size={20} 
-                          color="#F59E0B" 
-                        />
-                      </View>
-                      <View style={styles.tokenInfo}>
-                        <ThemedText variant="bodyMedium" style={styles.tokenSymbol}>
-                          {asset.token_symbol}
-                        </ThemedText>
-                        <ThemedText variant="caption" style={styles.tokenName}>
-                          {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
-                           asset.token_symbol === 'ETH' ? 'Ethereum' : 
-                           asset.token_symbol === 'ARA' ? 'Ara Token' :
-                           asset.token_symbol === 'USDT' ? 'Tether' : 
-                           'Platform Token'}
-                        </ThemedText>
-                      </View>
-                    </View>
-                    <View style={styles.tokenRight}>
-                      <ThemedText variant="bodyMedium" style={styles.tokenBalance}>
-                        {balance.toFixed(4)}
-                      </ThemedText>
-                      <ThemedText variant="caption" style={styles.tokenValue}>
-                        ${valueUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </ThemedText>
-                    </View>
-                  </View>
-                );
-              })}
-              {hasMoreAssets && (
-                <TouchableOpacity 
-                  style={styles.showMoreBtn}
-                  onPress={() => setIsAssetsExpanded(!isAssetsExpanded)}
-                >
-                  <ThemedText variant="smallMedium" style={styles.showMoreText}>
-                    {isAssetsExpanded ? '收起' : `查看全部 ${assets.length} 种代币`}
-                  </ThemedText>
-                  <FontAwesome6 
-                    name={isAssetsExpanded ? "chevron-up" : "chevron-down"} 
-                    size={12} 
-                    color="#F59E0B" 
-                  />
-                </TouchableOpacity>
-              )}
-            </>
-          ) : (
-            <View style={styles.emptyTokenState}>
-              <FontAwesome6 name="wallet" size={40} color="#6B7280" />
-              <ThemedText variant="small" style={styles.emptyTokenText}>
-                暂无资产
-              </ThemedText>
-            </View>
-          )}
-        </View>
-
+        {/* Token Assets Section - 已隐藏（我的页面有钱包功能） */}
+        
         {/* Market Section - 行情 */}
         <View style={styles.sectionHeader}>
           <ThemedText variant="title" style={styles.sectionTitle}>
