@@ -170,25 +170,29 @@ export default function Config() {
             <TabPane tab="KYC配置" key="kyc">
               <Row gutter={24}>
                 <Col span={12}>
-                  <Form.Item name="kyc_accounts_per_face" label="每个人脸允许认证账号数" extra="0表示不限制，同一人脸可认证多个账号">
+                  <Form.Item 
+                    name="kyc_max_accounts" 
+                    label="每个人脸允许认证账号数" 
+                    extra="设为1表示一个人脸只能认证一个账号（推荐）；设为0表示不限制；设为N表示最多N个账号"
+                  >
                     <InputNumber style={{ width: '100%' }} min={0} max={10} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="kycMaxAttempts" label="最大尝试次数">
-                    <InputNumber style={{ width: '100%' }} min={1} max={10} />
+                  <Form.Item name="kyc_airdrop_amount" label="KYC通过奖励(ARA)">
+                    <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
                 </Col>
               </Row>
               <Row gutter={24}>
                 <Col span={12}>
-                  <Form.Item name="kycRequired" label="强制KYC认证" valuePropName="checked">
-                    <Switch checkedChildren="是" unCheckedChildren="否" />
+                  <Form.Item name="kycMaxAttempts" label="最大尝试次数">
+                    <InputNumber style={{ width: '100%' }} min={1} max={10} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="kycEnabled" label="KYC认证功能" valuePropName="checked">
-                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  <Form.Item name="kycRequired" label="强制KYC认证" valuePropName="checked">
+                    <Switch checkedChildren="是" unCheckedChildren="否" />
                   </Form.Item>
                 </Col>
               </Row>

@@ -103,37 +103,47 @@ router.post('/submit', async (req: Request, res: Response) => {
       }
     }
 
-    // 检查系统配置：一个账号可以绑定几个KYC
+    // 检查系统配置：一个人脸可以绑定几个账号
     const { data: configData } = await client
       .from('system_config')
       .select('config_value')
-      .eq('config_key', 'kyc_accounts_per_face')
+      .eq('config_key', 'kyc_max_accounts')
       .maybeSingle();
     
+    // 默认一个人脸只能认证1个账号，配置为0表示不限制
     const maxAccountsPerFace = configData ? parseInt(configData.config_value) || 1 : 1;
 
-    // 计算人脸hash（简单方案：用图片base64的hash）
+    // 计算人脸hash（使用完整图片数据计算更准确的hash）
+    // 提取base64数据（去掉data:image/xxx;base64,前缀）
+    const base64Data = face_image.includes(',') 
+      ? face_image.split(',')[1] 
+      : face_image;
+    
     const faceHash = crypto
       .createHash('sha256')
-      .update(face_image.substring(0, 1000)) // 取前1000字符计算hash
-      .digest('hex')
-      .substring(0, 32);
+      .update(base64Data)
+      .digest('hex');
 
     // 检查此人脸是否已被其他账号使用超过限制
     if (maxAccountsPerFace > 0) {
       const { data: sameFaceKYCs } = await client
         .from('kyc_records')
-        .select('user_id')
-        .eq('face_hash', faceHash)
-        .eq('status', 'approved');
+        .select('user_id, status')
+        .eq('face_hash', faceHash);
 
-      const usedCount = sameFaceKYCs?.length || 0;
+      // 只统计已通过认证的
+      const approvedCount = sameFaceKYCs?.filter(k => k.status === 'approved').length || 0;
       
       // 检查当前用户是否已在其中
-      const currentUserInList = sameFaceKYCs?.some(k => k.user_id === session.user_id);
+      const currentUserApproved = sameFaceKYCs?.some(
+        k => k.user_id === session.user_id && k.status === 'approved'
+      );
       
-      if (!currentUserInList && usedCount >= maxAccountsPerFace) {
-        return res.status(400).json(errorResponse('此人脸已被其他账号认证，如有疑问请联系客服'));
+      // 如果当前用户不在已认证列表中，且已达上限，则拒绝
+      if (!currentUserApproved && approvedCount >= maxAccountsPerFace) {
+        return res.status(400).json(errorResponse(
+          `此人脸已绑定${approvedCount}个账号，达到上限。每人脸最多可认证${maxAccountsPerFace}个账号`
+        ));
       }
     }
 
