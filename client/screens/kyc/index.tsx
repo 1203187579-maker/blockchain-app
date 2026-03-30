@@ -159,7 +159,8 @@ export default function KYCScreen() {
   // 提交审核
   const submitKYC = async () => {
     if (!capturedBase64) {
-      Alert.alert('错误', '请先拍照');
+      Alert.alert('错误', '照片数据丢失，请重新拍摄');
+      retakePhoto();
       return;
     }
 
@@ -185,8 +186,11 @@ export default function KYCScreen() {
 
       if (data.success) {
         setKycStatus({ status: 'pending', submitted_at: new Date().toISOString() });
-        setStep('result');
         refreshUser?.();
+        // 提交成功后直接返回上一页
+        Alert.alert('提交成功', '您的KYC申请已提交，请等待审核', [
+          { text: '确定', onPress: () => router.back() }
+        ]);
       } else {
         Alert.alert('提交失败', data.message || '请稍后重试');
         setStep('capture');
@@ -416,13 +420,14 @@ export default function KYCScreen() {
         )}
       </View>
 
-      {(kycStatus.status === 'rejected' || kycStatus.status === 'approved') && (
+      {(kycStatus.status === 'rejected' || kycStatus.status === 'approved' || kycStatus.status === 'pending') && (
         <TouchableOpacity 
           style={styles.startButton} 
           onPress={() => {
             if (kycStatus.status === 'rejected') {
               setStep('intro');
               setCapturedPhoto(null);
+              setCapturedBase64(null);
             } else {
               router.back();
             }
