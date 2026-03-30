@@ -256,6 +256,7 @@ export default function KYCScreen() {
         clearTimeout(timeoutId);
         const data = await apiResponse.json();
         console.log('=== Response ===');
+        console.log('status:', apiResponse.status);
         console.log('success:', data.success);
         console.log('message:', data.message);
         console.log('data:', data.data);
@@ -264,33 +265,60 @@ export default function KYCScreen() {
           // 更新用户信息
           refreshUser?.();
           // 提示成功并返回
-          Alert.alert('提交成功', '您的KYC申请已提交，请等待审核', [
-            { text: '确定', onPress: () => router.back() }
-          ]);
+          if (Platform.OS === 'web') {
+            window.alert('提交成功！您的KYC申请已提交，请等待审核');
+            router.back();
+          } else {
+            Alert.alert('提交成功', '您的KYC申请已提交，请等待审核', [
+              { text: '确定', onPress: () => router.back() }
+            ]);
+          }
         } else {
           // Token无效或其他错误
           if (data.message === '无效的 token' || data.message === '未授权访问') {
-            Alert.alert('登录已过期', '请重新登录', [
-              { text: '确定', onPress: () => router.replace('/login') }
-            ]);
+            if (Platform.OS === 'web') {
+              window.alert('登录已过期，请重新登录');
+              router.replace('/login');
+            } else {
+              Alert.alert('登录已过期', '请重新登录', [
+                { text: '确定', onPress: () => router.replace('/login') }
+              ]);
+            }
           } else {
-            Alert.alert('提交失败', data.message || '请稍后重试');
+            // 显示错误信息
+            if (Platform.OS === 'web') {
+              window.alert(data.message || '提交失败，请稍后重试');
+            } else {
+              Alert.alert('提交失败', data.message || '请稍后重试');
+            }
             setStep('capture');
           }
         }
       } catch (fetchError: any) {
         clearTimeout(timeoutId);
         if (fetchError.name === 'AbortError') {
-          Alert.alert('请求超时', '服务器响应时间过长，请重试');
+          if (Platform.OS === 'web') {
+            window.alert('请求超时，服务器响应时间过长，请重试');
+          } else {
+            Alert.alert('请求超时', '服务器响应时间过长，请重试');
+          }
         } else {
           console.error('Fetch error:', fetchError);
-          Alert.alert('网络错误', fetchError.message || '请检查网络连接');
+          if (Platform.OS === 'web') {
+            window.alert('网络错误：' + (fetchError.message || '请检查网络连接'));
+          } else {
+            Alert.alert('网络错误', fetchError.message || '请检查网络连接');
+          }
         }
         setStep('capture'); // 确保返回拍照页面
       }
     } catch (error) {
       console.error('Submit KYC error:', error);
-      Alert.alert('错误', '网络错误，请重试');
+      if (Platform.OS === 'web') {
+        window.alert('网络错误，请重试');
+      } else {
+        Alert.alert('错误', '网络错误，请重试');
+      }
       setStep('capture');
     }
   };
