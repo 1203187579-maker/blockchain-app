@@ -387,26 +387,6 @@ export default function WalletScreen() {
             </View>
             <ThemedText style={styles.quickActionText}>接收</ThemedText>
           </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.quickActionBtn}
-            onPress={() => router.push('/c2c')}
-          >
-            <View style={styles.quickActionIcon}>
-              <FontAwesome6 name="arrow-right-arrow-left" size={20} color="#F59E0B" />
-            </View>
-            <ThemedText style={styles.quickActionText}>C2C</ThemedText>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.quickActionBtn}
-            onPress={() => router.push('/stake')}
-          >
-            <View style={styles.quickActionIcon}>
-              <FontAwesome6 name="leaf" size={20} color="#F59E0B" />
-            </View>
-            <ThemedText style={styles.quickActionText}>质押</ThemedText>
-          </TouchableOpacity>
         </View>
 
         {/* Management Section */}
