@@ -438,10 +438,10 @@ export default function C2C() {
             value={statusFilter}
             onChange={(value) => { setStatusFilter(value); setPage(1); }}
           >
-            <Option value="pending">待激活</Option>
             <Option value="active">进行中</Option>
             <Option value="completed">已完成</Option>
             <Option value="cancelled">已取消</Option>
+            <Option value="appealing">申诉中</Option>
           </Select>
           <Button type="primary" onClick={() => { setPage(1); fetchOrders(); }} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
             搜索
@@ -451,7 +451,7 @@ export default function C2C() {
 
       <Card style={{ borderRadius: 12 }}>
         <Tabs activeKey={activeTab} onChange={setActiveTab}>
-          <TabPane tab="出售订单" key="sell">
+          <TabPane tab="全部订单" key="sell">
             <Table
               columns={orderColumns}
               dataSource={orders}
@@ -482,37 +482,6 @@ export default function C2C() {
                 pageSize: pageSize,
                 showSizeChanger: true,
                 showQuickJumper: true,
-                onChange: (page, pageSize) => {
-                  setPage(page);
-                  setPageSize(pageSize);
-                },
-              }}
-            />
-          </TabPane>
-          <TabPane 
-            tab={<span><WarningOutlined style={{ color: '#EF4444' }} /> 申诉订单</span>} 
-            key="appeal"
-          >
-            {appealTotal > 0 && (
-              <Alert 
-                message={`当前有 ${appealTotal} 个申诉订单待处理`} 
-                type="warning" 
-                showIcon 
-                style={{ marginBottom: 16 }}
-              />
-            )}
-            <Table
-              columns={appealColumns}
-              dataSource={appealOrders}
-              rowKey="id"
-              loading={loading}
-              pagination={{
-                current: page,
-                pageSize: pageSize,
-                total: appealTotal,
-                showSizeChanger: true,
-                showQuickJumper: true,
-                showTotal: (total) => `共 ${total} 条记录`,
                 onChange: (page, pageSize) => {
                   setPage(page);
                   setPageSize(pageSize);
