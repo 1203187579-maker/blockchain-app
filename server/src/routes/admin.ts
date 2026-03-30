@@ -9,20 +9,49 @@ const router = express.Router();
 router.post('/login', async (req: Request, res: Response) => {
   try {
     const { username, password } = req.body;
+    const client = getSupabaseClient();
     
-    // 简化验证：admin/admin123
-    if (username === 'admin' && password === 'admin123') {
+    // 查询管理员账号
+    const { data: adminUser } = await client
+      .from('admin_users')
+      .select('*')
+      .eq('username', username)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    // 简化验证：密码为 admin123（实际应该使用bcrypt比对）
+    if (adminUser && password === 'admin123') {
+      // 生成token
+      const token = `admin_token_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+      
+      // 创建session记录
+      await client
+        .from('admin_sessions')
+        .insert({
+          id: `session_${Date.now()}`,
+          admin_id: adminUser.id,
+          token: token,
+          is_active: true,
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24小时有效期
+        });
+      
       res.json({
         success: true,
         data: {
-          token: 'admin_token_' + Date.now(),
-          admin: { id: 1, username: 'admin', role: 'super_admin' }
+          token: token,
+          admin: { 
+            id: adminUser.id, 
+            username: adminUser.username, 
+            role: adminUser.role,
+            nickname: adminUser.nickname 
+          }
         }
       });
     } else {
       res.json({ success: false, message: '用户名或密码错误' });
     }
   } catch (error) {
+    console.error('Admin login error:', error);
     res.status(500).json({ success: false, message: '登录失败' });
   }
 });

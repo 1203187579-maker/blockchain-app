@@ -914,7 +914,7 @@ router.post('/cancel-buy-order', async (req: Request, res: Response) => {
 /**
  * 获取申诉订单列表（管理后台用）
  * GET /api/v1/c2c/appeal-orders
- * Headers: Authorization: Bearer <token>
+ * Headers: Authorization: Bearer <admin_token>
  */
 router.get('/appeal-orders', async (req: Request, res: Response) => {
   try {
@@ -927,27 +927,16 @@ router.get('/appeal-orders', async (req: Request, res: Response) => {
     const { limit, offset } = getPaginationParams(req.query);
     const client = getSupabaseClient();
 
-    // 验证会话和管理员权限
-    const { data: session } = await client
-      .from('user_sessions')
-      .select('user_id')
+    // 验证管理员会话
+    const { data: adminSession } = await client
+      .from('admin_sessions')
+      .select('admin_id')
       .eq('token', token)
       .eq('is_active', true)
       .maybeSingle();
 
-    if (!session) {
-      return res.status(401).json(errorResponse('无效的 token'));
-    }
-
-    // 检查是否是管理员
-    const { data: adminUser } = await client
-      .from('admin_users')
-      .select('id')
-      .eq('id', session.user_id)
-      .maybeSingle();
-
-    if (!adminUser) {
-      return res.status(403).json(errorResponse('无权访问'));
+    if (!adminSession) {
+      return res.status(401).json(errorResponse('无效的管理员 token'));
     }
 
     // 获取申诉中的订单
@@ -955,8 +944,8 @@ router.get('/appeal-orders', async (req: Request, res: Response) => {
       .from('c2c_orders')
       .select(`
         *,
-        buyer:users!c2c_orders_buyer_id_fkey(id, nickname, phone),
-        seller:users!c2c_orders_seller_id_fkey(id, nickname, phone)
+        buyer:users!c2c_orders_buyer_id_users_id_fk(id, nickname, phone),
+        seller:users!c2c_orders_seller_id_users_id_fk(id, nickname, phone)
       `, { count: 'exact' })
       .eq('status', 'appealing')
       .order('updated_at', { ascending: false })
@@ -999,27 +988,16 @@ router.post('/handle-appeal', async (req: Request, res: Response) => {
       return res.status(400).json(errorResponse('无效的操作类型'));
     }
 
-    // 验证会话和管理员权限
-    const { data: session } = await client
-      .from('user_sessions')
-      .select('user_id')
+    // 验证管理员会话
+    const { data: adminSession } = await client
+      .from('admin_sessions')
+      .select('admin_id')
       .eq('token', token)
       .eq('is_active', true)
       .maybeSingle();
 
-    if (!session) {
-      return res.status(401).json(errorResponse('无效的 token'));
-    }
-
-    // 检查是否是管理员
-    const { data: adminUser } = await client
-      .from('admin_users')
-      .select('id')
-      .eq('id', session.user_id)
-      .maybeSingle();
-
-    if (!adminUser) {
-      return res.status(403).json(errorResponse('无权访问'));
+    if (!adminSession) {
+      return res.status(401).json(errorResponse('无效的管理员 token'));
     }
 
     // 获取订单
@@ -1079,7 +1057,7 @@ router.post('/handle-appeal', async (req: Request, res: Response) => {
         .insert({
           id: generateId(),
           order_id,
-          sender_id: session.user_id,
+          sender_id: adminSession.admin_id,
           message: '客服已处理申诉，交易完成，代币已放行给买家',
           message_type: 'system',
         });
@@ -1099,7 +1077,7 @@ router.post('/handle-appeal', async (req: Request, res: Response) => {
         .insert({
           id: generateId(),
           order_id,
-          sender_id: session.user_id,
+          sender_id: adminSession.admin_id,
           message: '客服已取消申诉，订单恢复正常',
           message_type: 'system',
         });
