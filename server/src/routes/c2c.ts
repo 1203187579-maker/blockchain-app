@@ -560,6 +560,12 @@ router.post('/release', async (req: Request, res: Response) => {
       })
       .eq('id', order_id);
 
+    // 删除该订单的所有聊天消息
+    await client
+      .from('c2c_chats')
+      .delete()
+      .eq('order_id', order_id);
+
     // 记录交易
     await client.from('transactions').insert([
       {
@@ -589,6 +595,94 @@ router.post('/release', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Release error:', error);
     res.status(500).json(errorResponse(error.message || '放币失败'));
+  }
+});
+
+/**
+ * 取消订单（买家）
+ * POST /api/v1/c2c/cancel
+ * Headers: Authorization: Bearer <token>
+ * Body: { order_id, reason? }
+ */
+router.post('/cancel', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id, reason } = req.body;
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取订单
+    const { data: order } = await client
+      .from('c2c_orders')
+      .select('*')
+      .eq('id', order_id)
+      .eq('buyer_id', session.user_id)
+      .eq('status', 'pending_payment')
+      .maybeSingle();
+
+    if (!order) {
+      return res.status(400).json(errorResponse('订单不存在或状态不正确'));
+    }
+
+    // 获取卖家冻结资产
+    const { data: sellerAsset } = await client
+      .from('assets')
+      .select('*')
+      .eq('user_id', order.seller_id)
+      .eq('token_symbol', order.token_symbol)
+      .maybeSingle();
+
+    if (sellerAsset) {
+      // 解冻卖家资产
+      const newFrozenBalance = parseFloat(sellerAsset.frozen_balance) - parseFloat(order.amount);
+      const newBalance = parseFloat(sellerAsset.balance) + parseFloat(order.amount);
+      
+      await client
+        .from('assets')
+        .update({
+          balance: newBalance.toString(),
+          frozen_balance: newFrozenBalance.toString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', sellerAsset.id);
+    }
+
+    // 更新订单状态
+    await client
+      .from('c2c_orders')
+      .update({
+        status: 'cancelled',
+        cancelled_at: new Date().toISOString(),
+        cancel_reason: reason || '买家取消',
+      })
+      .eq('id', order_id);
+
+    // 删除该订单的所有聊天消息
+    await client
+      .from('c2c_chats')
+      .delete()
+      .eq('order_id', order_id);
+
+    res.json(successResponse(null, '订单已取消'));
+  } catch (error: any) {
+    console.error('Cancel error:', error);
+    res.status(500).json(errorResponse(error.message || '取消订单失败'));
   }
 });
 
@@ -1072,6 +1166,12 @@ router.post('/handle-appeal', async (req: Request, res: Response) => {
         .eq('id', order_id);
 
       if (updateError) throw updateError;
+
+      // 删除该订单的所有聊天消息
+      await client
+        .from('c2c_chat_messages')
+        .delete()
+        .eq('order_id', order_id);
 
       // 将代币转给买家
       const { data: buyerAsset } = await client

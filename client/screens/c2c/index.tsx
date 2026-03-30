@@ -918,7 +918,13 @@ export default function C2CScreen() {
                         key={order.id} 
                         style={styles.orderCard}
                         activeOpacity={0.8}
-                        onPress={() => openOrderChat(order)}
+                        onPress={() => {
+                          if (isOrderClosed) {
+                            showAlert('提示', '订单已结束，无法进入聊天');
+                            return;
+                          }
+                          openOrderChat(order);
+                        }}
                       >
                         <View style={styles.orderHeader}>
                           <View style={styles.userInfo}>
