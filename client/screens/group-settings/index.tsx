@@ -44,6 +44,14 @@ interface AvailableBot {
   triggerKeywords: string[];
 }
 
+interface Friend {
+  id: string;
+  friendId: string;
+  friendName: string;
+  phone: string;
+  avatarUrl: string;
+}
+
 interface GroupInfo {
   id: string;
   name: string;
@@ -70,6 +78,11 @@ export default function GroupSettingsScreen() {
   const [addBotModalVisible, setAddBotModalVisible] = useState(false);
   const [availableBots, setAvailableBots] = useState<AvailableBot[]>([]);
   const [loadingBots, setLoadingBots] = useState(false);
+  const [inviteModalVisible, setInviteModalVisible] = useState(false);
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [selectedFriends, setSelectedFriends] = useState<Set<string>>(new Set());
+  const [loadingFriends, setLoadingFriends] = useState(false);
+  const [inviting, setInviting] = useState(false);
 
   const groupId = params.groupId;
 
@@ -174,6 +187,82 @@ export default function GroupSettingsScreen() {
   const handleOpenAddBot = () => {
     fetchAvailableBots();
     setAddBotModalVisible(true);
+  };
+
+  const fetchFriends = async () => {
+    setLoadingFriends(true);
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+      const response = await fetch(`${baseUrl}/api/v1/plaza/friends`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        // 过滤掉已在群中的好友
+        const memberUserIds = new Set(members.map(m => m.userId));
+        const availableFriends = (data.data || []).filter((f: Friend) => !memberUserIds.has(f.friendId));
+        setFriends(availableFriends);
+      }
+    } catch (error) {
+      console.error('Fetch friends error:', error);
+    } finally {
+      setLoadingFriends(false);
+    }
+  };
+
+  const handleOpenInvite = () => {
+    setSelectedFriends(new Set());
+    fetchFriends();
+    setInviteModalVisible(true);
+  };
+
+  const toggleFriendSelection = (friendId: string) => {
+    const newSelected = new Set(selectedFriends);
+    if (newSelected.has(friendId)) {
+      newSelected.delete(friendId);
+    } else {
+      newSelected.add(friendId);
+    }
+    setSelectedFriends(newSelected);
+  };
+
+  const handleInviteFriends = async () => {
+    if (selectedFriends.size === 0) {
+      Alert.alert('提示', '请选择要邀请的好友');
+      return;
+    }
+
+    setInviting(true);
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+      const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/invite`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ friendIds: Array.from(selectedFriends) }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setInviteModalVisible(false);
+        Alert.alert('成功', data.message || '邀请成功');
+        fetchData();
+      } else {
+        Alert.alert('错误', data.message || '邀请失败');
+      }
+    } catch (error) {
+      console.error('Invite friends error:', error);
+      Alert.alert('错误', '邀请失败');
+    } finally {
+      setInviting(false);
+    }
   };
 
   const handleAddBot = async (botId: string) => {
@@ -500,9 +589,16 @@ export default function GroupSettingsScreen() {
           <ThemedText variant="small" style={styles.sectionTitle}>
             群成员
           </ThemedText>
-          <ThemedText variant="small" style={styles.memberCount}>
-            {members.length} 人
-          </ThemedText>
+          <View style={styles.sectionRight}>
+            <ThemedText variant="small" style={styles.memberCount}>
+              {members.length} 人
+            </ThemedText>
+            {isOwner && (
+              <TouchableOpacity style={styles.inviteButton} onPress={handleOpenInvite}>
+                <FontAwesome6 name="user-plus" size={14} color="#F59E0B" />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
         <View style={styles.memberList}>
@@ -761,6 +857,99 @@ export default function GroupSettingsScreen() {
                 )}
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Invite Friends Modal */}
+      <Modal
+        visible={inviteModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setInviteModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <ThemedText variant="h4" style={styles.modalTitle}>邀请好友进群</ThemedText>
+              <TouchableOpacity
+                style={styles.modalClose}
+                onPress={() => setInviteModalVisible(false)}
+              >
+                <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            {loadingFriends ? (
+              <ActivityIndicator size="large" color="#F59E0B" style={{ marginVertical: 40 }} />
+            ) : friends.length === 0 ? (
+              <View style={styles.emptyFriends}>
+                <FontAwesome6 name="users" size={40} color="#6B7280" />
+                <ThemedText variant="body" style={styles.emptyFriendsText}>
+                  暂无可邀请的好友
+                </ThemedText>
+                <ThemedText variant="caption" style={styles.emptyFriendsSubtext}>
+                  所有好友已在群中或您还没有添加好友
+                </ThemedText>
+              </View>
+            ) : (
+              <>
+                <ThemedText variant="caption" style={styles.selectedCount}>
+                  已选择 {selectedFriends.size} 人
+                </ThemedText>
+                <FlatList
+                  data={friends}
+                  keyExtractor={(item) => item.friendId}
+                  style={{ maxHeight: 400 }}
+                  renderItem={({ item }) => {
+                    const isSelected = selectedFriends.has(item.friendId);
+                    return (
+                      <TouchableOpacity
+                        style={[styles.friendOption, isSelected && styles.friendOptionSelected]}
+                        onPress={() => toggleFriendSelection(item.friendId)}
+                      >
+                        <View style={styles.friendAvatar}>
+                          <ThemedText style={styles.friendAvatarText}>
+                            {getInitial(item.friendName)}
+                          </ThemedText>
+                        </View>
+                        <ThemedText variant="body" style={styles.friendName}>
+                          {item.friendName}
+                        </ThemedText>
+                        <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+                          {isSelected && (
+                            <FontAwesome6 name="check" size={12} color="#000000" />
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  }}
+                />
+                <View style={styles.modalActions}>
+                  <TouchableOpacity
+                    style={[styles.modalButton, styles.cancelButton]}
+                    onPress={() => setInviteModalVisible(false)}
+                  >
+                    <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>
+                      取消
+                    </ThemedText>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.modalButton, styles.submitButton, selectedFriends.size === 0 && styles.disabledButton]}
+                    onPress={handleInviteFriends}
+                    disabled={selectedFriends.size === 0 || inviting}
+                  >
+                    {inviting ? (
+                      <ActivityIndicator size="small" color="#000000" />
+                    ) : (
+                      <ThemedText variant="bodyMedium" style={styles.submitButtonText}>
+                        邀请 ({selectedFriends.size})
+                      </ThemedText>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
           </View>
         </View>
       </Modal>

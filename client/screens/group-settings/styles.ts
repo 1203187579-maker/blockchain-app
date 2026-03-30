@@ -337,5 +337,79 @@ export const createStyles = (theme: Theme) => {
       color: '#8B5CF6',
       marginTop: 4,
     },
+    // Invite friends styles
+    sectionRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.md,
+    },
+    inviteButton: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    friendOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: Spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    },
+    friendOptionSelected: {
+      backgroundColor: 'rgba(245, 158, 11, 0.05)',
+    },
+    friendAvatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: 'rgba(245, 158, 11, 0.2)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    friendAvatarText: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: '#F59E0B',
+    },
+    friendName: {
+      flex: 1,
+      marginLeft: Spacing.md,
+      color: '#FFFFFF',
+    },
+    checkbox: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: 'rgba(255, 255, 255, 0.2)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    checkboxSelected: {
+      backgroundColor: '#F59E0B',
+      borderColor: '#F59E0B',
+    },
+    selectedCount: {
+      color: '#9CA3AF',
+      marginBottom: Spacing.md,
+    },
+    emptyFriends: {
+      alignItems: 'center',
+      paddingVertical: Spacing.xl,
+    },
+    emptyFriendsText: {
+      color: '#FFFFFF',
+      marginTop: Spacing.md,
+    },
+    emptyFriendsSubtext: {
+      color: '#6B7280',
+      marginTop: Spacing.xs,
+    },
+    disabledButton: {
+      opacity: 0.5,
+    },
   });
 };

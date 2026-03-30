@@ -562,6 +562,109 @@ router.get('/available-bots', async (req: Request, res: Response) => {
 });
 
 /**
+ * POST /api/v1/plaza/groups/:groupId/invite
+ * 邀请好友进群
+ */
+router.post('/groups/:groupId/invite', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { friendIds } = req.body; // 好友ID数组
+
+    if (!friendIds || !Array.isArray(friendIds) || friendIds.length === 0) {
+      return res.status(400).json({ success: false, message: '请选择要邀请的好友' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查邀请者是否是群成员
+    const { data: inviterMembership } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', normalizeUserId(userId))
+      .maybeSingle();
+
+    if (!inviterMembership) {
+      return res.status(403).json({ success: false, message: '您不是该群成员' });
+    }
+
+    // 获取群组信息
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('name, member_count, max_members')
+      .eq('id', groupId)
+      .single();
+
+    if (!group) {
+      return res.status(404).json({ success: false, message: '群组不存在' });
+    }
+
+    // 检查群人数限制
+    const newCount = group.member_count + friendIds.length;
+    if (newCount > (group.max_members || 500)) {
+      return res.status(400).json({ success: false, message: '群人数已达上限' });
+    }
+
+    // 过滤掉已是群成员的好友
+    const { data: existingMembers } = await client
+      .from('chat_group_members')
+      .select('user_id')
+      .eq('group_id', groupId)
+      .in('user_id', friendIds);
+
+    const existingUserIds = new Set((existingMembers || []).map((m: any) => m.user_id));
+    const newFriendIds = friendIds.filter((id: string) => !existingUserIds.has(id));
+
+    if (newFriendIds.length === 0) {
+      return res.status(400).json({ success: false, message: '所选好友已在群中' });
+    }
+
+    // 批量添加成员
+    const membersToInsert = newFriendIds.map((friendId: string) => ({
+      group_id: groupId,
+      user_id: friendId,
+      role: 'member',
+    }));
+
+    const { error: insertError } = await client
+      .from('chat_group_members')
+      .insert(membersToInsert);
+
+    if (insertError) throw insertError;
+
+    // 更新群成员数量
+    await client
+      .from('chat_groups')
+      .update({ member_count: group.member_count + newFriendIds.length })
+      .eq('id', groupId);
+
+    // 发送系统消息
+    await client.from('chat_group_messages').insert({
+      group_id: groupId,
+      sender_id: 'system',
+      sender_type: 'system',
+      content: `${newFriendIds.length} 位新成员加入群聊`,
+      message: `${newFriendIds.length} 位新成员加入群聊`,
+      message_type: 'system',
+    });
+
+    res.json({ 
+      success: true, 
+      message: `成功邀请 ${newFriendIds.length} 位好友加入群聊`,
+      data: { invitedCount: newFriendIds.length }
+    });
+  } catch (error) {
+    console.error('Invite friends error:', error);
+    res.status(500).json({ success: false, message: '邀请失败' });
+  }
+});
+
+/**
  * POST /api/v1/plaza/groups/:groupId/leave
  * 退出群组
  */
@@ -1892,6 +1995,109 @@ router.get('/available-bots', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Get available bots error:', error);
     res.status(500).json({ success: false, message: '获取机器人列表失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/invite
+ * 邀请好友进群
+ */
+router.post('/groups/:groupId/invite', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { friendIds } = req.body; // 好友ID数组
+
+    if (!friendIds || !Array.isArray(friendIds) || friendIds.length === 0) {
+      return res.status(400).json({ success: false, message: '请选择要邀请的好友' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查邀请者是否是群成员
+    const { data: inviterMembership } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', normalizeUserId(userId))
+      .maybeSingle();
+
+    if (!inviterMembership) {
+      return res.status(403).json({ success: false, message: '您不是该群成员' });
+    }
+
+    // 获取群组信息
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('name, member_count, max_members')
+      .eq('id', groupId)
+      .single();
+
+    if (!group) {
+      return res.status(404).json({ success: false, message: '群组不存在' });
+    }
+
+    // 检查群人数限制
+    const newCount = group.member_count + friendIds.length;
+    if (newCount > (group.max_members || 500)) {
+      return res.status(400).json({ success: false, message: '群人数已达上限' });
+    }
+
+    // 过滤掉已是群成员的好友
+    const { data: existingMembers } = await client
+      .from('chat_group_members')
+      .select('user_id')
+      .eq('group_id', groupId)
+      .in('user_id', friendIds);
+
+    const existingUserIds = new Set((existingMembers || []).map((m: any) => m.user_id));
+    const newFriendIds = friendIds.filter((id: string) => !existingUserIds.has(id));
+
+    if (newFriendIds.length === 0) {
+      return res.status(400).json({ success: false, message: '所选好友已在群中' });
+    }
+
+    // 批量添加成员
+    const membersToInsert = newFriendIds.map((friendId: string) => ({
+      group_id: groupId,
+      user_id: friendId,
+      role: 'member',
+    }));
+
+    const { error: insertError } = await client
+      .from('chat_group_members')
+      .insert(membersToInsert);
+
+    if (insertError) throw insertError;
+
+    // 更新群成员数量
+    await client
+      .from('chat_groups')
+      .update({ member_count: group.member_count + newFriendIds.length })
+      .eq('id', groupId);
+
+    // 发送系统消息
+    await client.from('chat_group_messages').insert({
+      group_id: groupId,
+      sender_id: 'system',
+      sender_type: 'system',
+      content: `${newFriendIds.length} 位新成员加入群聊`,
+      message: `${newFriendIds.length} 位新成员加入群聊`,
+      message_type: 'system',
+    });
+
+    res.json({ 
+      success: true, 
+      message: `成功邀请 ${newFriendIds.length} 位好友加入群聊`,
+      data: { invitedCount: newFriendIds.length }
+    });
+  } catch (error) {
+    console.error('Invite friends error:', error);
+    res.status(500).json({ success: false, message: '邀请失败' });
   }
 });
 
