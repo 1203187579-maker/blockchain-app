@@ -86,4 +86,7 @@ export const getTokenPrices = () => api.get('/admin/prices');
 export const updateTokenPrice = (symbol, data) => 
   api.put('/admin/prices/' + symbol, data);
 
+// 收款信息管理
+export const getPaymentInfoList = (params) => api.get('/admin/payment-info', { params });
+
 export default api;

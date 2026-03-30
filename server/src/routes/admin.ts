@@ -1315,4 +1315,43 @@ router.put('/prices/:symbol', async (req: Request, res: Response) => {
   }
 });
 
+// 获取收款信息列表
+router.get('/payment-info', async (req: Request, res: Response) => {
+  try {
+    const { page = 1, pageSize = 10, userId, paymentType } = req.query;
+    const client = getSupabaseClient();
+    
+    let query = client
+      .from('payment_info')
+      .select('*', { count: 'exact' });
+    
+    if (userId) {
+      query = query.eq('user_id', userId);
+    }
+    if (paymentType) {
+      query = query.eq('payment_type', paymentType);
+    }
+    
+    const offset = (Number(page) - 1) * Number(pageSize);
+    const { data, count, error } = await query
+      .order('created_at', { ascending: false })
+      .range(offset, offset + Number(pageSize) - 1);
+    
+    if (error) throw error;
+    
+    res.json({
+      success: true,
+      data: {
+        list: data || [],
+        total: count || 0,
+        page: Number(page),
+        pageSize: Number(pageSize),
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch payment info:', error);
+    res.status(500).json({ success: false, message: '获取收款信息失败' });
+  }
+});
+
 export default router;
