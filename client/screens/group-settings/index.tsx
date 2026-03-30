@@ -10,13 +10,13 @@ import {
   FlatList,
   Switch,
 } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
-import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
@@ -79,10 +79,9 @@ export default function GroupSettingsScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
-  const params = useSafeSearchParams<{ groupId: string }>();
+  // 动态路由参数直接从 URL 路径获取
+  const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const { user } = useAuth();
-
-  const groupId = params.groupId;
 
   const [group, setGroup] = useState<GroupInfo | null>(null);
   const [members, setMembers] = useState<Member[]>([]);

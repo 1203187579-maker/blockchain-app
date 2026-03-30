@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   FlatList,
 } from 'react-native';
-import { useSafeSearchParams } from '@/hooks/useSafeRouter';
+import { useLocalSearchParams } from 'expo-router';
 import { Link } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -40,7 +40,8 @@ interface Message {
 export default function ChatScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const params = useSafeSearchParams<{ groupId: string; name?: string }>();
+  // 动态路由参数直接从 URL 路径获取
+  const { groupId, name } = useLocalSearchParams<{ groupId: string; name?: string }>();
   const router = useSafeRouter();
   const { user } = useAuth();
 
@@ -48,10 +49,8 @@ export default function ChatScreen() {
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [groupName, setGroupName] = useState(params.name || '群聊');
+  const [groupName, setGroupName] = useState(name || '群聊');
   const [memberCount, setMemberCount] = useState(0);
-
-  const groupId = params.groupId;
 
   const fetchMessages = useCallback(async () => {
     if (!groupId) return;
