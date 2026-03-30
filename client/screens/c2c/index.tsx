@@ -1104,6 +1104,24 @@ export default function C2CScreen() {
                     </TouchableOpacity>
                   </>
                 )}
+                {/* 买家在paid状态 - 等待卖家放币，可申诉 */}
+                {!isSeller && selectedC2COrder.status === 'paid' && (
+                  <>
+                    <View style={styles.waitingNotice}>
+                      <FontAwesome6 name="clock" size={14} color="#F59E0B" />
+                      <ThemedText variant="caption" style={styles.waitingText}>
+                        已确认付款，等待卖家放币
+                      </ThemedText>
+                    </View>
+                    <TouchableOpacity 
+                      style={styles.chatActionBtn}
+                      onPress={() => handleAppeal(selectedC2COrder.id)}
+                    >
+                      <FontAwesome6 name="exclamation-triangle" size={16} color="#F59E0B" />
+                      <ThemedText variant="caption" style={styles.chatActionTextYellow}>申诉</ThemedText>
+                    </TouchableOpacity>
+                  </>
+                )}
                 {/* 申诉中状态 - 卖家可取消申诉 */}
                 {isSeller && selectedC2COrder.status === 'appealing' && (
                   <TouchableOpacity 

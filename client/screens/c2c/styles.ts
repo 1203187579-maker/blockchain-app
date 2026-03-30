@@ -556,6 +556,20 @@ export const createStyles = (theme: Theme) => {
       color: '#F59E0B',
     },
     
+    // Waiting Notice (buyer in paid status)
+    waitingNotice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.lg,
+    },
+    waitingText: {
+      color: '#F59E0B',
+    },
+    
     // Order Closed Notice
     orderClosedNotice: {
       flexDirection: 'row',
