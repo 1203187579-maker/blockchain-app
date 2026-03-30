@@ -122,7 +122,9 @@ export default function GroupSettingsScreen() {
   const [nickname, setNickname] = useState('');
 
   const fetchData = useCallback(async () => {
+    console.log('[GroupSettings] fetchData - groupId:', groupId);
     if (!groupId) {
+      console.log('[GroupSettings] No groupId, skipping');
       setLoading(false);
       return;
     }
@@ -130,6 +132,8 @@ export default function GroupSettingsScreen() {
     try {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = getBaseUrl();
+      
+      console.log('[GroupSettings] Fetching settings for group:', groupId);
 
       const [settingsRes, botsRes] = await Promise.all([
         fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/settings`, {
@@ -141,6 +145,7 @@ export default function GroupSettingsScreen() {
       ]);
 
       const settingsData = await settingsRes.json();
+      console.log('[GroupSettings] Settings API response:', JSON.stringify(settingsData).slice(0, 500));
       if (settingsData.success) {
         setGroup(settingsData.data?.group);
         setMembers(settingsData.data?.members || []);
