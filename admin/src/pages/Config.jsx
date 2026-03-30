@@ -171,6 +171,28 @@ export default function Config() {
               <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item 
+                    name="kyc_auto_approve" 
+                    label="自动审核" 
+                    valuePropName="checked"
+                    extra="开启后，用户提交KYC将自动通过审核（不推荐，建议人工审核）"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="kyc_face_check_enabled" 
+                    label="AI人脸重复检测" 
+                    valuePropName="checked"
+                    extra="开启后，AI会检测同一人脸是否已认证其他账号"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
                     name="kyc_max_accounts" 
                     label="每个人脸允许认证账号数" 
                     extra="设为1表示一个人脸只能认证一个账号（推荐）；设为0表示不限制；设为N表示最多N个账号"

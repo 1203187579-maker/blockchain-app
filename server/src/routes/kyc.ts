@@ -264,8 +264,18 @@ router.post('/submit', async (req: Request, res: Response) => {
       .update(base64Data)
       .digest('hex');
 
+    // 检查是否开启自动审核
+    const { data: autoApproveConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'kyc_auto_approve')
+      .maybeSingle();
+    
+    const autoApprove = autoApproveConfig?.config_value === 'true';
+
     // 创建KYC记录
     const kycId = `kyc_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+    const initialStatus = autoApprove ? 'approved' : 'pending';
     
     const { error: insertError } = await client
       .from('kyc_records')
@@ -275,7 +285,7 @@ router.post('/submit', async (req: Request, res: Response) => {
         face_hash: faceHash,
         face_image: face_image, // 存储完整图片用于后续比对
         liveness_actions: liveness_actions,
-        status: 'pending',
+        status: initialStatus,
       });
 
     if (insertError) {
@@ -283,11 +293,81 @@ router.post('/submit', async (req: Request, res: Response) => {
       return res.status(500).json(errorResponse('提交失败，请重试'));
     }
 
-    res.json(successResponse({
-      kyc_id: kycId,
-      status: 'pending',
-      message: '提交成功，请等待审核',
-    }));
+    // 如果自动审核通过，更新用户状态并发放奖励
+    if (autoApprove) {
+      console.log(`[KYC] Auto-approved KYC for user ${session.user_id}`);
+      
+      // 更新用户KYC状态
+      await client
+        .from('users')
+        .update({ is_kyc_verified: true, updated_at: new Date().toISOString() })
+        .eq('id', session.user_id);
+
+      // 发放KYC奖励
+      const { data: airdropConfig } = await client
+        .from('system_config')
+        .select('config_value')
+        .eq('config_key', 'kyc_airdrop_amount')
+        .maybeSingle();
+      
+      const airdropAmount = airdropConfig ? parseFloat(airdropConfig.config_value) || 0 : 0;
+      
+      if (airdropAmount > 0) {
+        // 获取或创建ARA资产
+        const { data: existingAsset } = await client
+          .from('assets')
+          .select('*')
+          .eq('user_id', session.user_id)
+          .eq('symbol', 'ARA')
+          .maybeSingle();
+        
+        if (existingAsset) {
+          await client
+            .from('assets')
+            .update({ 
+              balance: (parseFloat(existingAsset.balance) + airdropAmount).toString(),
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existingAsset.id);
+        } else {
+          await client
+            .from('assets')
+            .insert({
+              id: `asset_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+              user_id: session.user_id,
+              symbol: 'ARA',
+              name: 'Ara Token',
+              balance: airdropAmount.toString(),
+              icon_url: 'https://example.com/ara.png',
+            });
+        }
+
+        // 记录资产明细
+        await client
+          .from('asset_transactions')
+          .insert({
+            id: `tx_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+            user_id: session.user_id,
+            type: 'kyc_reward',
+            amount: airdropAmount.toString(),
+            symbol: 'ARA',
+            description: 'KYC认证奖励',
+          });
+      }
+
+      res.json(successResponse({
+        kyc_id: kycId,
+        status: 'approved',
+        message: 'KYC认证已自动通过',
+        auto_approved: true,
+      }));
+    } else {
+      res.json(successResponse({
+        kyc_id: kycId,
+        status: 'pending',
+        message: '提交成功，请等待审核',
+      }));
+    }
   } catch (error: any) {
     console.error('Submit KYC error:', error);
     res.status(500).json(errorResponse(error.message || '提交失败'));

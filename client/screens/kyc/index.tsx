@@ -264,12 +264,17 @@ export default function KYCScreen() {
         if (data.success) {
           // 更新用户信息
           refreshUser?.();
-          // 提示成功并返回
+          
+          // 根据是否自动审核通过显示不同提示
+          const message = data.data?.auto_approved 
+            ? '恭喜！您的KYC认证已通过！' 
+            : '您的KYC申请已提交，请等待审核';
+          
           if (Platform.OS === 'web') {
-            window.alert('提交成功！您的KYC申请已提交，请等待审核');
+            window.alert(message);
             router.back();
           } else {
-            Alert.alert('提交成功', '您的KYC申请已提交，请等待审核', [
+            Alert.alert('提交成功', message, [
               { text: '确定', onPress: () => router.back() }
             ]);
           }

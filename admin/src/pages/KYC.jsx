@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Image, Row, Col, Statistic, Alert } from 'antd';
-import { EyeOutlined, CheckOutlined, CloseOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Image, Row, Col, Statistic, Alert, Switch, Tooltip } from 'antd';
+import { EyeOutlined, CheckOutlined, CloseOutlined, SafetyCertificateOutlined, UserOutlined, RobotOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 export default function KYC() {
@@ -14,10 +14,31 @@ export default function KYC() {
   const [currentKYC, setCurrentKYC] = useState(null);
   const [rejectVisible, setRejectVisible] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [autoApprove, setAutoApprove] = useState(false);
 
   useEffect(() => {
     fetchKYCList();
+    fetchAutoApproveConfig();
   }, [page, pageSize, statusFilter]);
+
+  const fetchAutoApproveConfig = async () => {
+    try {
+      const res = await api.getSystemConfig();
+      setAutoApprove(res.data?.kyc_auto_approve === 'true');
+    } catch (error) {
+      console.error('Failed to fetch auto approve config:', error);
+    }
+  };
+
+  const handleToggleAutoApprove = async (checked) => {
+    try {
+      await api.updateSystemConfig('kyc_auto_approve', checked ? 'true' : 'false');
+      setAutoApprove(checked);
+      message.success(checked ? '已开启自动审核' : '已关闭自动审核');
+    } catch (error) {
+      message.error('操作失败');
+    }
+  };
 
   const fetchKYCList = async () => {
     setLoading(true);
@@ -154,6 +175,32 @@ export default function KYC() {
   return (
     <div>
       <h2 style={{ marginBottom: 24 }}>🛡️ KYC认证管理</h2>
+      
+      {/* 自动审核开关 */}
+      <Card style={{ marginBottom: 16, borderRadius: 12, background: autoApprove ? '#fff7e6' : '#fff' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <RobotOutlined style={{ fontSize: 24, color: '#F59E0B' }} />
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 16 }}>
+                自动审核模式
+                <Tooltip title="开启后，用户提交KYC将自动通过审核。不推荐开启，建议人工审核以确保安全性。">
+                  <InfoCircleOutlined style={{ marginLeft: 8, color: '#999', fontSize: 14 }} />
+                </Tooltip>
+              </div>
+              <div style={{ color: '#666', fontSize: 13 }}>
+                {autoApprove ? '已开启 - 用户提交后自动通过' : '已关闭 - 需要人工审核'}
+              </div>
+            </div>
+          </div>
+          <Switch
+            checked={autoApprove}
+            onChange={handleToggleAutoApprove}
+            checkedChildren="开启"
+            unCheckedChildren="关闭"
+          />
+        </div>
+      </Card>
       
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} sm={8}>
