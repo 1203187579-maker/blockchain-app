@@ -162,7 +162,14 @@ router.get('/users', async (req: Request, res: Response) => {
       .select('*', { count: 'exact' });
     
     if (search) {
-      query = query.or(`nickname.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
+      // 支持ID精确搜索和其他字段的模糊搜索
+      const searchStr = String(search);
+      if (searchStr.length >= 8) {
+        // 如果搜索字符串长度>=8，可能是ID搜索
+        query = query.or(`id.eq.${searchStr},nickname.ilike.%${searchStr}%,email.ilike.%${searchStr}%,phone.ilike.%${searchStr}%`);
+      } else {
+        query = query.or(`nickname.ilike.%${searchStr}%,email.ilike.%${searchStr}%,phone.ilike.%${searchStr}%`);
+      }
     }
     
     if (status === 'active') {

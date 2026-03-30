@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Typography } from 'antd';
+import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Typography, Tooltip } from 'antd';
 import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, PlusCircleOutlined, MinusCircleOutlined, KeyOutlined, CopyOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
@@ -109,12 +109,29 @@ export default function Users() {
     message.success('已复制到剪贴板');
   };
 
+  // ID显示组件（可点击复制）
+  const IdCell = ({ id }) => (
+    <Tooltip title="点击复制">
+      <span 
+        style={{ 
+          fontSize: 11, 
+          color: '#666', 
+          cursor: 'pointer',
+          fontFamily: 'monospace'
+        }}
+        onClick={() => handleCopy(id)}
+      >
+        {id}
+      </span>
+    </Tooltip>
+  );
+
   const columns = [
     { 
       title: 'ID', 
       dataIndex: 'id', 
-      width: 80,
-      render: (id) => id.slice(0, 8) + '...'
+      width: 200,
+      render: (id) => <IdCell id={id} />
     },
     { 
       title: '头像', 
@@ -232,9 +249,9 @@ export default function Users() {
       <Card style={{ marginBottom: 16, borderRadius: 12 }}>
         <Space wrap>
           <Search
-            placeholder="搜索用户名/邮箱/手机"
+            placeholder="搜索ID/用户名/邮箱/手机"
             allowClear
-            style={{ width: 300 }}
+            style={{ width: 320 }}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             onSearch={handleSearch}
