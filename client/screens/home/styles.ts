@@ -211,58 +211,10 @@ export const createStyles = (theme: Theme) => {
       fontSize: 12,
     },
     
-    // Stake Section
-    stakeSection: {
+    // Market Section
+    marketSection: {
       marginBottom: Spacing.xl,
     },
-    stakeCard: {
-      backgroundColor: '#111827',
-      borderRadius: BorderRadius.lg,
-      padding: Spacing.lg,
-      marginBottom: Spacing.md,
-    },
-    stakeCardTop: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    stakeIconGreen: {
-      width: 44,
-      height: 44,
-      borderRadius: BorderRadius.lg,
-      backgroundColor: 'rgba(16,185,129,0.2)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: Spacing.md,
-    },
-    stakeIconBlue: {
-      width: 44,
-      height: 44,
-      borderRadius: BorderRadius.lg,
-      backgroundColor: 'rgba(59,130,246,0.2)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: Spacing.md,
-    },
-    stakeInfo: {
-      flex: 1,
-    },
-    stakeTitle: {
-      color: '#FFFFFF',
-      fontSize: 14,
-      fontWeight: '600',
-      marginBottom: 2,
-    },
-    stakeDesc: {
-      color: '#6B7280',
-      fontSize: 12,
-    },
-    stakeApy: {
-      color: '#10B981',
-      fontSize: 14,
-      fontWeight: '600',
-    },
-    
-    // Market Card
     marketCard: {
       backgroundColor: '#111827',
       borderRadius: BorderRadius.lg,
@@ -274,37 +226,51 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    marketInfo: {
+    marketLeft: {
       flexDirection: 'row',
       alignItems: 'center',
+      flex: 1,
     },
     marketIcon: {
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       borderRadius: BorderRadius.full,
       backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
     },
-    marketPrice: {
-      alignItems: 'flex-end',
+    marketInfo: {
+      flex: 1,
     },
-    marketPriceValue: {
+    marketSymbol: {
       color: '#FFFFFF',
       fontSize: 16,
       fontWeight: '600',
       marginBottom: 2,
     },
-    marketChange: {
+    marketName: {
+      color: '#6B7280',
       fontSize: 12,
-      fontWeight: '500',
+    },
+    marketRight: {
+      alignItems: 'flex-end',
+    },
+    marketPrice: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '600',
+      marginBottom: 2,
     },
     marketChangeUp: {
       color: '#22C55E',
+      fontSize: 12,
+      fontWeight: '500',
     },
     marketChangeDown: {
       color: '#EF4444',
+      fontSize: 12,
+      fontWeight: '500',
     },
     
     // Loading

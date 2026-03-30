@@ -271,58 +271,67 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* Stake Section */}
+        {/* Market Section - 行情 */}
         <View style={styles.sectionHeader}>
           <ThemedText variant="title" style={styles.sectionTitle}>
-            质押收益
+            行情
           </ThemedText>
-          <TouchableOpacity onPress={() => router.push('/stake')}>
-            <ThemedText variant="smallMedium" style={styles.sectionAction}>
-              立即质押
-            </ThemedText>
-          </TouchableOpacity>
         </View>
 
-        <View style={styles.stakeSection}>
-          {/* 灵活质押 */}
-          <View style={styles.stakeCard}>
-            <View style={styles.stakeCardTop}>
-              <View style={styles.stakeIconGreen}>
-                <FontAwesome6 name="leaf" size={20} color="#10B981" />
+        <View style={styles.marketSection}>
+          {prices.length > 0 ? prices.map((item) => {
+            const changeValue = parseFloat(item.change_24h || '0');
+            const isUp = changeValue >= 0;
+            
+            return (
+              <View key={item.token_symbol} style={styles.marketCard}>
+                <View style={styles.marketRow}>
+                  <View style={styles.marketLeft}>
+                    <View style={styles.marketIcon}>
+                      <FontAwesome6 
+                        name={
+                          item.token_symbol === 'BTC' ? 'bitcoin' : 
+                          item.token_symbol === 'ETH' ? 'ethereum' : 
+                          'coins'
+                        } 
+                        size={22} 
+                        color="#F59E0B" 
+                      />
+                    </View>
+                    <View style={styles.marketInfo}>
+                      <ThemedText variant="bodyMedium" style={styles.marketSymbol}>
+                        {item.token_symbol}
+                      </ThemedText>
+                      <ThemedText variant="caption" style={styles.marketName}>
+                        {item.token_symbol === 'BTC' ? 'Bitcoin' : 
+                         item.token_symbol === 'ETH' ? 'Ethereum' : 
+                         item.token_symbol === 'USDT' ? 'Tether' :
+                         'Platform Token'}
+                      </ThemedText>
+                    </View>
+                  </View>
+                  <View style={styles.marketRight}>
+                    <ThemedText variant="bodyMedium" style={styles.marketPrice}>
+                      ${parseFloat(item.price_usd).toLocaleString()}
+                    </ThemedText>
+                    <ThemedText 
+                      variant="smallMedium" 
+                      style={isUp ? styles.marketChangeUp : styles.marketChangeDown}
+                    >
+                      {isUp ? '+' : ''}{changeValue.toFixed(2)}%
+                    </ThemedText>
+                  </View>
+                </View>
               </View>
-              <View style={styles.stakeInfo}>
-                <ThemedText variant="smallMedium" style={styles.stakeTitle}>
-                  灵活质押
-                </ThemedText>
-                <ThemedText variant="caption" style={styles.stakeDesc}>
-                  随时可取，每日领取收益
-                </ThemedText>
-              </View>
-              <ThemedText variant="smallMedium" style={styles.stakeApy}>
-                ~0.05%/天
+            );
+          }) : (
+            <View style={styles.emptyTokenState}>
+              <FontAwesome6 name="chart-line" size={40} color="#6B7280" />
+              <ThemedText variant="small" style={styles.emptyTokenText}>
+                暂无行情数据
               </ThemedText>
             </View>
-          </View>
-
-          {/* 定期质押 */}
-          <View style={styles.stakeCard}>
-            <View style={styles.stakeCardTop}>
-              <View style={styles.stakeIconBlue}>
-                <FontAwesome6 name="lock" size={20} color="#F59E0B" />
-              </View>
-              <View style={styles.stakeInfo}>
-                <ThemedText variant="smallMedium" style={styles.stakeTitle}>
-                  定期质押
-                </ThemedText>
-                <ThemedText variant="caption" style={styles.stakeDesc}>
-                  180/360天，更高收益
-                </ThemedText>
-              </View>
-              <ThemedText variant="smallMedium" style={styles.stakeApy}>
-                ~0.08%/天
-              </ThemedText>
-            </View>
-          </View>
+          )}
         </View>
       </ScrollView>
     </Screen>
