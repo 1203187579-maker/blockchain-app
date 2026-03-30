@@ -571,14 +571,71 @@ router.get('/stakes', async (req: Request, res: Response) => {
 // 质押管理 - 获取配置
 router.get('/stakes/config', async (req: Request, res: Response) => {
   try {
-    // 返回模拟配置数据
+    const client = getSupabaseClient();
+    
+    const { data: configs, error } = await client
+      .from('stake_config')
+      .select('*')
+      .order('duration_days', { ascending: true });
+
+    if (error) throw error;
+
+    // 获取每个配置的参与人数和总质押额
+    const configWithStats = await Promise.all(
+      (configs || []).map(async (config: any) => {
+        const { count: participants } = await client
+          .from('stake_records')
+          .select('*', { count: 'exact', head: true })
+          .eq('stake_type', config.stake_type)
+          .eq('status', 'active');
+
+        const { data: stakeData } = await client
+          .from('stake_records')
+          .select('amount')
+          .eq('stake_type', config.stake_type)
+          .eq('status', 'active');
+
+        const totalStaked = stakeData?.reduce((sum: number, r: any) => sum + parseFloat(r.amount || '0'), 0) || 0;
+
+        // 解析 daily_rate (PostgreSQL numeric 类型返回对象格式)
+        let dailyRate = 0;
+        if (typeof config.daily_rate === 'object' && config.daily_rate !== null) {
+          // 格式: {value: number, ...} 或类似
+          dailyRate = parseFloat(String(config.daily_rate));
+        } else {
+          dailyRate = parseFloat(config.daily_rate || '0');
+        }
+        
+        // 解析 min_amount
+        let minAmount = 100;
+        if (typeof config.min_amount === 'object' && config.min_amount !== null) {
+          minAmount = parseFloat(String(config.min_amount));
+        } else {
+          minAmount = parseFloat(config.min_amount || '100');
+        }
+        
+        // 计算年化收益率: daily_rate * 365 * 100
+        // daily_rate = 0.006 表示日利率 0.6%，年化 = 0.006 * 365 * 100 = 219%
+        const apy = dailyRate * 365 * 100;
+
+        return {
+          id: config.id,
+          stake_type: config.stake_type,
+          duration: config.duration_days || 0, // 0 表示灵活质押
+          apy: parseFloat(apy.toFixed(2)),
+          daily_rate: dailyRate,
+          minAmount: minAmount,
+          maxAmount: null,
+          participants: participants || 0,
+          totalStaked: totalStaked.toFixed(2),
+          is_active: config.is_active,
+        };
+      })
+    );
+
     res.json({
       success: true,
-      data: [
-        { id: 1, duration: 30, apy: 5, minAmount: 100, maxAmount: null, participants: 125, totalStaked: 125000 },
-        { id: 2, duration: 60, apy: 8, minAmount: 500, maxAmount: null, participants: 89, totalStaked: 89000 },
-        { id: 3, duration: 90, apy: 12, minAmount: 1000, maxAmount: null, participants: 67, totalStaked: 67000 },
-      ]
+      data: configWithStats
     });
   } catch (error) {
     console.error('Failed to fetch stake config:', error);
@@ -589,7 +646,24 @@ router.get('/stakes/config', async (req: Request, res: Response) => {
 // 更新质押配置
 router.put('/stakes/config/:id', async (req: Request, res: Response) => {
   try {
+    const { id } = req.params;
     const { apy, minAmount, maxAmount } = req.body;
+    const client = getSupabaseClient();
+
+    // 年化收益率转回日利率: apy / 100 / 365
+    const dailyRate = apy / 100 / 365;
+
+    const { error } = await client
+      .from('stake_config')
+      .update({
+        daily_rate: dailyRate,
+        min_amount: minAmount,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id);
+
+    if (error) throw error;
+
     res.json({ success: true, message: '配置更新成功' });
   } catch (error) {
     console.error('Failed to update stake config:', error);

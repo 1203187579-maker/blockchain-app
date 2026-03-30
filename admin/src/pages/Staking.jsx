@@ -227,9 +227,26 @@ export default function Staking() {
         <Table
           columns={[
             { 
+              title: '质押类型', 
+              dataIndex: 'stake_type',
+              render: (type) => {
+                const types = {
+                  'flexible': '灵活质押',
+                  'fixed_180': '180天定期',
+                  'fixed_360': '360天定期',
+                };
+                return <span style={{ fontWeight: 'bold' }}>{types[type] || type}</span>;
+              }
+            },
+            { 
               title: '周期', 
               dataIndex: 'duration',
-              render: (days) => <span style={{ fontWeight: 'bold' }}>{days}天</span>
+              render: (days) => days === 0 ? <Tag color="purple">灵活</Tag> : <Tag color="blue">{days}天</Tag>
+            },
+            { 
+              title: '日利率', 
+              dataIndex: 'daily_rate', 
+              render: (v) => <span style={{ color: '#1890ff' }}>{(v * 100).toFixed(4)}%</span> 
             },
             { 
               title: '年化收益', 
@@ -242,11 +259,6 @@ export default function Staking() {
               render: (v) => `${v} USDT` 
             },
             { 
-              title: '最大金额', 
-              dataIndex: 'maxAmount', 
-              render: (v) => v ? `${v} USDT` : <span style={{ color: '#52c41a' }}>无限制</span> 
-            },
-            { 
               title: '参与人数', 
               dataIndex: 'participants',
               render: (v) => <span style={{ color: '#1890ff' }}>{v} 人</span>
@@ -254,7 +266,7 @@ export default function Staking() {
             { 
               title: '总质押额', 
               dataIndex: 'totalStaked', 
-              render: (v) => <span style={{ fontWeight: 'bold' }}>{v} USDT</span> 
+              render: (v) => <span style={{ fontWeight: 'bold' }}>{parseFloat(v).toFixed(2)} USDT</span> 
             },
             {
               title: '操作',
@@ -318,14 +330,17 @@ export default function Staking() {
           style={{ marginBottom: 16 }}
         />
         <Form form={form} onFinish={handleSaveConfig} layout="vertical">
+          <Form.Item label="质押类型">
+            <InputNumber value={currentConfig?.stake_type} disabled style={{ width: '100%' }} />
+          </Form.Item>
           <Form.Item label="周期(天)">
-            <InputNumber value={currentConfig?.duration} disabled style={{ width: '100%' }} />
+            <InputNumber value={currentConfig?.duration === 0 ? '灵活' : currentConfig?.duration} disabled style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item 
             name="apy" 
             label="年化收益率(%)" 
             rules={[{ required: true, message: '请输入年化收益率' }]}
-            extra="例如：输入 12 表示 12% 年化收益"
+            extra="修改年化收益率会自动计算日利率"
           >
             <InputNumber style={{ width: '100%' }} min={0} max={100} precision={2} />
           </Form.Item>
@@ -333,13 +348,6 @@ export default function Staking() {
             name="minAmount" 
             label="最小质押金额(USDT)" 
             rules={[{ required: true, message: '请输入最小金额' }]}
-          >
-            <InputNumber style={{ width: '100%' }} min={0} precision={2} />
-          </Form.Item>
-          <Form.Item 
-            name="maxAmount" 
-            label="最大质押金额(USDT)"
-            extra="留空表示无限制"
           >
             <InputNumber style={{ width: '100%' }} min={0} precision={2} />
           </Form.Item>

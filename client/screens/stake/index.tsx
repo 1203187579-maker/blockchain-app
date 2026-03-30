@@ -193,7 +193,12 @@ export default function StakeScreen() {
 
   const getStakeConfigRate = (type: string) => {
     const cfg = configs.find(c => c.stake_type === type);
-    return cfg?.daily_rate || '0.05%';
+    if (cfg?.daily_rate) {
+      // daily_rate 是小数格式，需要转换为百分比显示
+      const rate = parseFloat(String(cfg.daily_rate));
+      return `${(rate * 100).toFixed(2)}%`;
+    }
+    return '0.05%';
   };
 
   // 显示加载状态
