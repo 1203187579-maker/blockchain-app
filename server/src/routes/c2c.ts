@@ -96,19 +96,19 @@ router.post('/buy-orders', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
-    // 获取大小单阈值配置
+    // 获取大小单阈值配置（按数量判断）
     const { data: config } = await client
       .from('system_config')
       .select('*')
       .eq('config_key', 'c2c_big_order_threshold')
       .maybeSingle();
 
-    const bigThreshold = parseFloat(config?.config_value || '10000');
+    const bigThreshold = parseFloat(config?.config_value || '1000');
     const orderAmount = parseFloat(amount);
     const totalPrice = orderAmount * parseFloat(price);
 
-    // 判断大小单
-    const orderType = totalPrice >= bigThreshold ? 'big' : 'small';
+    // 判断大小单（按数量）
+    const orderType = orderAmount >= bigThreshold ? 'big' : 'small';
 
     // 计算过期时间
     const expiredAt = new Date(Date.now() + expired_hours * 60 * 60 * 1000);

@@ -693,7 +693,7 @@ export default function C2CScreen() {
               {zoneType === 'newbie' ? '新人区' : '大单区'}
             </ThemedText>
             <ThemedText variant="caption" style={styles.zoneDesc}>
-              单笔 {zoneType === 'newbie' ? '< 10000' : '≥ 10000'} 元
+              单笔 {zoneType === 'newbie' ? '< 1000' : '≥ 1000'} ARA
             </ThemedText>
           </View>
           

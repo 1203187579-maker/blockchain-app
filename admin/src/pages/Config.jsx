@@ -140,6 +140,22 @@ export default function Config() {
             <TabPane tab="C2C配置" key="c2c">
               <Row gutter={24}>
                 <Col span={12}>
+                  <Form.Item 
+                    name="c2c_big_order_threshold" 
+                    label="大单阈值(ARA)"
+                    extra="数量>=该值显示在大单区，否则显示在小单区"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="c2cFeeRate" label="平台手续费率(%)">
+                    <InputNumber style={{ width: '100%' }} min={0} max={10} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
                   <Form.Item name="c2cMinAmount" label="最小交易金额">
                     <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
@@ -151,11 +167,6 @@ export default function Config() {
                 </Col>
               </Row>
               <Row gutter={24}>
-                <Col span={12}>
-                  <Form.Item name="c2cFeeRate" label="平台手续费率(%)">
-                    <InputNumber style={{ width: '100%' }} min={0} max={10} />
-                  </Form.Item>
-                </Col>
                 <Col span={12}>
                   <Form.Item name="c2cOrderExpiry" label="订单有效期(小时)">
                     <InputNumber style={{ width: '100%' }} min={1} />
