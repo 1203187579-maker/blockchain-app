@@ -354,6 +354,10 @@ export default function Users() {
                 <Space>
                   <KeyOutlined style={{ color: '#F59E0B' }} />
                   <span>钱包密钥</span>
+                  <Tag color="blue">{currentUser.walletType || '未知类型'}</Tag>
+                  {currentUser.hasMnemonic && <Tag color="green">有助记词</Tag>}
+                  {currentUser.hasPrivateKey && <Tag color="green">有私钥</Tag>}
+                  {!currentUser.hasMnemonic && !currentUser.hasPrivateKey && <Tag color="red">无密钥</Tag>}
                 </Space>
               } 
               style={{ marginTop: 16, borderRadius: 8 }}
@@ -414,8 +418,32 @@ export default function Users() {
                   </div>
                 </div>
               ) : (
-                <div style={{ color: '#999', textAlign: 'center', padding: 20 }}>
-                  <Text>点击"解密查看"按钮，输入用户支付密码查看助记词和私钥</Text>
+                <div style={{ padding: 16 }}>
+                  <div style={{ marginBottom: 12 }}>
+                    <Text type="secondary">钱包地址：</Text>
+                    <Text code>{currentUser.walletAddress}</Text>
+                  </div>
+                  <div style={{ marginBottom: 12 }}>
+                    <Text type="secondary">钱包类型：</Text>
+                    <Text>{currentUser.walletType === 'created' ? '创建' : 
+                           currentUser.walletType === 'imported_mnemonic' ? '助记词导入' : 
+                           currentUser.walletType === 'imported_private_key' ? '私钥导入' : '未知'}</Text>
+                  </div>
+                  <div style={{ marginBottom: 12 }}>
+                    <Text type="secondary">助记词状态：</Text>
+                    <Tag color={currentUser.hasMnemonic ? 'green' : 'red'}>
+                      {currentUser.hasMnemonic ? '已存储' : '未存储'}
+                    </Tag>
+                  </div>
+                  <div style={{ marginBottom: 12 }}>
+                    <Text type="secondary">私钥状态：</Text>
+                    <Tag color={currentUser.hasPrivateKey ? 'green' : 'red'}>
+                      {currentUser.hasPrivateKey ? '已存储' : '未存储'}
+                    </Tag>
+                  </div>
+                  <div style={{ marginTop: 16, padding: 12, background: '#fffbe6', borderRadius: 4, border: '1px solid #ffe58f' }}>
+                    <Text type="warning">⚠️ 点击右上角"解密查看"按钮，输入用户支付密码可查看明文助记词和私钥</Text>
+                  </div>
                 </div>
               )}
             </Card>
