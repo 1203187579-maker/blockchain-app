@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
 } from 'react-native';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
@@ -15,6 +16,17 @@ import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// 动态获取后端URL
+const getBaseUrl = () => {
+  if (process.env.EXPO_PUBLIC_BACKEND_BASE_URL) {
+    return process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+  }
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    return window.location.origin;
+  }
+  return 'http://localhost:9091';
+};
 
 // 活体检测动作
 const LIVENESS_ACTIONS = [
@@ -71,7 +83,7 @@ export default function KYCScreen() {
     
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
       
       const response = await fetch(`${baseUrl}/api/v1/kyc/status`, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -212,7 +224,7 @@ export default function KYCScreen() {
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      const baseUrl = getBaseUrl();
       
       console.log('Submitting to:', `${baseUrl}/api/v1/kyc/submit`);
       console.log('Token from AsyncStorage:', token ? `${token.substring(0, 20)}...` : 'NULL');
@@ -223,40 +235,55 @@ export default function KYCScreen() {
         return;
       }
 
-      const apiResponse = await fetch(`${baseUrl}/api/v1/kyc/submit`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          face_image: capturedBase64,
-          liveness_actions: LIVENESS_ACTIONS.map(a => a.key),
-        }),
-      });
+      // 添加超时控制
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒超时
 
-      const data = await apiResponse.json();
-      console.log('=== Response ===');
-      console.log('success:', data.success);
-      console.log('message:', data.message);
-      console.log('data:', data.data);
+      try {
+        const apiResponse = await fetch(`${baseUrl}/api/v1/kyc/submit`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            face_image: capturedBase64,
+            liveness_actions: LIVENESS_ACTIONS.map(a => a.key),
+          }),
+          signal: controller.signal,
+        });
 
-      if (data.success) {
-        // 更新用户信息
-        refreshUser?.();
-        // 提示成功并返回
-        Alert.alert('提交成功', '您的KYC申请已提交，请等待审核', [
-          { text: '确定', onPress: () => router.back() }
-        ]);
-      } else {
-        // Token无效或其他错误
-        if (data.message === '无效的 token' || data.message === '未授权访问') {
-          Alert.alert('登录已过期', '请重新登录', [
-            { text: '确定', onPress: () => router.replace('/login') }
+        clearTimeout(timeoutId);
+        const data = await apiResponse.json();
+        console.log('=== Response ===');
+        console.log('success:', data.success);
+        console.log('message:', data.message);
+        console.log('data:', data.data);
+
+        if (data.success) {
+          // 更新用户信息
+          refreshUser?.();
+          // 提示成功并返回
+          Alert.alert('提交成功', '您的KYC申请已提交，请等待审核', [
+            { text: '确定', onPress: () => router.back() }
           ]);
         } else {
-          Alert.alert('提交失败', data.message || '请稍后重试');
-          setStep('capture');
+          // Token无效或其他错误
+          if (data.message === '无效的 token' || data.message === '未授权访问') {
+            Alert.alert('登录已过期', '请重新登录', [
+              { text: '确定', onPress: () => router.replace('/login') }
+            ]);
+          } else {
+            Alert.alert('提交失败', data.message || '请稍后重试');
+            setStep('capture');
+          }
+        }
+      } catch (fetchError: any) {
+        clearTimeout(timeoutId);
+        if (fetchError.name === 'AbortError') {
+          Alert.alert('请求超时', '服务器响应时间过长，请重试');
+        } else {
+          throw fetchError;
         }
       }
     } catch (error) {
