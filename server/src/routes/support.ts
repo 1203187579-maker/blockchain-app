@@ -5,13 +5,34 @@ import { LLMClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
 
 const router = Router();
 
+// 辅助函数：从请求中获取用户ID
+async function getUserId(req: Request): Promise<string | null> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+
+  const token = authHeader.substring(7);
+  const client = getSupabaseClient();
+
+  const { data: session } = await client
+    .from('user_sessions')
+    .select('user_id')
+    .eq('token', token)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  return session?.user_id || null;
+}
+
 /**
  * GET /api/v1/support/messages
  * 获取用户的客服消息历史
+ * Headers: Authorization: Bearer <token>
  */
 router.get('/messages', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.id;
+    const userId = await getUserId(req);
     if (!userId) {
       return res.status(401).json({ success: false, message: '未授权' });
     }
@@ -24,9 +45,6 @@ router.get('/messages', async (req: Request, res: Response) => {
       .order('created_at', { ascending: true });
 
     if (error) throw error;
-
-    // 标记用户消息为已读（管理员看的）
-    // 用户获取消息时，不改变已读状态
 
     res.json({
       success: true,
@@ -49,10 +67,11 @@ router.get('/messages', async (req: Request, res: Response) => {
 /**
  * POST /api/v1/support/messages
  * 用户发送客服消息
+ * Headers: Authorization: Bearer <token>
  */
 router.post('/messages', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.id;
+    const userId = await getUserId(req);
     if (!userId) {
       return res.status(401).json({ success: false, message: '未授权' });
     }
@@ -224,10 +243,11 @@ router.post('/messages', async (req: Request, res: Response) => {
 /**
  * GET /api/v1/support/unread-count
  * 获取用户未读消息数量
+ * Headers: Authorization: Bearer <token>
  */
 router.get('/unread-count', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.id;
+    const userId = await getUserId(req);
     if (!userId) {
       return res.status(401).json({ success: false, message: '未授权' });
     }
@@ -255,10 +275,11 @@ router.get('/unread-count', async (req: Request, res: Response) => {
 /**
  * POST /api/v1/support/mark-read
  * 标记消息为已读
+ * Headers: Authorization: Bearer <token>
  */
 router.post('/mark-read', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.id;
+    const userId = await getUserId(req);
     if (!userId) {
       return res.status(401).json({ success: false, message: '未授权' });
     }
