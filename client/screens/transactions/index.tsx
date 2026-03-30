@@ -137,14 +137,9 @@ export default function TransactionsScreen() {
           <ThemedText variant="h2" style={{ color: '#FFFFFF' }}>交易记录</ThemedText>
         </View>
 
-        {/* 筛选栏 - 横向滚动 */}
+        {/* 筛选栏 - 横排显示 */}
         <View style={styles.filterWrap}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.filterScroll}
-            contentContainerStyle={styles.filterContent}
-          >
+          <View style={styles.filterRow}>
             {FILTER_OPTIONS.map((opt) => (
               <TouchableOpacity
                 key={opt.key}
@@ -156,7 +151,7 @@ export default function TransactionsScreen() {
                 </Text>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </View>
         </View>
 
         {/* 列表 */}

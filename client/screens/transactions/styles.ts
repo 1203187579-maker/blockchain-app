@@ -17,27 +17,24 @@ export const createStyles = (theme: Theme) => {
     },
     filterWrap: {
       marginBottom: Spacing.lg,
+      paddingHorizontal: Spacing.lg,
     },
-    filterScroll: {
-      paddingLeft: Spacing.lg,
-    },
-    filterContent: {
-      paddingRight: Spacing.lg,
+    filterRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 8,
     },
     filterButton: {
-      paddingVertical: 8,
-      paddingHorizontal: 16,
-      borderRadius: 20,
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 16,
       backgroundColor: '#1F2937',
-      marginRight: 8,
     },
     filterButtonActive: {
       backgroundColor: '#F59E0B',
     },
     filterButtonText: {
-      fontSize: 14,
+      fontSize: 13,
       color: '#9CA3AF',
     },
     filterButtonTextActive: {
