@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   Text,
+  TouchableOpacity,
 } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -153,13 +154,13 @@ export default function TransactionsScreen() {
           contentContainerStyle={styles.filterContainer}
         >
           {FILTER_OPTIONS.map((option) => (
-            <View
+            <TouchableOpacity
               key={option.key}
               style={[
                 styles.filterButton,
                 activeFilter === option.key && styles.filterButtonActive,
               ]}
-              onTouchEnd={() => setActiveFilter(option.key)}
+              onPress={() => setActiveFilter(option.key)}
             >
               <Text
                 style={[
@@ -169,7 +170,7 @@ export default function TransactionsScreen() {
               >
                 {option.label}
               </Text>
-            </View>
+            </TouchableOpacity>
           ))}
         </ScrollView>
 
