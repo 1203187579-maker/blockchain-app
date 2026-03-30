@@ -701,6 +701,15 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'space-between',
       alignItems: 'center',
     },
+    confirmInputRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      backgroundColor: '#1A1A1A',
+      borderRadius: BorderRadius.lg,
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.sm,
+    },
     confirmLabel: {
       color: '#6B7280',
       fontSize: 13,
@@ -713,6 +722,15 @@ export const createStyles = (theme: Theme) => {
       color: '#F59E0B',
       fontSize: 18,
       fontWeight: '600',
+    },
+    amountInput: {
+      flex: 1,
+      textAlign: 'right',
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '600',
+      paddingVertical: Spacing.xs,
+      marginLeft: Spacing.md,
     },
     
     // Submit Button

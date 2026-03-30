@@ -84,6 +84,7 @@ export default function C2CScreen() {
   // 表单状态
   const [buyAmount, setBuyAmount] = useState('');
   const [buyPrice, setBuyPrice] = useState('7.25');
+  const [sellAmount, setSellAmount] = useState('');
   const [submitting, setSubmitting] = useState(false);
   
   // 聊天相关
@@ -188,16 +189,28 @@ export default function C2CScreen() {
   const handleSell = async () => {
     if (!selectedOrder) return;
     
+    // 验证出售数量
+    const amount = sellAmount ? parseFloat(sellAmount) : parseFloat(selectedOrder.amount);
+    if (amount <= 0) {
+      showAlert('错误', '请输入有效的出售数量');
+      return;
+    }
+    if (amount > parseFloat(selectedOrder.amount)) {
+      showAlert('错误', '出售数量不能超过买单数量');
+      return;
+    }
+    
     try {
       setSubmitting(true);
-      const result = await c2cApi.sell(selectedOrder.id);
+      const result = await c2cApi.sell(selectedOrder.id, sellAmount || undefined);
       if (result.success) {
         showAlert('成功', '订单已创建，请等待买家付款');
         setShowSellModal(false);
         setSelectedOrder(null);
+        setSellAmount('');
         loadData();
       } else {
-        showAlert('出售失败', result.error || '请稀后重试');
+        showAlert('出售失败', result.error || '请稍后重试');
       }
     } catch (error: any) {
       showAlert('出售失败', error.message || '网络错误');
@@ -1201,7 +1214,7 @@ export default function C2CScreen() {
               <>
                 <View style={styles.confirmInfo}>
                   <View style={styles.confirmRow}>
-                    <ThemedText variant="caption" style={styles.confirmLabel}>数量</ThemedText>
+                    <ThemedText variant="caption" style={styles.confirmLabel}>买单数量</ThemedText>
                     <ThemedText variant="smallMedium" style={styles.confirmValue}>
                       {selectedOrder.amount} ARA
                     </ThemedText>
@@ -1212,10 +1225,25 @@ export default function C2CScreen() {
                       ¥{selectedOrder.price}
                     </ThemedText>
                   </View>
+                  
+                  {/* 出售数量输入 */}
+                  <View style={styles.confirmInputRow}>
+                    <ThemedText variant="caption" style={styles.confirmLabel}>出售数量</ThemedText>
+                    <TextInput
+                      style={styles.amountInput}
+                      value={sellAmount}
+                      onChangeText={setSellAmount}
+                      placeholder={`最多 ${selectedOrder.amount}`}
+                      placeholderTextColor="#6B7280"
+                      keyboardType="numeric"
+                    />
+                  </View>
+                  
+                  {/* 计算总金额 */}
                   <View style={styles.confirmRow}>
-                    <ThemedText variant="caption" style={styles.confirmLabel}>总金额</ThemedText>
+                    <ThemedText variant="caption" style={styles.confirmLabel}>预计总金额</ThemedText>
                     <ThemedText variant="title" style={styles.confirmValueHighlight}>
-                      ¥{selectedOrder.total_price}
+                      ¥{sellAmount ? (parseFloat(sellAmount) * parseFloat(String(selectedOrder.price))).toFixed(2) : selectedOrder.total_price}
                     </ThemedText>
                   </View>
                 </View>

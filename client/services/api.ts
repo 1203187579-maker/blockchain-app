@@ -474,12 +474,12 @@ export const c2cApi = {
   /**
    * 出售（匹配买单）
    * POST /api/v1/c2c/sell
-   * Body: buy_order_id
+   * Body: buy_order_id, amount?
    */
-  sell: (buyOrderId: string) =>
+  sell: (buyOrderId: string, amount?: string) =>
     request<{ order: C2COrder }>('/c2c/sell', {
       method: 'POST',
-      body: { buy_order_id: buyOrderId },
+      body: { buy_order_id: buyOrderId, amount },
     }),
 
   /**
