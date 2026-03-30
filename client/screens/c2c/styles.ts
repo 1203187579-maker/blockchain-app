@@ -238,6 +238,49 @@ export const createStyles = (theme: Theme) => {
       borderTopWidth: 1,
       borderTopColor: '#2A2A2A',
     },
+    // 收款方式展开/收起样式
+    paymentMethodHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+    },
+    paymentMethodHeaderLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+    },
+    paymentMethodTitle: {
+      color: '#FFFFFF',
+    },
+    selectedPaymentBadge: {
+      backgroundColor: 'rgba(245, 158, 11, 0.15)',
+      paddingHorizontal: Spacing.xs,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.sm,
+      marginLeft: Spacing.xs,
+    },
+    selectedPaymentText: {
+      color: '#F59E0B',
+    },
+    paymentMethodContent: {
+      marginTop: Spacing.sm,
+      paddingTop: Spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: '#2A2A2A',
+    },
+    paymentInfoRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: Spacing.xs,
+    },
+    paymentInfoLabel: {
+      color: '#6B7280',
+    },
+    paymentInfoValue: {
+      color: '#D1D5DB',
+    },
     orderDetailRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
