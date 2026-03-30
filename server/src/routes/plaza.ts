@@ -411,7 +411,6 @@ router.post('/groups/:groupId/bots', async (req: Request, res: Response) => {
     const { error } = await client
       .from('chat_group_bots')
       .insert({
-        id: `gbot_${Date.now()}_${Math.random().toString(36).substring(7)}`,
         group_id: groupId,
         bot_id: botId,
         added_by: userId,
@@ -1710,7 +1709,6 @@ router.post('/groups/:groupId/bots', async (req: Request, res: Response) => {
     const { error } = await client
       .from('chat_group_bots')
       .insert({
-        id: `gbot_${Date.now()}_${Math.random().toString(36).substring(7)}`,
         group_id: groupId,
         bot_id: botId,
         added_by: userId,

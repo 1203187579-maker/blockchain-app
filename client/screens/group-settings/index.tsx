@@ -128,14 +128,20 @@ export default function GroupSettingsScreen() {
     fetchData();
   }, [fetchData]);
 
-  const isOwner = group?.ownerId && user?.id && group.ownerId === user.id;
-  const currentMember = members.find(m => m.userId === user?.id);
+  // 比较UUID时忽略连字符差异
+  const normalizeUuid = (uuid: string | undefined) => uuid?.replace(/-/g, '').toLowerCase();
+  const normalizedOwnerId = normalizeUuid(group?.ownerId);
+  const normalizedUserId = normalizeUuid(user?.id);
+  const isOwner = normalizedOwnerId && normalizedUserId && normalizedOwnerId === normalizedUserId;
+  const currentMember = members.find(m => normalizeUuid(m.userId) === normalizedUserId);
   const isAdmin = currentMember?.role === 'admin';
   const canManageBots = isOwner || isAdmin;
   
   console.log('[GroupSettings] Permission check:', {
     userId: user?.id,
+    normalizedUserId,
     ownerId: group?.ownerId,
+    normalizedOwnerId,
     isOwner,
     currentMemberRole: currentMember?.role,
     isAdmin,
