@@ -1754,4 +1754,105 @@ router.delete('/ai-bots/:id', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 群组管理 ====================
+
+/**
+ * GET /api/v1/admin/chat-groups
+ * 获取群组列表
+ */
+router.get('/chat-groups', async (req: Request, res: Response) => {
+  try {
+    const { page = 1, pageSize = 10, search } = req.query;
+    const client = getSupabaseClient();
+
+    let query = client
+      .from('chat_groups')
+      .select('*', { count: 'exact' });
+
+    if (search) {
+      query = query.ilike('name', `%${search}%`);
+    }
+
+    const offset = (Number(page) - 1) * Number(pageSize);
+    
+    const { data: groups, count, error } = await query
+      .order('created_at', { ascending: false })
+      .range(offset, offset + Number(pageSize) - 1);
+
+    if (error) throw error;
+
+    // 获取群主信息
+    const ownerIds = [...new Set((groups || []).map((g: any) => g.owner_id))];
+    let ownerMap: Record<string, any> = {};
+    if (ownerIds.length > 0) {
+      const { data: owners } = await client
+        .from('users')
+        .select('id, nickname, phone')
+        .in('id', ownerIds);
+      (owners || []).forEach((o: any) => {
+        ownerMap[o.id] = o;
+      });
+    }
+
+    const result = (groups || []).map((g: any) => ({
+      id: g.id,
+      name: g.name,
+      description: g.description,
+      avatarUrl: g.avatar_url,
+      ownerId: g.owner_id,
+      owner: ownerMap[g.owner_id],
+      memberCount: g.member_count,
+      isPublic: g.is_public,
+      createdAt: g.created_at,
+    }));
+
+    res.json({
+      success: true,
+      data: {
+        groups: result,
+        total: count || 0,
+      },
+    });
+  } catch (error) {
+    console.error('Get chat groups error:', error);
+    res.status(500).json({ success: false, message: '获取群组列表失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/admin/chat-groups/:id
+ * 解散群组
+ */
+router.delete('/chat-groups/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    // 删除所有成员
+    await client
+      .from('chat_group_members')
+      .delete()
+      .eq('group_id', id);
+
+    // 删除所有消息
+    await client
+      .from('chat_messages')
+      .delete()
+      .eq('group_id', id);
+
+    // 删除群组
+    const { error } = await client
+      .from('chat_groups')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '群组已解散' });
+  } catch (error) {
+    console.error('Delete chat group error:', error);
+    res.status(500).json({ success: false, message: '解散群组失败' });
+  }
+});
+
 export default router;
