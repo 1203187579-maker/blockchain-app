@@ -189,9 +189,15 @@ export default function C2CScreen() {
   const handleSell = async () => {
     if (!selectedOrder) return;
     
+    // 必须输入出售数量
+    if (!sellAmount || sellAmount.trim() === '') {
+      showAlert('提示', '请输入出售数量');
+      return;
+    }
+    
     // 验证出售数量
-    const amount = sellAmount ? parseFloat(sellAmount) : parseFloat(selectedOrder.amount);
-    if (amount <= 0) {
+    const amount = parseFloat(sellAmount);
+    if (isNaN(amount) || amount <= 0) {
       showAlert('错误', '请输入有效的出售数量');
       return;
     }
@@ -202,7 +208,7 @@ export default function C2CScreen() {
     
     try {
       setSubmitting(true);
-      const result = await c2cApi.sell(selectedOrder.id, sellAmount || undefined);
+      const result = await c2cApi.sell(selectedOrder.id, sellAmount);
       if (result.success) {
         showAlert('成功', '订单已创建，请等待买家付款');
         setShowSellModal(false);

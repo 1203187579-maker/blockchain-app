@@ -197,8 +197,16 @@ router.post('/sell', async (req: Request, res: Response) => {
       return res.status(400).json(errorResponse('买单已过期'));
     }
 
-    // 确定出售数量
-    const sellAmount = amount ? parseFloat(amount) : parseFloat(buyOrder.amount);
+    // 必须提供出售数量
+    if (!amount) {
+      return res.status(400).json(errorResponse('请输入出售数量'));
+    }
+
+    const sellAmount = parseFloat(amount);
+    if (isNaN(sellAmount) || sellAmount <= 0) {
+      return res.status(400).json(errorResponse('出售数量无效'));
+    }
+    
     if (sellAmount > parseFloat(buyOrder.amount)) {
       return res.status(400).json(errorResponse('出售数量超过买单数量'));
     }
