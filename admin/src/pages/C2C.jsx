@@ -135,20 +135,20 @@ export default function C2C() {
       render: (status) => {
         const colors = { 
           pending: 'orange', 
-          pending_payment: 'blue',
+          pending_payment: 'orange',
           matched: 'blue',
           active: 'blue', 
-          paid: 'cyan',
+          paid: 'blue',
           completed: 'green', 
           cancelled: 'red',
           appealing: 'red'
         };
         const texts = { 
           pending: '待匹配', 
-          pending_payment: '进行中',
+          pending_payment: '待付款',
           matched: '已匹配',
           active: '进行中', 
-          paid: '已付款',
+          paid: '进行中',
           completed: '已完成', 
           cancelled: '已取消',
           appealing: '申诉中'
@@ -196,8 +196,8 @@ export default function C2C() {
         };
         const texts = { 
           pending: '待匹配', 
-          matched: '已匹配',
-          pending_payment: '进行中',
+          matched: '进行中',
+          pending_payment: '待付款',
           paid: '已付款', 
           completed: '已完成', 
           cancelled: '已取消' 
