@@ -1,5 +1,23 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, StatusBar, Pressable } from 'react-native';
+import { View, Text, StyleSheet, StatusBar } from 'react-native';
+
+// 使用原生 web 方式处理点击
+const WebButton = ({ title, onPress, style }: { title: string; onPress: () => void; style?: any }) => {
+  return (
+    <View 
+      style={style}
+      // @ts-ignore - web only
+      onClick={onPress}
+      // @ts-ignore - web only
+      onTouchEnd={(e: any) => {
+        e.preventDefault();
+        onPress();
+      }}
+    >
+      <Text style={styles.buttonText}>{title}</Text>
+    </View>
+  );
+};
 
 export default function LoginScreen() {
   const [count, setCount] = useState(0);
@@ -8,29 +26,32 @@ export default function LoginScreen() {
     <View style={styles.container}>
       <StatusBar style="light" backgroundColor="#000000" />
       
-      <Text style={styles.title}>点击测试</Text>
+      <Text style={styles.title}>点击测试 (Web模式)</Text>
       <Text style={styles.count}>点击次数: {count}</Text>
       
-      <Pressable 
-        style={({ pressed }) => [
-          styles.button,
-          pressed && styles.buttonPressed
-        ]}
-        onPress={() => setCount(c => c + 1)}
-      >
-        <Text style={styles.buttonText}>点击我</Text>
-      </Pressable>
+      <View style={styles.row}>
+        <View 
+          style={styles.button}
+          // @ts-ignore
+          onClick={() => setCount(c => c + 1)}
+          // @ts-ignore
+          onTouchEnd={(e: any) => { e.preventDefault(); setCount(c => c + 1); }}
+        >
+          <Text style={styles.buttonText}>+1</Text>
+        </View>
+        
+        <View 
+          style={[styles.button, styles.resetButton]}
+          // @ts-ignore
+          onClick={() => setCount(0)}
+          // @ts-ignore
+          onTouchEnd={(e: any) => { e.preventDefault(); setCount(0); }}
+        >
+          <Text style={styles.buttonText}>重置</Text>
+        </View>
+      </View>
 
-      <Pressable 
-        style={({ pressed }) => [
-          styles.button, 
-          styles.resetButton,
-          pressed && styles.buttonPressed
-        ]}
-        onPress={() => setCount(0)}
-      >
-        <Text style={styles.buttonText}>重置</Text>
-      </Pressable>
+      <Text style={styles.hint}>如果点击有效，说明是 React Native 组件兼容性问题</Text>
     </View>
   );
 }
@@ -51,28 +72,32 @@ const styles = StyleSheet.create({
   },
   count: {
     color: '#F59E0B',
-    fontSize: 18,
+    fontSize: 32,
+    fontWeight: 'bold',
     marginBottom: 30,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: 20,
   },
   button: {
     backgroundColor: '#22C55E',
-    paddingHorizontal: 40,
+    paddingHorizontal: 32,
     paddingVertical: 16,
     borderRadius: 12,
-    cursor: 'pointer',
   },
   resetButton: {
-    marginTop: 20, 
     backgroundColor: '#F59E0B',
-  },
-  buttonPressed: {
-    opacity: 0.7,
-    transform: [{ scale: 0.98 }],
   },
   buttonText: {
     color: '#000000',
     fontSize: 18,
     fontWeight: '600',
-    userSelect: 'none',
+  },
+  hint: {
+    color: '#6B7280',
+    fontSize: 12,
+    marginTop: 40,
+    textAlign: 'center',
   },
 });
