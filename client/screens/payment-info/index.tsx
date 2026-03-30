@@ -276,9 +276,12 @@ export default function PaymentInfoScreen() {
           const isEditing = editingType === config.type;
           
           return (
-            <View 
+            <TouchableOpacity 
               key={config.type}
               style={[styles.paymentCard, existingInfo && styles.paymentCardActive]}
+              onPress={() => !isEditing && startEdit(config.type)}
+              activeOpacity={0.7}
+              disabled={isEditing}
             >
               <View style={styles.paymentHeader}>
                 <View style={styles.paymentHeaderLeft}>
@@ -386,20 +389,29 @@ export default function PaymentInfoScreen() {
                   </View>
                 </>
               ) : (
-                <TouchableOpacity onPress={() => startEdit(config.type)}>
+                <>
                   {existingInfo ? (
-                    <ThemedText variant="small" style={{ color: '#9CA3AF' }}>
-                      {existingInfo.account_info}
-                      {existingInfo.account_name && ` (${existingInfo.account_name})`}
-                    </ThemedText>
+                    <View style={styles.existingInfoRow}>
+                      <FontAwesome6 name="copy" size={12} color="#6B7280" />
+                      <ThemedText variant="small" style={{ color: '#9CA3AF', marginLeft: 8 }}>
+                        {existingInfo.account_info}
+                        {existingInfo.account_name && ` (${existingInfo.account_name})`}
+                      </ThemedText>
+                    </View>
                   ) : (
-                    <ThemedText variant="small" style={{ color: '#6B7280' }}>
-                      点击设置
-                    </ThemedText>
+                    <View style={styles.emptyInfoRow}>
+                      <FontAwesome6 name="plus-circle" size={14} color="#F59E0B" />
+                      <ThemedText variant="small" style={{ color: '#F59E0B', marginLeft: 8 }}>
+                        点击设置收款方式
+                      </ThemedText>
+                    </View>
                   )}
-                </TouchableOpacity>
+                  <View style={styles.clickHint}>
+                    <FontAwesome6 name="chevron-right" size={12} color="#6B7280" />
+                  </View>
+                </>
               )}
-            </View>
+            </TouchableOpacity>
           );
         })}
       </ScrollView>

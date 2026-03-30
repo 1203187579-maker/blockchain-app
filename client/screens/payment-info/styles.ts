@@ -69,6 +69,26 @@ export const createStyles = (theme: Theme) => {
       fontSize: 12,
     },
     
+    // Payment Card Touch Area
+    paymentCardTouchArea: {
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.xs,
+    },
+    existingInfoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    emptyInfoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    clickHint: {
+      position: 'absolute',
+      right: 0,
+      top: '50%',
+      marginTop: -8,
+    },
+    
     // Input
     inputContainer: {
       marginTop: Spacing.sm,
