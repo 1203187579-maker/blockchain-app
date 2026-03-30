@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Card, Statistic, Table, Tag, Spin, Progress } from 'antd';
+import { Row, Col, Card, Statistic, Table, Tag, Spin, Progress, Result, Button } from 'antd';
 import {
   UserOutlined,
   WalletOutlined,
@@ -10,11 +10,13 @@ import {
   RiseOutlined,
   FallOutlined,
   LockOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [stats, setStats] = useState({});
 
   useEffect(() => {
@@ -22,11 +24,18 @@ export default function Dashboard() {
   }, []);
 
   const fetchStats = async () => {
+    setLoading(true);
+    setError(null);
     try {
       const res = await api.getDashboardStats();
-      setStats(res.data || {});
-    } catch (error) {
-      console.error('Failed to fetch stats:', error);
+      if (res && res.data) {
+        setStats(res.data);
+      } else {
+        setStats({});
+      }
+    } catch (err) {
+      console.error('Failed to fetch stats:', err);
+      setError(err.message || '获取数据失败');
     } finally {
       setLoading(false);
     }
@@ -36,7 +45,23 @@ export default function Dashboard() {
     return (
       <div style={{ textAlign: 'center', padding: 50 }}>
         <Spin size="large" />
+        <div style={{ marginTop: 16, color: '#666' }}>加载中...</div>
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Result
+        status="error"
+        title="加载失败"
+        subTitle={error}
+        extra={
+          <Button type="primary" icon={<ReloadOutlined />} onClick={fetchStats}>
+            重试
+          </Button>
+        }
+      />
     );
   }
 
@@ -55,37 +80,37 @@ export default function Dashboard() {
   const recentOrders = stats.recentOrders || [];
 
   const userColumns = [
-    { title: 'ID', dataIndex: 'id', width: 60 },
-    { title: '用户名', dataIndex: 'username' },
-    { title: '邮箱', dataIndex: 'email' },
+    { title: 'ID', dataIndex: 'id', width: 60, render: (v) => v ? String(v).slice(0, 8) : '-' },
+    { title: '用户名', dataIndex: 'nickname', render: (v) => v || '-' },
+    { title: '邮箱', dataIndex: 'email', render: (v) => v || '-' },
     { 
       title: '状态', 
-      dataIndex: 'status',
-      render: (status) => (
-        <Tag color={status === 'active' ? 'green' : 'red'}>
-          {status === 'active' ? '活跃' : '禁用'}
+      dataIndex: 'is_active',
+      render: (isActive) => (
+        <Tag color={isActive ? 'green' : 'red'}>
+          {isActive ? '活跃' : '禁用'}
         </Tag>
       )
     },
-    { title: '注册时间', dataIndex: 'createdAt', width: 180 },
+    { title: '注册时间', dataIndex: 'created_at', width: 180, render: (v) => v || '-' },
   ];
 
   const orderColumns = [
-    { title: 'ID', dataIndex: 'id', width: 60 },
+    { title: 'ID', dataIndex: 'id', width: 60, render: (v) => v ? String(v).slice(0, 8) : '-' },
     { title: '类型', dataIndex: 'type', render: (v) => v === 'buy' ? '购买' : '出售' },
-    { title: '代币', dataIndex: 'token' },
-    { title: '数量', dataIndex: 'amount' },
-    { title: '单价', dataIndex: 'price' },
+    { title: '代币', dataIndex: 'token', render: (v) => v || '-' },
+    { title: '数量', dataIndex: 'amount', render: (v) => v || '-' },
+    { title: '单价', dataIndex: 'price', render: (v) => v || '-' },
     { 
       title: '状态', 
       dataIndex: 'status',
       render: (status) => {
         const colors = { pending: 'orange', completed: 'green', cancelled: 'red' };
         const texts = { pending: '待处理', completed: '已完成', cancelled: '已取消' };
-        return <Tag color={colors[status]}>{texts[status]}</Tag>;
+        return <Tag color={colors[status] || 'default'}>{texts[status] || status || '-'}</Tag>;
       }
     },
-    { title: '时间', dataIndex: 'createdAt', width: 180 },
+    { title: '时间', dataIndex: 'createdAt', width: 180, render: (v) => v || '-' },
   ];
 
   return (
@@ -119,6 +144,7 @@ export default function Dashboard() {
               rowKey="id"
               pagination={false}
               size="small"
+              locale={{ emptyText: '暂无数据' }}
             />
           </Card>
         </Col>
@@ -133,6 +159,7 @@ export default function Dashboard() {
               rowKey="id"
               pagination={false}
               size="small"
+              locale={{ emptyText: '暂无数据' }}
             />
           </Card>
         </Col>
