@@ -56,9 +56,10 @@ export interface ReferralStats {
 export interface Wallet {
   id: string;
   user_id: string;
-  wallet_type: 'created' | 'imported';
+  wallet_type: 'created' | 'imported' | 'imported_mnemonic' | 'imported_private_key';
   address: string;
   is_primary: boolean;
+  has_mnemonic?: boolean;
   created_at: string;
 }
 
@@ -293,14 +294,36 @@ export const walletApi = {
     }),
 
   /**
-   * 导入钱包
+   * 导入钱包（支持助记词或私钥）
    * POST /api/v1/wallets/import
-   * Body: mnemonic?, private_key?, keystore?, password
+   * Body: mnemonic?, private_key?, password
    */
-  import: (data: { mnemonic?: string; private_key?: string; keystore?: string; password: string }) =>
+  import: (data: { mnemonic?: string; private_key?: string; password: string }) =>
     request<{ wallet: Wallet }>('/wallets/import', {
       method: 'POST',
       body: data,
+    }),
+
+  /**
+   * 导出助记词
+   * POST /api/v1/wallets/export-mnemonic
+   * Body: password
+   */
+  exportMnemonic: (password: string) =>
+    request<{ mnemonic: string; address: string }>('/wallets/export-mnemonic', {
+      method: 'POST',
+      body: { password },
+    }),
+
+  /**
+   * 导出私钥
+   * POST /api/v1/wallets/export-private-key
+   * Body: password
+   */
+  exportPrivateKey: (password: string) =>
+    request<{ private_key: string; address: string }>('/wallets/export-private-key', {
+      method: 'POST',
+      body: { password },
     }),
 
   /**
