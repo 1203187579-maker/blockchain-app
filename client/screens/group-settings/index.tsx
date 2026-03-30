@@ -876,7 +876,7 @@ export default function GroupSettingsScreen() {
               <ThemedText variant="caption" style={styles.settingDesc}>100人以上需花费ARA扩容</ThemedText>
             </View>
             <View style={styles.settingRight}>
-              <ThemedText variant="small" style={styles.settingValue}>{group.capacity || 50000}</ThemedText>
+              <ThemedText variant="small" style={styles.settingValue}>{members.length}/{group.capacity || 100}</ThemedText>
               <FontAwesome6 name="chevron-right" size={14} color="#6B7280" />
             </View>
           </TouchableOpacity>
@@ -1155,8 +1155,8 @@ export default function GroupSettingsScreen() {
             
             <View style={styles.capacityInfo}>
               <View style={styles.capacityInfoRow}>
-                <ThemedText variant="body" style={styles.capacityInfoLabel}>当前容量</ThemedText>
-                <ThemedText variant="h4" style={styles.capacityInfoValue}>{group?.capacity || 100}</ThemedText>
+                <ThemedText variant="body" style={styles.capacityInfoLabel}>当前成员</ThemedText>
+                <ThemedText variant="h4" style={styles.capacityInfoValue}>{members.length}/{group?.capacity || 100}</ThemedText>
               </View>
               <View style={styles.capacityInfoRow}>
                 <ThemedText variant="body" style={styles.capacityInfoLabel}>ARA余额</ThemedText>
