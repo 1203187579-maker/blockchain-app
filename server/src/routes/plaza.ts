@@ -1,9 +1,26 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
+import multer from 'multer';
 import { getSupabaseClient } from '../storage/database/supabase-client';
+import { S3Storage } from 'coze-coding-dev-sdk';
 import { LLMClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
 
 const router = Router();
+
+// 配置multer
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB
+});
+
+// 初始化 S3 对象存储
+const storage = new S3Storage({
+  endpointUrl: process.env.COZE_BUCKET_ENDPOINT_URL,
+  accessKey: "",
+  secretKey: "",
+  bucketName: process.env.COZE_BUCKET_NAME,
+  region: "cn-beijing",
+});
 
 // 辅助函数：从请求中获取用户ID
 async function getUserId(req: Request): Promise<string | null> {
@@ -2159,6 +2176,80 @@ router.post('/groups/:groupId/leave', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Leave group error:', error);
     res.status(500).json({ success: false, message: '退出群组失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/avatar
+ * 上传群头像（仅群主）
+ */
+router.post('/groups/:groupId/avatar', upload.single('avatar'), async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: '未找到上传文件' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查是否是群主
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .single();
+
+    if (!membership || membership.role !== 'owner') {
+      return res.status(403).json({ success: false, message: '只有群主可以更换群头像' });
+    }
+
+    const { buffer, originalname, mimetype } = req.file;
+    
+    // 生成文件名
+    const ext = originalname.split('.').pop() || 'jpg';
+    const fileName = `group-avatars/${groupId}/${Date.now()}.${ext}`;
+    
+    let avatarUrl: string;
+    
+    try {
+      // 上传到 S3 对象存储
+      const fileKey = await storage.uploadFile({
+        fileContent: buffer,
+        fileName: fileName,
+        contentType: mimetype,
+      });
+
+      // 生成签名 URL（有效期 30 天）
+      avatarUrl = await storage.generatePresignedUrl({
+        key: fileKey,
+        expireTime: 30 * 24 * 60 * 60, // 30 天
+      });
+    } catch (storageError) {
+      console.error('Upload avatar to S3 storage error:', storageError);
+      // 降级：返回 base64 数据 URL
+      const base64 = buffer.toString('base64');
+      avatarUrl = `data:${mimetype};base64,${base64}`;
+    }
+
+    // 更新群头像
+    const { error: updateError } = await client
+      .from('chat_groups')
+      .update({ avatar_url: avatarUrl, updated_at: new Date().toISOString() })
+      .eq('id', groupId);
+
+    if (updateError) throw updateError;
+
+    res.json({ success: true, message: '头像已更新', data: { avatarUrl } });
+  } catch (error) {
+    console.error('Upload group avatar error:', error);
+    res.status(500).json({ success: false, message: '上传头像失败' });
   }
 });
 

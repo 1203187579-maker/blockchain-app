@@ -9,9 +9,11 @@ import {
   Alert,
   FlatList,
   Switch,
+  Image,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
@@ -19,6 +21,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
+import { createFormDataFile } from '@/utils';
 import { createStyles } from './styles';
 
 interface Member {
@@ -567,6 +570,60 @@ export default function GroupSettingsScreen() {
     }
   };
 
+  // 更换群头像
+  const handlePickAvatar = async () => {
+    if (!isOwner) return;
+
+    // 请求相册权限
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('权限不足', '需要相册权限才能选择头像');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      await uploadAvatar(result.assets[0].uri);
+    }
+  };
+
+  const uploadAvatar = async (uri: string) => {
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+
+      // 创建 FormData
+      const formData = new FormData();
+      const file = await createFormDataFile(uri, 'avatar.jpg', 'image/jpeg');
+      formData.append('avatar', file as any);
+
+      const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/avatar`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        fetchData();
+        Alert.alert('成功', '群头像已更新');
+      } else {
+        Alert.alert('错误', data.message || '上传失败');
+      }
+    } catch (error) {
+      console.error('Upload avatar error:', error);
+      Alert.alert('错误', '上传失败');
+    }
+  };
+
   const handleSaveEdit = async () => {
     if (!editName.trim()) {
       Alert.alert('错误', '群名称不能为空');
@@ -792,9 +849,20 @@ export default function GroupSettingsScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Group Info Card */}
         <TouchableOpacity style={styles.groupInfoCard} onPress={isOwner ? handleEditGroup : undefined}>
-          <View style={styles.groupAvatar}>
-            <ThemedText style={styles.groupAvatarText}>{getInitial(group.name)}</ThemedText>
-          </View>
+          <TouchableOpacity style={styles.groupAvatarContainer} onPress={isOwner ? handlePickAvatar : undefined}>
+            {group.avatarUrl ? (
+              <Image source={{ uri: group.avatarUrl }} style={styles.groupAvatarImage} />
+            ) : (
+              <View style={styles.groupAvatar}>
+                <ThemedText style={styles.groupAvatarText}>{getInitial(group.name)}</ThemedText>
+              </View>
+            )}
+            {isOwner && (
+              <View style={styles.avatarEditIcon}>
+                <FontAwesome6 name="camera" size={10} color="#FFFFFF" />
+              </View>
+            )}
+          </TouchableOpacity>
           <View style={styles.groupInfoContent}>
             <ThemedText variant="h4" style={styles.groupName}>{group.name}</ThemedText>
             <ThemedText variant="small" style={styles.groupMemberCount}>{members.length} 人</ThemedText>

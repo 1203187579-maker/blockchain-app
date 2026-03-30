@@ -61,6 +61,9 @@ export const createStyles = (theme: Theme) => {
       backgroundColor: '#1A1A1A',
       borderRadius: BorderRadius.lg,
     },
+    groupAvatarContainer: {
+      position: 'relative',
+    },
     groupAvatar: {
       width: 56,
       height: 56,
@@ -68,6 +71,24 @@ export const createStyles = (theme: Theme) => {
       backgroundColor: '#F59E0B',
       justifyContent: 'center',
       alignItems: 'center',
+    },
+    groupAvatarImage: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+    },
+    avatarEditIcon: {
+      position: 'absolute',
+      bottom: 0,
+      right: 0,
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: '#FFFFFF',
     },
     groupAvatarText: {
       fontSize: 24,
