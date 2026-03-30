@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Tabs, Input, Select, Alert } from 'antd';
-import { EyeOutlined, CheckOutlined, CloseOutlined, SearchOutlined, WarningOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Tabs, Input, Select, Alert, Tooltip } from 'antd';
+import { EyeOutlined, CheckOutlined, CloseOutlined, SearchOutlined, WarningOutlined, CopyOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
@@ -21,6 +21,33 @@ export default function C2C() {
   const [detailVisible, setDetailVisible] = useState(false);
   const [currentOrder, setCurrentOrder] = useState(null);
   const [activeTab, setActiveTab] = useState('sell');
+
+  // 复制到剪贴板
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text).then(() => {
+      message.success('已复制到剪贴板');
+    }).catch(() => {
+      message.error('复制失败');
+    });
+  };
+
+  // ID显示组件（可复制）
+  const IdCell = ({ id, color = '#666' }) => (
+    <Tooltip title="点击复制">
+      <span 
+        style={{ 
+          fontSize: 11, 
+          color, 
+          cursor: 'pointer',
+          fontFamily: 'monospace',
+          wordBreak: 'break-all'
+        }}
+        onClick={() => copyToClipboard(id)}
+      >
+        {id}
+      </span>
+    </Tooltip>
+  );
 
   useEffect(() => {
     if (activeTab === 'sell') {
@@ -124,22 +151,22 @@ export default function C2C() {
 
   const orderColumns = [
     { 
-      title: 'ID', 
+      title: '订单ID', 
       dataIndex: 'id', 
-      width: 120,
-      render: (id) => <span style={{ fontSize: 12, color: '#666' }}>{id?.slice(0, 12)}...</span>
+      width: 200,
+      render: (id) => <IdCell id={id} color="#666" />
     },
     { 
       title: '卖家ID', 
       dataIndex: 'sellerId',
-      width: 120,
-      render: (id) => <span style={{ fontSize: 12, color: '#F59E0B' }}>{id?.slice(0, 12)}...</span>
+      width: 200,
+      render: (id) => <IdCell id={id} color="#F59E0B" />
     },
     { 
       title: '买家ID', 
       dataIndex: 'buyerId',
-      width: 120,
-      render: (id) => <span style={{ fontSize: 12, color: '#3B82F6' }}>{id?.slice(0, 12)}...</span>
+      width: 200,
+      render: (id) => <IdCell id={id} color="#3B82F6" />
     },
     { 
       title: '代币', 
@@ -235,16 +262,16 @@ export default function C2C() {
 
   const buyOrderColumns = [
     { 
-      title: 'ID', 
+      title: '求购单ID', 
       dataIndex: 'id', 
-      width: 120,
-      render: (id) => <span style={{ fontSize: 12, color: '#666' }}>{id?.slice(0, 12)}...</span>
+      width: 200,
+      render: (id) => <IdCell id={id} color="#666" />
     },
     { 
       title: '买家ID', 
       dataIndex: 'userId',
-      width: 120,
-      render: (id) => <span style={{ fontSize: 12, color: '#3B82F6' }}>{id?.slice(0, 12)}...</span>
+      width: 200,
+      render: (id) => <IdCell id={id} color="#3B82F6" />
     },
     { title: '数量', dataIndex: 'amount', width: 100, render: (v) => <span style={{ fontWeight: 'bold' }}>{v}</span> },
     { title: '单价', dataIndex: 'price', width: 100, render: (v) => `${v} CNY` },
