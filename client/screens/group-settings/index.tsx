@@ -121,6 +121,16 @@ export default function GroupSettingsScreen() {
   const [nicknameModalVisible, setNicknameModalVisible] = useState(false);
   const [nickname, setNickname] = useState('');
 
+  const [capacityModalVisible, setCapacityModalVisible] = useState(false);
+  const [capacityConfig, setCapacityConfig] = useState<{
+    baseCapacity: number;
+    pricePerHundred: string;
+    currency: string;
+  }>({ baseCapacity: 100, pricePerHundred: '10', currency: 'ARA' });
+  const [expandAmount, setExpandAmount] = useState(100);
+  const [araBalance, setAraBalance] = useState('0');
+  const [expanding, setExpanding] = useState(false);
+
   const fetchData = useCallback(async () => {
     console.log('[GroupSettings] fetchData - groupId:', groupId);
     if (!groupId) {
@@ -458,6 +468,86 @@ export default function GroupSettingsScreen() {
     }
   };
 
+  // 群容量扩容
+  const fetchCapacityConfig = async () => {
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+
+      const [configRes, balanceRes] = await Promise.all([
+        fetch(`${baseUrl}/api/v1/plaza/capacity-config`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }),
+        fetch(`${baseUrl}/api/v1/assets`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }),
+      ]);
+
+      const configData = await configRes.json();
+      if (configData.success) {
+        setCapacityConfig(configData.data);
+      }
+
+      const balanceData = await balanceRes.json();
+      if (balanceData.success) {
+        const araAsset = balanceData.data?.assets?.find((a: any) => a.token_symbol === 'ARA');
+        setAraBalance(araAsset?.balance || '0');
+      }
+    } catch (error) {
+      console.error('Fetch capacity config error:', error);
+    }
+  };
+
+  const handleOpenCapacity = () => {
+    setExpandAmount(100);
+    fetchCapacityConfig();
+    setCapacityModalVisible(true);
+  };
+
+  const handleExpandCapacity = async () => {
+    if (expandAmount < 100) {
+      Alert.alert('错误', '最小扩容数量为100');
+      return;
+    }
+
+    const totalCost = (expandAmount / 100) * parseFloat(capacityConfig.pricePerHundred);
+    const balance = parseFloat(araBalance);
+
+    if (balance < totalCost) {
+      Alert.alert('余额不足', `需要 ${totalCost} ARA，当前余额 ${balance.toFixed(2)} ARA`);
+      return;
+    }
+
+    setExpanding(true);
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+
+      const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/expand-capacity`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ amount: expandAmount }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setCapacityModalVisible(false);
+        Alert.alert('成功', `群容量已扩充 ${expandAmount} 人`);
+        fetchData();
+      } else {
+        Alert.alert('错误', data.message || '扩容失败');
+      }
+    } catch (error) {
+      console.error('Expand capacity error:', error);
+      Alert.alert('错误', '扩容失败');
+    } finally {
+      setExpanding(false);
+    }
+  };
+
   // 群昵称
   const handleSaveNickname = async () => {
     setSaving(true);
@@ -780,10 +870,10 @@ export default function GroupSettingsScreen() {
           )}
 
           {/* 群容量 */}
-          <TouchableOpacity style={styles.settingItemWithDesc}>
+          <TouchableOpacity style={styles.settingItemWithDesc} onPress={handleOpenCapacity}>
             <View style={styles.settingLeft}>
               <ThemedText variant="body" style={styles.settingLabel}>群容量</ThemedText>
-              <ThemedText variant="caption" style={styles.settingDesc}>任何人可花费BOX/USDT进行扩充</ThemedText>
+              <ThemedText variant="caption" style={styles.settingDesc}>100人以上需花费ARA扩容</ThemedText>
             </View>
             <View style={styles.settingRight}>
               <ThemedText variant="small" style={styles.settingValue}>{group.capacity || 50000}</ThemedText>
@@ -1046,6 +1136,73 @@ export default function GroupSettingsScreen() {
               </TouchableOpacity>
               <TouchableOpacity style={[styles.modalButton, styles.submitButton]} onPress={handleSaveNickname} disabled={saving}>
                 {saving ? <ActivityIndicator size="small" color="#000000" /> : <ThemedText variant="bodyMedium" style={styles.submitButtonText}>保存</ThemedText>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Capacity Expand Modal */}
+      <Modal visible={capacityModalVisible} transparent animationType="fade" onRequestClose={() => setCapacityModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <ThemedText variant="h4" style={styles.modalTitle}>群容量扩容</ThemedText>
+              <TouchableOpacity style={styles.modalClose} onPress={() => setCapacityModalVisible(false)}>
+                <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+            
+            <View style={styles.capacityInfo}>
+              <View style={styles.capacityInfoRow}>
+                <ThemedText variant="body" style={styles.capacityInfoLabel}>当前容量</ThemedText>
+                <ThemedText variant="h4" style={styles.capacityInfoValue}>{group?.capacity || 100}</ThemedText>
+              </View>
+              <View style={styles.capacityInfoRow}>
+                <ThemedText variant="body" style={styles.capacityInfoLabel}>ARA余额</ThemedText>
+                <ThemedText variant="body" style={styles.capacityInfoValue}>{parseFloat(araBalance).toFixed(2)} ARA</ThemedText>
+              </View>
+            </View>
+
+            <ThemedText variant="small" style={styles.sectionLabel}>扩容数量（最小100人）</ThemedText>
+            <View style={styles.expandAmountRow}>
+              <TouchableOpacity 
+                style={styles.amountButton} 
+                onPress={() => setExpandAmount(Math.max(100, expandAmount - 100))}
+              >
+                <FontAwesome6 name="minus" size={16} color="#F59E0B" />
+              </TouchableOpacity>
+              <TextInput
+                style={styles.expandAmountInput}
+                placeholder="100"
+                placeholderTextColor="#6B7280"
+                value={String(expandAmount)}
+                onChangeText={(text) => setExpandAmount(Math.max(100, parseInt(text) || 100))}
+                keyboardType="number-pad"
+              />
+              <TouchableOpacity 
+                style={styles.amountButton} 
+                onPress={() => setExpandAmount(expandAmount + 100)}
+              >
+                <FontAwesome6 name="plus" size={16} color="#F59E0B" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.capacityCostInfo}>
+              <ThemedText variant="caption" style={styles.capacityCostText}>
+                扩容费用：{(expandAmount / 100) * parseFloat(capacityConfig.pricePerHundred)} ARA
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.capacityCostHint}>
+                每100人 {capacityConfig.pricePerHundred} ARA
+              </ThemedText>
+            </View>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={() => setCapacityModalVisible(false)}>
+                <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>取消</ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.modalButton, styles.submitButton]} onPress={handleExpandCapacity} disabled={expanding}>
+                {expanding ? <ActivityIndicator size="small" color="#000000" /> : <ThemedText variant="bodyMedium" style={styles.submitButtonText}>确认扩容</ThemedText>}
               </TouchableOpacity>
             </View>
           </View>

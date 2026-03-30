@@ -361,5 +361,66 @@ export const createStyles = (theme: Theme) => {
       marginBottom: Spacing.sm,
       marginTop: Spacing.md,
     },
+
+    // Capacity expand
+    capacityInfo: {
+      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      marginBottom: Spacing.md,
+    },
+    capacityInfoRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: Spacing.xs,
+    },
+    capacityInfoLabel: {
+      color: '#9CA3AF',
+    },
+    capacityInfoValue: {
+      color: '#FFFFFF',
+      fontWeight: '600',
+    },
+    expandAmountRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: Spacing.md,
+      marginVertical: Spacing.md,
+    },
+    amountButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: 'rgba(245, 158, 11, 0.3)',
+    },
+    expandAmountInput: {
+      width: 100,
+      height: 44,
+      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+      borderRadius: BorderRadius.md,
+      textAlign: 'center',
+      fontSize: 18,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    capacityCostInfo: {
+      alignItems: 'center',
+      paddingVertical: Spacing.md,
+    },
+    capacityCostText: {
+      color: '#F59E0B',
+      fontWeight: '600',
+      fontSize: 16,
+    },
+    capacityCostHint: {
+      color: '#6B7280',
+      marginTop: Spacing.xs,
+    },
   });
 };

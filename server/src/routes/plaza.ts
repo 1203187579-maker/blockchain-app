@@ -2288,6 +2288,165 @@ router.put('/groups/:groupId/member-settings', async (req: Request, res: Respons
 });
 
 /**
+ * GET /api/v1/plaza/capacity-config
+ * 获取群容量扩容配置
+ */
+router.get('/capacity-config', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+
+    // 从系统配置获取扩容参数
+    const { data: configs, error } = await client
+      .from('system_config')
+      .select('config_key, config_value')
+      .in('config_key', ['capacity_base', 'capacity_price_per_hundred', 'capacity_currency']);
+
+    if (error) throw error;
+
+    const configMap = (configs || []).reduce((acc: any, config: any) => {
+      acc[config.config_key] = config.config_value;
+      return acc;
+    }, {});
+
+    res.json({
+      success: true,
+      data: {
+        baseCapacity: parseInt(configMap.capacity_base || '100'),
+        pricePerHundred: configMap.capacity_price_per_hundred || '10',
+        currency: configMap.capacity_currency || 'ARA',
+      },
+    });
+  } catch (error) {
+    console.error('Get capacity config error:', error);
+    res.status(500).json({ success: false, message: '获取配置失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/expand-capacity
+ * 扩容群容量（花费ARA）
+ */
+router.post('/groups/:groupId/expand-capacity', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { amount } = req.body;
+
+    if (!amount || amount < 100) {
+      return res.status(400).json({ success: false, message: '最小扩容数量为100人' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 获取扩容配置
+    const { data: configs } = await client
+      .from('system_config')
+      .select('config_key, config_value')
+      .in('config_key', ['capacity_base', 'capacity_price_per_hundred', 'capacity_currency']);
+
+    const configMap = (configs || []).reduce((acc: any, config: any) => {
+      acc[config.config_key] = config.config_value;
+      return acc;
+    }, {});
+
+    const baseCapacity = parseInt(configMap.capacity_base || '100');
+    const pricePerHundred = parseFloat(configMap.capacity_price_per_hundred || '10');
+    const currency = configMap.capacity_currency || 'ARA';
+    const totalCost = (amount / 100) * pricePerHundred;
+
+    // 获取群信息
+    const { data: group, error: groupError } = await client
+      .from('chat_groups')
+      .select('capacity')
+      .eq('id', groupId)
+      .single();
+
+    if (groupError || !group) {
+      return res.status(404).json({ success: false, message: '群组不存在' });
+    }
+
+    // 检查当前容量是否已超过基础容量
+    const currentCapacity = group.capacity || baseCapacity;
+    if (currentCapacity < baseCapacity) {
+      // 如果当前容量小于基础容量，先免费补充到基础容量
+      const freeAmount = Math.min(amount, baseCapacity - currentCapacity);
+      if (freeAmount > 0) {
+        await client
+          .from('chat_groups')
+          .update({ capacity: baseCapacity })
+          .eq('id', groupId);
+      }
+    }
+
+    // 检查用户ARA余额
+    const { data: araAsset, error: assetError } = await client
+      .from('assets')
+      .select('balance')
+      .eq('user_id', userId)
+      .eq('token_symbol', currency)
+      .maybeSingle();
+
+    if (assetError) throw assetError;
+
+    const araBalance = parseFloat(araAsset?.balance || '0');
+    if (araBalance < totalCost) {
+      return res.status(400).json({ 
+        success: false, 
+        message: `余额不足，需要 ${totalCost} ${currency}，当前余额 ${araBalance.toFixed(2)} ${currency}` 
+      });
+    }
+
+    // 扣除ARA
+    const newBalance = araBalance - totalCost;
+    const { error: deductError } = await client
+      .from('assets')
+      .update({ balance: newBalance.toString(), updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('token_symbol', currency);
+
+    if (deductError) throw deductError;
+
+    // 增加群容量
+    const newCapacity = currentCapacity + amount;
+    const { error: updateError } = await client
+      .from('chat_groups')
+      .update({ capacity: newCapacity, updated_at: new Date().toISOString() })
+      .eq('id', groupId);
+
+    if (updateError) throw updateError;
+
+    // 记录扩容日志
+    await client
+      .from('capacity_expand_logs')
+      .insert({
+        group_id: groupId,
+        user_id: userId,
+        amount,
+        cost: totalCost.toString(),
+        currency,
+        created_at: new Date().toISOString(),
+      });
+
+    res.json({ 
+      success: true, 
+      message: '扩容成功',
+      data: {
+        expandedAmount: amount,
+        cost: totalCost,
+        newCapacity,
+      },
+    });
+  } catch (error) {
+    console.error('Expand capacity error:', error);
+    res.status(500).json({ success: false, message: '扩容失败' });
+  }
+});
+
+/**
  * DELETE /api/v1/plaza/groups/:groupId/messages
  * 清除群聊天记录（仅群主）
  */
