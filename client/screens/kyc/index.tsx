@@ -41,6 +41,7 @@ export default function KYCScreen() {
   
   // 活体检测状态
   const [currentActionIndex, setCurrentActionIndex] = useState(0);
+  const [countdown, setCountdown] = useState(3);
   const [actionCompleted, setActionCompleted] = useState<boolean[]>([]);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const cameraRef = useRef<any>(null);
@@ -49,6 +50,43 @@ export default function KYCScreen() {
   useEffect(() => {
     fetchKYCStatus();
   }, []);
+
+  // 活体检测自动倒计时
+  useEffect(() => {
+    if (step !== 'liveness') return;
+    
+    const currentAction = LIVENESS_ACTIONS[currentActionIndex];
+    if (!currentAction) return;
+    
+    let countdownValue = Math.ceil(currentAction.duration / 1000);
+    setCountdown(countdownValue);
+    
+    const timer = setInterval(() => {
+      countdownValue -= 1;
+      setCountdown(countdownValue);
+      
+      if (countdownValue <= 0) {
+        clearInterval(timer);
+        // 标记当前动作完成
+        setActionCompleted(prev => {
+          const newCompleted = [...prev];
+          newCompleted[currentActionIndex] = true;
+          return newCompleted;
+        });
+        
+        // 延迟后进入下一步
+        setTimeout(() => {
+          if (currentActionIndex < LIVENESS_ACTIONS.length - 1) {
+            setCurrentActionIndex(currentActionIndex + 1);
+          } else {
+            setStep('capture');
+          }
+        }, 500);
+      }
+    }, 1000);
+    
+    return () => clearInterval(timer);
+  }, [step, currentActionIndex]);
 
   const fetchKYCStatus = async () => {
     try {
@@ -91,25 +129,6 @@ export default function KYCScreen() {
     setStep('liveness');
     setCurrentActionIndex(0);
     setActionCompleted(new Array(LIVENESS_ACTIONS.length).fill(false));
-  };
-
-  // 完成当前动作
-  const completeAction = () => {
-    const newCompleted = [...actionCompleted];
-    newCompleted[currentActionIndex] = true;
-    setActionCompleted(newCompleted);
-
-    if (currentActionIndex < LIVENESS_ACTIONS.length - 1) {
-      // 下一个动作
-      setTimeout(() => {
-        setCurrentActionIndex(currentActionIndex + 1);
-      }, 500);
-    } else {
-      // 所有动作完成，进入拍照
-      setTimeout(() => {
-        setStep('capture');
-      }, 500);
-    }
   };
 
   // 拍照
@@ -276,6 +295,11 @@ export default function KYCScreen() {
           </View>
           <Text style={styles.actionText}>{currentAction.label}</Text>
           
+          {/* 倒计时 */}
+          <View style={styles.countdownCircle}>
+            <Text style={styles.countdownText}>{countdown}</Text>
+          </View>
+          
           {/* 进度指示 */}
           <View style={styles.progressDots}>
             {LIVENESS_ACTIONS.map((_, index) => (
@@ -290,11 +314,6 @@ export default function KYCScreen() {
             ))}
           </View>
         </View>
-
-        {/* 完成按钮 */}
-        <TouchableOpacity style={styles.completeButton} onPress={completeAction}>
-          <Text style={styles.completeButtonText}>已完成动作</Text>
-        </TouchableOpacity>
       </View>
     );
   };
@@ -593,6 +612,21 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '600',
   },
+  countdownCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(245,158,11,0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  countdownText: {
+    color: '#000000',
+    fontSize: 28,
+    fontWeight: '700',
+  },
   progressDots: {
     flexDirection: 'row',
     gap: 8,
@@ -609,21 +643,6 @@ const styles = StyleSheet.create({
   },
   dotCompleted: {
     backgroundColor: '#22C55E',
-  },
-  completeButton: {
-    position: 'absolute',
-    bottom: 60,
-    left: 24,
-    right: 24,
-    backgroundColor: '#F59E0B',
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  completeButtonText: {
-    color: '#000000',
-    fontSize: 16,
-    fontWeight: '600',
   },
   // Capture
   captureHeader: {
