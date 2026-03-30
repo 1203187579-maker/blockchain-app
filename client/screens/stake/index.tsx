@@ -2,7 +2,6 @@ import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { 
   ScrollView, 
   View, 
-  TouchableOpacity, 
   RefreshControl,
   Modal,
   TextInput,
@@ -12,6 +11,7 @@ import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
+import { WebTouchable } from '@/components/WebTouchable';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
@@ -300,14 +300,14 @@ export default function StakeScreen() {
             <ThemedText variant="caption" style={styles.stakeAmount}>
               已质押: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} ARA
             </ThemedText>
-            <TouchableOpacity 
+            <WebTouchable 
               style={styles.stakeButton}
               onPress={() => handleOpenStakeModal('flexible')}
             >
               <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
                 质押
               </ThemedText>
-            </TouchableOpacity>
+            </WebTouchable>
           </View>
         </View>
 
@@ -333,14 +333,14 @@ export default function StakeScreen() {
             <ThemedText variant="caption" style={styles.stakeAmount}>
               已质押: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} ARA
             </ThemedText>
-            <TouchableOpacity 
+            <WebTouchable 
               style={styles.stakeButton}
               onPress={() => handleOpenStakeModal('fixed_180')}
             >
               <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
                 质押
               </ThemedText>
-            </TouchableOpacity>
+            </WebTouchable>
           </View>
         </View>
 
@@ -350,11 +350,11 @@ export default function StakeScreen() {
             我的质押
           </ThemedText>
           {parseFloat(pendingRewards) > 0 && (
-            <TouchableOpacity onPress={handleClaimRewards}>
+            <WebTouchable onPress={handleClaimRewards}>
               <ThemedText variant="smallMedium" style={styles.sectionAction}>
                 领取收益
               </ThemedText>
-            </TouchableOpacity>
+            </WebTouchable>
           )}
         </View>
 
@@ -379,14 +379,14 @@ export default function StakeScreen() {
               </View>
             </View>
             {record.status === 'active' && record.stake_type === 'flexible' && (
-              <TouchableOpacity 
+              <WebTouchable 
                 style={{ marginTop: 12, alignItems: 'flex-end' }}
                 onPress={() => handleRedeem(record.id)}
               >
                 <ThemedText variant="captionMedium" color="#F59E0B">
                   赎回
                 </ThemedText>
-              </TouchableOpacity>
+              </WebTouchable>
             )}
           </View>
         )) : (
@@ -407,9 +407,9 @@ export default function StakeScreen() {
               <ThemedText variant="title" style={styles.modalTitle}>
                 {getStakeTypeName(selectedType)}
               </ThemedText>
-              <TouchableOpacity onPress={() => setShowStakeModal(false)}>
+              <WebTouchable onPress={() => setShowStakeModal(false)}>
                 <ThemedText style={styles.modalClose}>✕</ThemedText>
-              </TouchableOpacity>
+              </WebTouchable>
             </View>
 
             <ThemedText variant="caption" style={styles.inputLabel}>
@@ -436,7 +436,7 @@ export default function StakeScreen() {
               secureTextEntry
             />
 
-            <TouchableOpacity 
+            <WebTouchable 
               style={styles.submitButton}
               onPress={handleStake}
               disabled={submitting}
@@ -448,7 +448,7 @@ export default function StakeScreen() {
                   确认质押
                 </ThemedText>
               )}
-            </TouchableOpacity>
+            </WebTouchable>
           </View>
         </View>
       </Modal>
