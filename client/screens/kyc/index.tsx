@@ -44,6 +44,7 @@ export default function KYCScreen() {
   const [countdown, setCountdown] = useState(3);
   const [actionCompleted, setActionCompleted] = useState<boolean[]>([]);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const [capturedBase64, setCapturedBase64] = useState<string | null>(null);
   const cameraRef = useRef<any>(null);
 
   // 获取KYC状态
@@ -142,6 +143,7 @@ export default function KYCScreen() {
       });
       
       setCapturedPhoto(photo.uri);
+      setCapturedBase64(photo.base64 ? `data:image/jpeg;base64,${photo.base64}` : null);
     } catch (error) {
       console.error('Take photo error:', error);
       Alert.alert('错误', '拍照失败，请重试');
@@ -151,26 +153,21 @@ export default function KYCScreen() {
   // 重拍
   const retakePhoto = () => {
     setCapturedPhoto(null);
+    setCapturedBase64(null);
   };
 
   // 提交审核
   const submitKYC = async () => {
-    if (!capturedPhoto) return;
+    if (!capturedBase64) {
+      Alert.alert('错误', '请先拍照');
+      return;
+    }
 
     setStep('submitting');
 
     try {
       const token = await AsyncStorage.getItem('authToken');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
-
-      // 将图片转为base64
-      const response = await fetch(capturedPhoto);
-      const blob = await response.blob();
-      const base64 = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.readAsDataURL(blob);
-      });
 
       const apiResponse = await fetch(`${baseUrl}/api/v1/kyc/submit`, {
         method: 'POST',
@@ -179,7 +176,7 @@ export default function KYCScreen() {
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          face_image: base64,
+          face_image: capturedBase64,
           liveness_actions: LIVENESS_ACTIONS.map(a => a.key),
         }),
       });
