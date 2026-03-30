@@ -23,7 +23,7 @@ import { createStyles } from './styles';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
   pending_payment: { label: '待付款', color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
-  paid: { label: '进行中', color: '#3B82F6', bgColor: 'rgba(59,130,246,0.15)' },
+  paid: { label: '已付款', color: '#3B82F6', bgColor: 'rgba(59,130,246,0.15)' },
   completed: { label: '已完成', color: '#22C55E', bgColor: 'rgba(34,197,94,0.15)' },
   cancelled: { label: '已取消', color: '#6B7280', bgColor: 'rgba(107,114,128,0.15)' },
   appealing: { label: '申诉中', color: '#EF4444', bgColor: 'rgba(239,68,68,0.15)' },
@@ -37,8 +37,9 @@ const BUY_ORDER_STATUS_CONFIG: Record<string, { label: string; color: string; bg
 };
 
 // 订单筛选标签：进行中、已完成、已取消、申诉、求购
+// "进行中"包含 pending_payment 和 paid 两种状态
 const ORDER_STATUS_FILTERS = [
-  { key: 'paid', label: '进行中' },
+  { key: 'ongoing', label: '进行中' },
   { key: 'completed', label: '已完成' },
   { key: 'cancelled', label: '已取消' },
   { key: 'appealing', label: '申诉' },
@@ -73,7 +74,7 @@ export default function C2CScreen() {
   const [selectedC2COrder, setSelectedC2COrder] = useState<C2COrder | null>(null);
   
   // 订单筛选
-  const [orderFilter, setOrderFilter] = useState('paid');
+  const [orderFilter, setOrderFilter] = useState('ongoing');
   
   // 表单状态
   const [buyAmount, setBuyAmount] = useState('');
@@ -401,6 +402,10 @@ export default function C2CScreen() {
   // 筛选订单
   const getFilteredOrders = () => {
     if (orderFilter === 'buying') return [];
+    if (orderFilter === 'ongoing') {
+      // "进行中"包含 pending_payment 和 paid 两种状态
+      return myOrders.filter(order => order.status === 'pending_payment' || order.status === 'paid');
+    }
     return myOrders.filter(order => order.status === orderFilter);
   };
 
