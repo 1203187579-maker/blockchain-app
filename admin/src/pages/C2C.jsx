@@ -433,11 +433,10 @@ export default function C2C() {
           />
           <Select
             style={{ width: 150 }}
-            placeholder="状态筛选"
-            allowClear
             value={statusFilter}
             onChange={(value) => { setStatusFilter(value); setPage(1); }}
           >
+            <Option value="">全部订单</Option>
             <Option value="active">进行中</Option>
             <Option value="completed">已完成</Option>
             <Option value="cancelled">已取消</Option>
