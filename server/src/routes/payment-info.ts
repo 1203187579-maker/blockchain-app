@@ -5,8 +5,8 @@ import { successResponse, errorResponse } from '../utils';
 
 const router = Router();
 
-// 支付类型定义
-const PAYMENT_TYPES = ['alipay', 'wechat', 'usdt_bsc', 'phone'] as const;
+// 支付类型定义（不包含独立的phone类型，phone字段是其他支付方式的附属信息）
+const PAYMENT_TYPES = ['alipay', 'wechat', 'usdt_bsc'] as const;
 type PaymentType = typeof PAYMENT_TYPES[number];
 
 /**
@@ -64,7 +64,7 @@ router.get('/user/:userId', async (req: Request, res: Response) => {
     // 获取用户收款信息
     const { data: paymentInfo, error } = await client
       .from('payment_info')
-      .select('payment_type, account_info, account_name, qrcode_url')
+      .select('payment_type, account_info, account_name, phone, qrcode_url')
       .eq('user_id', userId);
 
     if (error) throw error;
@@ -80,7 +80,7 @@ router.get('/user/:userId', async (req: Request, res: Response) => {
  * 保存/更新收款信息
  * PUT /api/v1/payment-info
  * Headers: Authorization: Bearer <token>
- * Body: { payment_type, account_info, account_name?, qrcode_url? }
+ * Body: { payment_type, account_info, account_name?, phone?, qrcode_url? }
  */
 router.put('/', async (req: Request, res: Response) => {
   try {
@@ -90,7 +90,7 @@ router.put('/', async (req: Request, res: Response) => {
     }
 
     const token = authHeader.substring(7);
-    const { payment_type, account_info, account_name, qrcode_url } = req.body;
+    const { payment_type, account_info, account_name, phone, qrcode_url } = req.body;
 
     // 验证支付类型
     if (!PAYMENT_TYPES.includes(payment_type)) {
@@ -123,6 +123,7 @@ router.put('/', async (req: Request, res: Response) => {
         payment_type,
         account_info: account_info.trim(),
         account_name: account_name?.trim() || null,
+        phone: phone?.trim() || null,
         qrcode_url: qrcode_url || null,
         updated_at: new Date().toISOString(),
       }, {
