@@ -427,8 +427,9 @@ export const createStyles = (theme: Theme) => {
     // Chat Actions
     chatActions: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'center',
-      gap: Spacing.lg,
+      gap: Spacing.md,
       padding: Spacing.md,
       backgroundColor: '#1A1A1A',
     },
@@ -444,6 +445,11 @@ export const createStyles = (theme: Theme) => {
     releaseBtn: {
       backgroundColor: '#22C55E',
     },
+    confirmPaymentBtn: {
+      backgroundColor: '#22C55E',
+      paddingHorizontal: Spacing.xl,
+      paddingVertical: Spacing.md,
+    },
     chatActionTextGreen: {
       color: '#22C55E',
     },
@@ -458,6 +464,54 @@ export const createStyles = (theme: Theme) => {
     },
     chatActionTextWhite: {
       color: '#FFFFFF',
+    },
+    
+    // Payment Proof
+    paymentProofSection: {
+      width: '100%',
+      marginBottom: Spacing.md,
+    },
+    paymentProofLabel: {
+      color: '#9CA3AF',
+      marginBottom: Spacing.sm,
+    },
+    uploadProofBtn: {
+      width: '100%',
+      height: 100,
+      backgroundColor: '#1A1A1A',
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: '#374151',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: Spacing.sm,
+    },
+    uploadProofText: {
+      color: '#6B7280',
+    },
+    paymentProofPreview: {
+      width: '100%',
+      height: 150,
+      borderRadius: BorderRadius.lg,
+      overflow: 'hidden',
+      position: 'relative',
+    },
+    paymentProofImage: {
+      width: '100%',
+      height: '100%',
+      resizeMode: 'cover',
+    },
+    removeProofBtn: {
+      position: 'absolute',
+      top: Spacing.sm,
+      right: Spacing.sm,
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     
     // Appealing Notice

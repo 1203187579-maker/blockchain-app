@@ -9,8 +9,10 @@ import {
   Modal,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
@@ -19,7 +21,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { showAlert, alert, confirm } from '@/utils/alert';
 import { c2cApi, type BuyOrder, type C2COrder, type ChatMessage } from '@/services/api';
+import { createFormDataFile } from '@/utils';
 import { createStyles } from './styles';
+
+const EXPO_PUBLIC_BACKEND_BASE_URL = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || '';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
   pending_payment: { label: '待付款', color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
@@ -86,6 +91,10 @@ export default function C2CScreen() {
   const [inputMessage, setInputMessage] = useState('');
   const [loadingMessages, setLoadingMessages] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
+  
+  // 付款凭证相关
+  const [paymentProofUri, setPaymentProofUri] = useState<string | null>(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
 
   // 检查登录状态
   useEffect(() => {
@@ -226,29 +235,108 @@ export default function C2CScreen() {
     );
   };
 
-  // 确认付款
+  // 选择付款凭证图片
+  const handlePickPaymentProof = async () => {
+    try {
+      // 请求相册权限
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        showAlert('权限不足', '需要相册访问权限才能选择图片');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        setPaymentProofUri(result.assets[0].uri);
+      }
+    } catch (error: any) {
+      showAlert('选择图片失败', error.message || '请重试');
+    }
+  };
+
+  // 上传付款凭证到服务器
+  const uploadPaymentProof = async (imageUri: string): Promise<string | null> => {
+    try {
+      setUploadingProof(true);
+      const formData = new FormData();
+      const file = await createFormDataFile(imageUri, 'payment_proof.jpg', 'image/jpeg');
+      formData.append('file', file as any);
+
+      const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/upload`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = await response.json();
+      if (result.success && result.url) {
+        return result.url;
+      }
+      throw new Error(result.message || '上传失败');
+    } catch (error: any) {
+      console.error('Upload payment proof error:', error);
+      return null;
+    } finally {
+      setUploadingProof(false);
+    }
+  };
+
+  // 确认付款（带付款凭证）
   const handleConfirmPayment = async (orderId: string) => {
+    // 如果没有选择付款凭证，提示先选择
+    if (!paymentProofUri) {
+      showAlert(
+        '提示',
+        '请先上传付款凭证图片',
+        [
+          { text: '取消', style: 'cancel' },
+          { 
+            text: '选择图片', 
+            onPress: handlePickPaymentProof 
+          }
+        ]
+      );
+      return;
+    }
+
     showAlert(
       '确认付款',
-      '确定已收到付款吗？',
+      '确定已付款并提交凭证吗？',
       [
         { text: '取消', style: 'cancel' },
         { 
           text: '确定', 
           onPress: async () => {
             try {
-              const result = await c2cApi.confirmPayment(orderId);
+              setSubmitting(true);
+              
+              // 先上传付款凭证
+              const proofUrl = await uploadPaymentProof(paymentProofUri);
+              if (!proofUrl) {
+                showAlert('上传失败', '付款凭证上传失败，请重试');
+                return;
+              }
+
+              // 确认付款
+              const result = await c2cApi.confirmPayment(orderId, proofUrl);
               if (result.success) {
                 showAlert('成功', '已确认付款');
+                setPaymentProofUri(null); // 清空凭证
                 loadData();
                 if (selectedC2COrder) {
                   loadMessages(selectedC2COrder.id);
                 }
               } else {
-                showAlert('确认失败', result.error || '请稀后重试');
+                showAlert('确认失败', result.error || '请稍后重试');
               }
             } catch (error: any) {
               showAlert('确认失败', error.message || '网络错误');
+            } finally {
+              setSubmitting(false);
             }
           }
         }
@@ -870,12 +958,47 @@ export default function C2CScreen() {
                 {/* 买家操作 */}
                 {!isSeller && selectedC2COrder.status === 'pending_payment' && (
                   <>
+                    {/* 付款凭证上传区域 */}
+                    <View style={styles.paymentProofSection}>
+                      <ThemedText variant="caption" style={styles.paymentProofLabel}>
+                        付款凭证
+                      </ThemedText>
+                      {paymentProofUri ? (
+                        <View style={styles.paymentProofPreview}>
+                          <Image source={{ uri: paymentProofUri }} style={styles.paymentProofImage} />
+                          <TouchableOpacity 
+                            style={styles.removeProofBtn}
+                            onPress={() => setPaymentProofUri(null)}
+                          >
+                            <FontAwesome6 name="times-circle" size={20} color="#EF4444" />
+                          </TouchableOpacity>
+                        </View>
+                      ) : (
+                        <TouchableOpacity 
+                          style={styles.uploadProofBtn}
+                          onPress={handlePickPaymentProof}
+                        >
+                          <FontAwesome6 name="image" size={24} color="#6B7280" />
+                          <ThemedText variant="caption" style={styles.uploadProofText}>
+                            点击上传付款凭证
+                          </ThemedText>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                    
                     <TouchableOpacity 
-                      style={styles.chatActionBtn}
+                      style={[styles.chatActionBtn, styles.confirmPaymentBtn]}
                       onPress={() => handleConfirmPayment(selectedC2COrder.id)}
+                      disabled={uploadingProof || submitting}
                     >
-                      <FontAwesome6 name="check-circle" size={16} color="#22C55E" />
-                      <ThemedText variant="caption" style={styles.chatActionTextGreen}>确认付款</ThemedText>
+                      {uploadingProof || submitting ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <>
+                          <FontAwesome6 name="check-circle" size={16} color="#FFFFFF" />
+                          <ThemedText variant="captionMedium" style={styles.chatActionTextWhite}>确认付款</ThemedText>
+                        </>
+                      )}
                     </TouchableOpacity>
                     <TouchableOpacity 
                       style={styles.chatActionBtn}
