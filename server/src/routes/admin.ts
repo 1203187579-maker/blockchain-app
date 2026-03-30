@@ -1626,4 +1626,132 @@ router.post('/support/settings', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== AI机器人管理 ====================
+
+/**
+ * GET /api/v1/admin/ai-bots
+ * 获取AI机器人列表
+ */
+router.get('/ai-bots', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('ai_bots')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: (data || []).map((bot: any) => ({
+        id: bot.id,
+        name: bot.name,
+        avatarUrl: bot.avatar_url,
+        description: bot.description,
+        systemPrompt: bot.system_prompt,
+        model: bot.model,
+        isActive: bot.is_active,
+        createdAt: bot.created_at,
+      })),
+    });
+  } catch (error) {
+    console.error('Get AI bots error:', error);
+    res.status(500).json({ success: false, message: '获取AI机器人列表失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/ai-bots
+ * 创建AI机器人
+ */
+router.post('/ai-bots', async (req: Request, res: Response) => {
+  try {
+    const adminId = (req as any).admin?.id;
+    const { name, avatarUrl, description, systemPrompt, model } = req.body;
+
+    if (!name || !systemPrompt) {
+      return res.status(400).json({ success: false, message: '名称和系统提示词不能为空' });
+    }
+
+    const client = getSupabaseClient();
+
+    const { data, error } = await client
+      .from('ai_bots')
+      .insert({
+        name,
+        avatar_url: avatarUrl,
+        description,
+        system_prompt: systemPrompt,
+        model: model || 'doubao-seed-1-6-lite-251015',
+        created_by: adminId,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({ success: true, data: { id: data.id } });
+  } catch (error) {
+    console.error('Create AI bot error:', error);
+    res.status(500).json({ success: false, message: '创建AI机器人失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/ai-bots/:id
+ * 更新AI机器人
+ */
+router.put('/ai-bots/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { name, avatarUrl, description, systemPrompt, model, isActive } = req.body;
+
+    const client = getSupabaseClient();
+
+    const updateData: any = {};
+    if (name !== undefined) updateData.name = name;
+    if (avatarUrl !== undefined) updateData.avatar_url = avatarUrl;
+    if (description !== undefined) updateData.description = description;
+    if (systemPrompt !== undefined) updateData.system_prompt = systemPrompt;
+    if (model !== undefined) updateData.model = model;
+    if (isActive !== undefined) updateData.is_active = isActive;
+
+    const { error } = await client
+      .from('ai_bots')
+      .update(updateData)
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Update AI bot error:', error);
+    res.status(500).json({ success: false, message: '更新AI机器人失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/admin/ai-bots/:id
+ * 删除AI机器人
+ */
+router.delete('/ai-bots/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    const { error } = await client
+      .from('ai_bots')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Delete AI bot error:', error);
+    res.status(500).json({ success: false, message: '删除AI机器人失败' });
+  }
+});
+
 export default router;

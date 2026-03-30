@@ -1,0 +1,1046 @@
+import { Router } from 'express';
+import type { Request, Response } from 'express';
+import { getSupabaseClient } from '../storage/database/supabase-client';
+import { LLMClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
+
+const router = Router();
+
+// 辅助函数：从请求中获取用户ID
+async function getUserId(req: Request): Promise<string | null> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+
+  const token = authHeader.substring(7);
+  const client = getSupabaseClient();
+
+  const { data: session } = await client
+    .from('user_sessions')
+    .select('user_id')
+    .eq('token', token)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  return session?.user_id || null;
+}
+
+// ==================== 群组管理 ====================
+
+/**
+ * GET /api/v1/plaza/groups
+ * 获取群组列表（公开群 + 用户加入的群）
+ */
+router.get('/groups', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { page = 1, pageSize = 20 } = req.query;
+    const client = getSupabaseClient();
+
+    // 获取公开群列表
+    const { data: publicGroups, error } = await client
+      .from('chat_groups')
+      .select('*')
+      .eq('is_public', true)
+      .order('created_at', { ascending: false })
+      .range((Number(page) - 1) * Number(pageSize), Number(page) * Number(pageSize) - 1);
+
+    if (error) throw error;
+
+    // 获取用户已加入的群
+    const { data: joinedGroups } = await client
+      .from('chat_group_members')
+      .select('group_id')
+      .eq('user_id', userId);
+
+    // 标记用户是否已加入
+    const joinedGroupIds = new Set(joinedGroups?.map((g: any) => g.group_id) || []);
+
+    // 获取群主信息
+    const ownerIds = [...new Set((publicGroups || []).map((g: any) => g.owner_id))];
+    let ownerMap: Record<string, any> = {};
+    if (ownerIds.length > 0) {
+      const { data: owners } = await client
+        .from('users')
+        .select('id, nickname, phone')
+        .in('id', ownerIds);
+      (owners || []).forEach((o: any) => {
+        ownerMap[o.id] = o;
+      });
+    }
+
+    const groups = (publicGroups || []).map((g: any) => ({
+      id: g.id,
+      name: g.name,
+      description: g.description,
+      avatarUrl: g.avatar_url,
+      ownerId: g.owner_id,
+      ownerName: ownerMap[g.owner_id]?.nickname || ownerMap[g.owner_id]?.phone,
+      memberCount: g.member_count || 0,
+      isJoined: joinedGroupIds.has(g.id),
+      createdAt: g.created_at,
+    }));
+
+    res.json({ success: true, data: groups });
+  } catch (error) {
+    console.error('Get groups error:', error);
+    res.status(500).json({ success: false, message: '获取群组失败' });
+  }
+});
+
+/**
+ * GET /api/v1/plaza/my-groups
+ * 获取用户加入的群组
+ */
+router.get('/my-groups', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 获取用户加入的群
+    const { data: memberships, error } = await client
+      .from('chat_group_members')
+      .select('group_id, role, nickname, joined_at')
+      .eq('user_id', userId)
+      .order('joined_at', { ascending: false });
+
+    if (error) throw error;
+
+    // 获取群组详情
+    const groupIds = (memberships || []).map((m: any) => m.group_id);
+    let groupsData: any[] = [];
+    if (groupIds.length > 0) {
+      const { data: groups } = await client
+        .from('chat_groups')
+        .select('id, name, description, avatar_url, member_count')
+        .in('id', groupIds);
+      groupsData = groups || [];
+    }
+
+    const groupMap = new Map(groupsData.map((g: any) => [g.id, g]));
+
+    const groups = (memberships || []).map((item: any) => {
+      const group = groupMap.get(item.group_id) || {};
+      return {
+        id: item.group_id,
+        name: group.name,
+        description: group.description,
+        avatarUrl: group.avatar_url,
+        memberCount: group.member_count || 0,
+        role: item.role,
+        nickname: item.nickname,
+        joinedAt: item.joined_at,
+        isJoined: true,
+      };
+    });
+
+    res.json({ success: true, data: groups });
+  } catch (error) {
+    console.error('Get my groups error:', error);
+    res.status(500).json({ success: false, message: '获取我的群组失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups
+ * 创建群组
+ */
+router.post('/groups', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { name, description, avatarUrl, isPublic = true, settings } = req.body;
+    if (!name) {
+      return res.status(400).json({ success: false, message: '群名称不能为空' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 创建群组
+    const { data: group, error: groupError } = await client
+      .from('chat_groups')
+      .insert({
+        name,
+        description,
+        avatar_url: avatarUrl,
+        owner_id: userId,
+        is_public: isPublic,
+        settings: settings || {
+          allowImage: true,
+          allowVideo: true,
+          allowAddFriend: true,
+          bannedWords: [],
+          onlyAdminCanSend: false,
+        },
+        member_count: 1,
+      })
+      .select()
+      .single();
+
+    if (groupError) throw groupError;
+
+    // 创建群主成员记录
+    const { error: memberError } = await client
+      .from('chat_group_members')
+      .insert({
+        group_id: group.id,
+        user_id: userId,
+        role: 'owner',
+      });
+
+    if (memberError) throw memberError;
+
+    res.json({
+      success: true,
+      data: {
+        id: group.id,
+        name: group.name,
+        description: group.description,
+        avatarUrl: group.avatar_url,
+        ownerId: group.owner_id,
+        memberCount: group.member_count,
+        createdAt: group.created_at,
+      },
+    });
+  } catch (error) {
+    console.error('Create group error:', error);
+    res.status(500).json({ success: false, message: '创建群组失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/join
+ * 加入群组
+ */
+router.post('/groups/:groupId/join', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查群组是否存在
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('*')
+      .eq('id', groupId)
+      .single();
+
+    if (!group) {
+      return res.status(404).json({ success: false, message: '群组不存在' });
+    }
+
+    // 检查是否已加入
+    const { data: existingMember } = await client
+      .from('chat_group_members')
+      .select('id')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (existingMember) {
+      return res.status(400).json({ success: false, message: '已加入该群组' });
+    }
+
+    // 加入群组
+    const { error } = await client
+      .from('chat_group_members')
+      .insert({
+        group_id: groupId,
+        user_id: userId,
+        role: 'member',
+      });
+
+    if (error) throw error;
+
+    // 更新成员数
+    await client
+      .from('chat_groups')
+      .update({ member_count: (group.member_count || 0) + 1 })
+      .eq('id', groupId);
+
+    // 发送系统消息
+    await client.from('chat_group_messages').insert({
+      group_id: groupId,
+      sender_type: 'system',
+      message: '有新成员加入群聊',
+    });
+
+    res.json({ success: true, message: '加入成功' });
+  } catch (error) {
+    console.error('Join group error:', error);
+    res.status(500).json({ success: false, message: '加入群组失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/leave
+ * 退出群组
+ */
+router.post('/groups/:groupId/leave', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查成员身份
+    const { data: member } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .single();
+
+    if (!member) {
+      return res.status(400).json({ success: false, message: '未加入该群组' });
+    }
+
+    // 群主不能退出，只能解散
+    if (member.role === 'owner') {
+      return res.status(400).json({ success: false, message: '群主不能退出群组，请转让群主或解散群组' });
+    }
+
+    // 退出群组
+    await client
+      .from('chat_group_members')
+      .delete()
+      .eq('group_id', groupId)
+      .eq('user_id', userId);
+
+    // 更新成员数
+    await client.rpc('decrement_group_member_count', { group_id: groupId });
+
+    res.json({ success: true, message: '已退出群组' });
+  } catch (error) {
+    console.error('Leave group error:', error);
+    res.status(500).json({ success: false, message: '退出群组失败' });
+  }
+});
+
+// ==================== 群消息 ====================
+
+/**
+ * GET /api/v1/plaza/groups/:groupId/messages
+ * 获取群消息
+ */
+router.get('/groups/:groupId/messages', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { limit = 50, before } = req.query;
+    const client = getSupabaseClient();
+
+    // 检查是否是群成员
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('id')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!membership) {
+      return res.status(403).json({ success: false, message: '无权访问' });
+    }
+
+    // 获取消息
+    let query = client
+      .from('chat_group_messages')
+      .select('*')
+      .eq('group_id', groupId)
+      .order('created_at', { ascending: false })
+      .limit(Number(limit));
+
+    if (before) {
+      query = query.lt('created_at', before as string);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+
+    const messages = (data || []).reverse().map((msg: any) => ({
+      id: msg.id,
+      senderId: msg.sender_id,
+      senderType: msg.sender_type,
+      message: msg.message,
+      messageType: msg.message_type,
+      extraData: msg.extra_data,
+      createdAt: msg.created_at,
+    }));
+
+    res.json({ success: true, data: messages });
+  } catch (error) {
+    console.error('Get messages error:', error);
+    res.status(500).json({ success: false, message: '获取消息失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/messages
+ * 发送群消息
+ */
+router.post('/groups/:groupId/messages', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { message, messageType = 'text', extraData } = req.body;
+
+    if (!message) {
+      return res.status(400).json({ success: false, message: '消息内容不能为空' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查成员身份和权限
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('role, muted')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .single();
+
+    if (!membership) {
+      return res.status(403).json({ success: false, message: '无权发送消息' });
+    }
+
+    if (membership.muted) {
+      return res.status(403).json({ success: false, message: '您已被禁言' });
+    }
+
+    // 检查群设置
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('settings')
+      .eq('id', groupId)
+      .single();
+
+    const settings = group?.settings as any;
+
+    // 检查违禁词
+    if (settings?.bannedWords?.length > 0) {
+      const bannedWords = settings.bannedWords as string[];
+      const hasBannedWord = bannedWords.some(word => 
+        message.toLowerCase().includes(word.toLowerCase())
+      );
+      if (hasBannedWord) {
+        return res.status(400).json({ success: false, message: '消息包含违禁词' });
+      }
+    }
+
+    // 检查图片视频权限
+    if (messageType === 'image' && !settings?.allowImage) {
+      return res.status(403).json({ success: false, message: '群组禁止发送图片' });
+    }
+    if (messageType === 'video' && !settings?.allowVideo) {
+      return res.status(403).json({ success: false, message: '群组禁止发送视频' });
+    }
+
+    // 检查是否仅管理员可发言
+    if (settings?.onlyAdminCanSend && membership.role === 'member') {
+      return res.status(403).json({ success: false, message: '仅管理员可发言' });
+    }
+
+    // 保存消息
+    const { data: newMessage, error } = await client
+      .from('chat_group_messages')
+      .insert({
+        group_id: groupId,
+        sender_id: userId,
+        sender_type: 'user',
+        message,
+        message_type: messageType,
+        extra_data: extraData,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: {
+        id: newMessage.id,
+        senderId: userId,
+        senderType: 'user',
+        message,
+        messageType,
+        extraData,
+        createdAt: newMessage.created_at,
+      },
+    });
+
+    // 异步检查是否需要AI机器人回复
+    checkAiBotResponse(groupId, message, client);
+  } catch (error) {
+    console.error('Send message error:', error);
+    res.status(500).json({ success: false, message: '发送消息失败' });
+  }
+});
+
+// AI机器人响应检查
+async function checkAiBotResponse(groupId: string, message: string, client: any) {
+  try {
+    // 获取群内的AI机器人
+    const { data: bots } = await client
+      .from('chat_group_bots')
+      .select(`
+        bot_id,
+        bots:ai_bots(id, name, system_prompt, model, is_active)
+      `)
+      .eq('group_id', groupId);
+
+    if (!bots || bots.length === 0) return;
+
+    // 检查是否@了机器人
+    const mentionPattern = /@([^\s]+)/g;
+    const mentions = message.match(mentionPattern);
+
+    for (const bot of bots) {
+      const botData = bot.bots;
+      if (!botData?.is_active) continue;
+
+      // 检查是否@了该机器人
+      const botMentioned = mentions?.some(m => 
+        m.toLowerCase().includes(botData.name.toLowerCase())
+      );
+
+      // 或者消息直接包含机器人名字
+      if (botMentioned || message.toLowerCase().includes(botData.name.toLowerCase())) {
+        // 调用AI生成回复
+        const config = new Config();
+        const llmClient = new LLMClient(config);
+
+        const messages = [
+          { role: 'system' as const, content: botData.system_prompt },
+          { role: 'user' as const, content: message },
+        ];
+
+        const response = await llmClient.invoke(messages, {
+          model: botData.model || 'doubao-seed-1-6-lite-251015',
+          temperature: 0.7,
+        });
+
+        // 保存AI回复
+        await client.from('chat_group_messages').insert({
+          group_id: groupId,
+          sender_id: botData.id,
+          sender_type: 'ai_bot',
+          message: response.content,
+          message_type: 'text',
+        });
+      }
+    }
+  } catch (error) {
+    console.error('AI bot response error:', error);
+  }
+}
+
+// ==================== 红包 ====================
+
+/**
+ * POST /api/v1/plaza/red-packets
+ * 发红包
+ */
+router.post('/red-packets', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId, totalAmount, totalCount, packetType = 'random', message = '恭喜发财，大吉大利' } = req.body;
+
+    if (!totalAmount || totalAmount <= 0) {
+      return res.status(400).json({ success: false, message: '红包金额无效' });
+    }
+
+    if (!totalCount || totalCount <= 0 || totalCount > 100) {
+      return res.status(400).json({ success: false, message: '红包数量无效' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查用户余额
+    const { data: asset } = await client
+      .from('assets')
+      .select('balance')
+      .eq('user_id', userId)
+      .eq('token_symbol', 'ARA')
+      .single();
+
+    const balance = parseFloat(asset?.balance || '0');
+    if (balance < totalAmount) {
+      return res.status(400).json({ success: false, message: '余额不足' });
+    }
+
+    // 扣减余额
+    await client
+      .from('assets')
+      .update({ balance: (balance - totalAmount).toString() })
+      .eq('user_id', userId)
+      .eq('token_symbol', 'ARA');
+
+    // 创建红包
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24小时过期
+
+    const { data: redPacket, error } = await client
+      .from('red_packets')
+      .insert({
+        group_id: groupId || null,
+        sender_id: userId,
+        total_amount: totalAmount.toString(),
+        total_count: totalCount,
+        remaining_amount: totalAmount.toString(),
+        remaining_count: totalCount,
+        packet_type: packetType,
+        message,
+        expires_at: expiresAt.toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // 发送红包消息到群
+    if (groupId) {
+      await client.from('chat_group_messages').insert({
+        group_id: groupId,
+        sender_id: userId,
+        sender_type: 'user',
+        message: message,
+        message_type: 'red_packet',
+        extra_data: { redPacketId: redPacket.id },
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        id: redPacket.id,
+        totalAmount,
+        totalCount,
+        message,
+        expiresAt,
+      },
+    });
+  } catch (error) {
+    console.error('Create red packet error:', error);
+    res.status(500).json({ success: false, message: '发红包失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/red-packets/:id/claim
+ * 领取红包
+ */
+router.post('/red-packets/:id/claim', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    // 获取红包信息
+    const { data: redPacket, error: rpError } = await client
+      .from('red_packets')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (rpError || !redPacket) {
+      return res.status(404).json({ success: false, message: '红包不存在' });
+    }
+
+    // 检查红包状态
+    if (redPacket.status !== 'active') {
+      return res.status(400).json({ success: false, message: '红包已结束' });
+    }
+
+    if (new Date(redPacket.expires_at) < new Date()) {
+      return res.status(400).json({ success: false, message: '红包已过期' });
+    }
+
+    if (redPacket.remaining_count <= 0) {
+      return res.status(400).json({ success: false, message: '红包已被抢完' });
+    }
+
+    // 检查是否已领取
+    const { data: existingClaim } = await client
+      .from('red_packet_claims')
+      .select('id')
+      .eq('red_packet_id', id)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (existingClaim) {
+      return res.status(400).json({ success: false, message: '已领取过该红包' });
+    }
+
+    // 计算领取金额
+    let claimAmount: number;
+    const remainingAmount = parseFloat(redPacket.remaining_amount);
+    const remainingCount = redPacket.remaining_count;
+
+    if (redPacket.packet_type === 'fixed') {
+      claimAmount = parseFloat(redPacket.total_amount) / redPacket.total_count;
+    } else {
+      // 随机金额
+      if (remainingCount === 1) {
+        claimAmount = remainingAmount;
+      } else {
+        // 随机分配，但保证每个人至少能领到0.01
+        const minAmount = 0.01;
+        const maxAmount = remainingAmount - (remainingCount - 1) * minAmount;
+        claimAmount = Math.random() * (maxAmount - minAmount) + minAmount;
+        claimAmount = Math.round(claimAmount * 100) / 100;
+      }
+    }
+
+    // 记录领取
+    await client.from('red_packet_claims').insert({
+      red_packet_id: id,
+      user_id: userId,
+      amount: claimAmount.toString(),
+    });
+
+    // 更新红包剩余
+    const newRemainingAmount = remainingAmount - claimAmount;
+    const newRemainingCount = remainingCount - 1;
+
+    await client
+      .from('red_packets')
+      .update({
+        remaining_amount: newRemainingAmount.toString(),
+        remaining_count: newRemainingCount,
+        status: newRemainingCount === 0 ? 'finished' : 'active',
+      })
+      .eq('id', id);
+
+    // 增加用户余额
+    const { data: asset } = await client
+      .from('assets')
+      .select('balance')
+      .eq('user_id', userId)
+      .eq('token_symbol', 'ARA')
+      .single();
+
+    const currentBalance = parseFloat(asset?.balance || '0');
+    await client
+      .from('assets')
+      .update({ balance: (currentBalance + claimAmount).toString() })
+      .eq('user_id', userId)
+      .eq('token_symbol', 'ARA');
+
+    res.json({
+      success: true,
+      data: {
+        amount: claimAmount,
+        message: redPacket.message,
+      },
+    });
+  } catch (error) {
+    console.error('Claim red packet error:', error);
+    res.status(500).json({ success: false, message: '领取红包失败' });
+  }
+});
+
+/**
+ * GET /api/v1/plaza/red-packets/:id
+ * 获取红包详情
+ */
+router.get('/red-packets/:id', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    const { data: redPacket, error } = await client
+      .from('red_packets')
+      .select(`
+        *,
+        sender:users!red_packets_sender_id_fkey(id, nickname, phone),
+        claims:red_packet_claims(
+          user_id,
+          amount,
+          claimed_at,
+          user:users(id, nickname, phone)
+        )
+      `)
+      .eq('id', id)
+      .single();
+
+    if (error || !redPacket) {
+      return res.status(404).json({ success: false, message: '红包不存在' });
+    }
+
+    // 检查当前用户是否已领取
+    const myClaim = redPacket.claims?.find((c: any) => c.user_id === userId);
+
+    res.json({
+      success: true,
+      data: {
+        id: redPacket.id,
+        senderId: redPacket.sender_id,
+        senderName: redPacket.sender?.nickname || redPacket.sender?.phone,
+        totalAmount: redPacket.total_amount,
+        totalCount: redPacket.total_count,
+        remainingAmount: redPacket.remaining_amount,
+        remainingCount: redPacket.remaining_count,
+        packetType: redPacket.packet_type,
+        message: redPacket.message,
+        status: redPacket.status,
+        claims: redPacket.claims?.map((c: any) => ({
+          userId: c.user_id,
+          userName: c.user?.nickname || c.user?.phone,
+          amount: c.amount,
+          claimedAt: c.claimed_at,
+        })),
+        myAmount: myClaim?.amount,
+        createdAt: redPacket.created_at,
+      },
+    });
+  } catch (error) {
+    console.error('Get red packet error:', error);
+    res.status(500).json({ success: false, message: '获取红包详情失败' });
+  }
+});
+
+// ==================== 好友 ====================
+
+/**
+ * POST /api/v1/plaza/friends/request
+ * 发送好友请求
+ */
+router.post('/friends/request', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { friendId, requestMessage } = req.body;
+
+    if (!friendId || friendId === userId) {
+      return res.status(400).json({ success: false, message: '无效的好友ID' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查是否已是好友或已有请求
+    const { data: existing } = await client
+      .from('friendships')
+      .select('*')
+      .or(`and(user_id.eq.${userId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${userId})`)
+      .maybeSingle();
+
+    if (existing) {
+      if (existing.status === 'accepted') {
+        return res.status(400).json({ success: false, message: '已是好友' });
+      }
+      if (existing.status === 'pending') {
+        return res.status(400).json({ success: false, message: '已有待处理的好友请求' });
+      }
+    }
+
+    // 创建好友请求
+    const { error } = await client
+      .from('friendships')
+      .insert({
+        user_id: userId,
+        friend_id: friendId,
+        status: 'pending',
+        request_message: requestMessage,
+      });
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '好友请求已发送' });
+  } catch (error) {
+    console.error('Friend request error:', error);
+    res.status(500).json({ success: false, message: '发送好友请求失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/friends/:id/respond
+ * 响应好友请求
+ */
+router.post('/friends/:id/respond', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { id } = req.params;
+    const { accept } = req.body;
+    const client = getSupabaseClient();
+
+    // 检查请求是否存在
+    const { data: friendship } = await client
+      .from('friendships')
+      .select('*')
+      .eq('id', id)
+      .eq('friend_id', userId)
+      .eq('status', 'pending')
+      .single();
+
+    if (!friendship) {
+      return res.status(404).json({ success: false, message: '好友请求不存在' });
+    }
+
+    // 更新状态
+    await client
+      .from('friendships')
+      .update({
+        status: accept ? 'accepted' : 'rejected',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id);
+
+    res.json({ success: true, message: accept ? '已添加好友' : '已拒绝' });
+  } catch (error) {
+    console.error('Friend respond error:', error);
+    res.status(500).json({ success: false, message: '操作失败' });
+  }
+});
+
+/**
+ * GET /api/v1/plaza/friends
+ * 获取好友列表
+ */
+router.get('/friends', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 获取已接受的好友
+    const { data: sentFriends, error: e1 } = await client
+      .from('friendships')
+      .select(`
+        id,
+        friend_id,
+        created_at,
+        friend:users!friendships_friend_id_fkey(id, nickname, phone, avatar_url)
+      `)
+      .eq('user_id', userId)
+      .eq('status', 'accepted');
+
+    const { data: receivedFriends, error: e2 } = await client
+      .from('friendships')
+      .select(`
+        id,
+        user_id,
+        created_at,
+        friend:users!friendships_user_id_fkey(id, nickname, phone, avatar_url)
+      `)
+      .eq('friend_id', userId)
+      .eq('status', 'accepted');
+
+    const friends = [
+      ...(sentFriends || []).map((f: any) => ({
+        id: f.id,
+        friendId: f.friend_id,
+        nickname: f.friend?.nickname,
+        phone: f.friend?.phone,
+        avatarUrl: f.friend?.avatar_url,
+        createdAt: f.created_at,
+      })),
+      ...(receivedFriends || []).map((f: any) => ({
+        id: f.id,
+        friendId: f.user_id,
+        nickname: f.friend?.nickname,
+        phone: f.friend?.phone,
+        avatarUrl: f.friend?.avatar_url,
+        createdAt: f.created_at,
+      })),
+    ];
+
+    res.json({ success: true, data: friends });
+  } catch (error) {
+    console.error('Get friends error:', error);
+    res.status(500).json({ success: false, message: '获取好友列表失败' });
+  }
+});
+
+/**
+ * GET /api/v1/plaza/friends/requests
+ * 获取好友请求列表
+ */
+router.get('/friends/requests', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const client = getSupabaseClient();
+
+    const { data } = await client
+      .from('friendships')
+      .select(`
+        id,
+        user_id,
+        request_message,
+        created_at,
+        user:users!friendships_user_id_fkey(id, nickname, phone, avatar_url)
+      `)
+      .eq('friend_id', userId)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
+
+    const requests = (data || []).map((r: any) => ({
+      id: r.id,
+      userId: r.user_id,
+      nickname: r.user?.nickname,
+      phone: r.user?.phone,
+      avatarUrl: r.user?.avatar_url,
+      requestMessage: r.request_message,
+      createdAt: r.created_at,
+    }));
+
+    res.json({ success: true, data: requests });
+  } catch (error) {
+    console.error('Get friend requests error:', error);
+    res.status(500).json({ success: false, message: '获取好友请求失败' });
+  }
+});
+
+export default router;

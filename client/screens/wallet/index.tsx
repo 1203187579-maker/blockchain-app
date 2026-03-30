@@ -37,6 +37,7 @@ export default function WalletScreen() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showResultModal, setShowResultModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   
   // 表单状态
   const [modalPassword, setModalPassword] = useState('');
@@ -139,6 +140,32 @@ export default function WalletScreen() {
     }
   };
 
+  const handleCreateWallet = async () => {
+    if (!modalPassword.trim() || modalPassword.length < 6) {
+      showAlert('错误', '支付密码至少6位');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await walletApi.create(modalPassword);
+      if (result.success) {
+        showAlert('成功', '钱包创建成功！', [
+          { text: '确定', onPress: () => {
+            loadData();
+            refreshUser();
+          }}
+        ]);
+      } else {
+        showAlert('创建失败', result.error || '请重试');
+      }
+    } catch (error: any) {
+      showAlert('创建失败', error.message || '网络错误');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleExport = async () => {
     if (!modalPassword.trim()) {
       showAlert('错误', '请输入支付密码');
@@ -225,7 +252,7 @@ export default function WalletScreen() {
           
           <TouchableOpacity 
             style={styles.modalConfirmBtn} 
-            onPress={() => router.push('/wallet-create')}
+            onPress={() => setShowCreateModal(true)}
           >
             <ThemedText style={styles.modalConfirmBtnText}>创建钱包</ThemedText>
           </TouchableOpacity>
@@ -309,6 +336,44 @@ export default function WalletScreen() {
                     <ActivityIndicator color="#000000" />
                   ) : (
                     <ThemedText style={styles.modalConfirmBtnText}>导入</ThemedText>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Create Wallet Modal */}
+        <Modal visible={showCreateModal} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <ThemedText style={styles.modalTitle}>创建钱包</ThemedText>
+              
+              <TextInput
+                style={styles.modalInput}
+                placeholder="设置支付密码（至少6位）"
+                placeholderTextColor="#6B7280"
+                value={modalPassword}
+                onChangeText={setModalPassword}
+                secureTextEntry
+              />
+              
+              <View style={styles.modalActions}>
+                <TouchableOpacity 
+                  style={styles.modalCancelBtn}
+                  onPress={() => { setShowCreateModal(false); resetForm(); }}
+                >
+                  <ThemedText style={styles.modalCancelBtnText}>取消</ThemedText>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={styles.modalConfirmBtn}
+                  onPress={handleCreateWallet}
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <ActivityIndicator color="#000000" />
+                  ) : (
+                    <ThemedText style={styles.modalConfirmBtnText}>创建</ThemedText>
                   )}
                 </TouchableOpacity>
               </View>

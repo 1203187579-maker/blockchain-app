@@ -20,6 +20,7 @@ import configRoutes from "./routes/config";
 import uploadRoutes from "./routes/upload";
 import paymentInfoRoutes from "./routes/payment-info";
 import supportRoutes from "./routes/support";
+import plazaRoutes from "./routes/plaza";
 
 const app = express();
 const port = process.env.PORT || 9091;
@@ -56,6 +57,7 @@ app.use('/api/v1/config', configRoutes);
 app.use('/api/v1/upload', uploadRoutes);
 app.use('/api/v1/payment-info', paymentInfoRoutes);
 app.use('/api/v1/support', supportRoutes);
+app.use('/api/v1/plaza', plazaRoutes);
 
 // 错误处理中间件
 app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {

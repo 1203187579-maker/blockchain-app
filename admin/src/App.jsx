@@ -17,6 +17,8 @@ import {
   MenuUnfoldOutlined,
   CreditCardOutlined,
   MessageOutlined,
+  RobotOutlined,
+  StopOutlined,
 } from '@ant-design/icons';
 import * as api from './utils/api';
 
@@ -34,6 +36,8 @@ import Config from './pages/Config';
 import Prices from './pages/Prices';
 import PaymentInfo from './pages/PaymentInfo';
 import Support from './pages/Support';
+import AiBots from './pages/AiBots';
+import BannedWords from './pages/BannedWords';
 
 const { Header, Sider, Content } = Layout;
 
@@ -47,6 +51,8 @@ const menuItems = [
   { key: '/kyc', icon: <SafetyCertificateOutlined />, label: 'KYC认证' },
   { key: '/payment-info', icon: <CreditCardOutlined />, label: '收款信息' },
   { key: '/support', icon: <MessageOutlined />, label: '客服管理' },
+  { key: '/ai-bots', icon: <RobotOutlined />, label: 'AI机器人' },
+  { key: '/banned-words', icon: <StopOutlined />, label: '违禁词管理' },
   { key: '/referrals', icon: <TeamOutlined />, label: '推广体系' },
   { key: '/prices', icon: <LineChartOutlined />, label: '价格管理' },
   { key: '/config', icon: <SettingOutlined />, label: '系统配置' },
@@ -159,6 +165,8 @@ function MainLayout({ onLogout }) {
             <Route path="/kyc" element={<KYC />} />
             <Route path="/payment-info" element={<PaymentInfo />} />
             <Route path="/support" element={<Support />} />
+            <Route path="/ai-bots" element={<AiBots />} />
+            <Route path="/banned-words" element={<BannedWords />} />
             <Route path="/referrals" element={<Referrals />} />
             <Route path="/prices" element={<Prices />} />
             <Route path="/config" element={<Config />} />

@@ -185,7 +185,7 @@ export default function HomeScreen() {
 
           <TouchableOpacity 
             style={styles.quickActionBtn}
-            onPress={() => router.push('/c2c')}
+            onPress={() => router.push('/plaza')}
           >
             <View style={styles.quickActionIcon}>
               <FontAwesome6 name="arrow-right-arrow-left" size={20} color="#F59E0B" />

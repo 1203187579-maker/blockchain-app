@@ -33,6 +33,10 @@ export default function RootLayout() {
             <Stack.Screen name="transactions" />
             <Stack.Screen name="kyc" />
             <Stack.Screen name="payment-info" />
+            <Stack.Screen name="support" />
+            <Stack.Screen name="friends" />
+            <Stack.Screen name="chat/[groupId]" />
+            <Stack.Screen name="red-packet/send" />
           </Stack>
           <Toast />
         </GestureHandlerRootView>

@@ -55,13 +55,13 @@ export default function TabLayout() {
           ),
         }}
       />
-      {/* C2C */}
+      {/* ARA广场 */}
       <Tabs.Screen
-        name="c2c"
+        name="plaza"
         options={{
-          title: 'C2C',
+          title: 'ARA广场',
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="arrow-right-arrow-left" size={20} color={color} />
+            <FontAwesome6 name="users" size={20} color={color} />
           ),
         }}
       />

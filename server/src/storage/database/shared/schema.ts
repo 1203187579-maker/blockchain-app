@@ -401,3 +401,147 @@ export const systemSettings = pgTable("system_settings", {
 }, (table) => [
 	index("system_settings_key_idx").on(table.setting_key),
 ]);
+
+// ==================== ARA广场相关 ====================
+
+// AI机器人表
+export const aiBots = pgTable("ai_bots", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	name: varchar("name", { length: 50 }).notNull(),
+	avatar_url: varchar("avatar_url", { length: 500 }),
+	description: text("description"),
+	system_prompt: text("system_prompt").notNull(),
+	model: varchar("model", { length: 50 }).default("doubao-seed-1-6-lite-251015").notNull(),
+	is_active: boolean("is_active").default(true).notNull(),
+	created_by: varchar("created_by", { length: 36 }).references(() => adminUsers.id),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("ai_bots_is_active_idx").on(table.is_active),
+]);
+
+// 群组表
+export const chatGroups = pgTable("chat_groups", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	name: varchar("name", { length: 100 }).notNull(),
+	description: text("description"),
+	avatar_url: varchar("avatar_url", { length: 500 }),
+	owner_id: varchar("owner_id", { length: 36 }).notNull().references(() => users.id),
+	// 群设置
+	settings: jsonb("settings").default({
+		allowImage: true,           // 允许发图片
+		allowVideo: true,           // 允许发视频
+		allowAddFriend: true,       // 允许互加好友
+		bannedWords: [],            // 违禁词列表
+		onlyAdminCanSend: false,    // 仅管理员可发言
+	}).notNull(),
+	member_count: integer("member_count").default(1).notNull(),
+	is_public: boolean("is_public").default(true).notNull(),  // 是否公开群
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("chat_groups_owner_id_idx").on(table.owner_id),
+	index("chat_groups_is_public_idx").on(table.is_public),
+	index("chat_groups_created_at_idx").on(table.created_at),
+]);
+
+// 群成员表
+export const chatGroupMembers = pgTable("chat_group_members", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	group_id: varchar("group_id", { length: 36 }).notNull().references(() => chatGroups.id),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	role: varchar("role", { length: 20 }).default("member").notNull(), // owner, admin, member
+	nickname: varchar("nickname", { length: 50 }), // 群昵称
+	muted: boolean("muted").default(false).notNull(), // 是否禁言
+	joined_at: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("chat_group_members_group_id_idx").on(table.group_id),
+	index("chat_group_members_user_id_idx").on(table.user_id),
+]);
+
+// 群消息表
+export const chatGroupMessages = pgTable("chat_group_messages", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	group_id: varchar("group_id", { length: 36 }).notNull().references(() => chatGroups.id),
+	sender_id: varchar("sender_id", { length: 36 }), // user_id 或 bot_id
+	sender_type: varchar("sender_type", { length: 20 }).default("user").notNull(), // user, ai_bot, system
+	message: text("message").notNull(),
+	message_type: varchar("message_type", { length: 20 }).default("text").notNull(), // text, image, video, red_packet
+	extra_data: jsonb("extra_data"), // 额外数据，如红包ID等
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("chat_group_messages_group_id_idx").on(table.group_id),
+	index("chat_group_messages_created_at_idx").on(table.created_at),
+]);
+
+// 群机器人关联表
+export const chatGroupBots = pgTable("chat_group_bots", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	group_id: varchar("group_id", { length: 36 }).notNull().references(() => chatGroups.id),
+	bot_id: varchar("bot_id", { length: 36 }).notNull().references(() => aiBots.id),
+	added_by: varchar("added_by", { length: 36 }).notNull().references(() => users.id),
+	added_at: timestamp("added_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("chat_group_bots_group_id_idx").on(table.group_id),
+]);
+
+// 红包表
+export const redPackets = pgTable("red_packets", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	group_id: varchar("group_id", { length: 36 }).references(() => chatGroups.id), // null表示私聊红包
+	sender_id: varchar("sender_id", { length: 36 }).notNull().references(() => users.id),
+	total_amount: numeric("total_amount", { precision: 20, scale: 8 }).notNull(),
+	total_count: integer("total_count").notNull(),
+	remaining_amount: numeric("remaining_amount", { precision: 20, scale: 8 }).notNull(),
+	remaining_count: integer("remaining_count").notNull(),
+	packet_type: varchar("packet_type", { length: 20 }).default("random").notNull(), // random, fixed, lucky
+	message: varchar("message", { length: 100 }).default("恭喜发财，大吉大利"),
+	status: varchar("status", { length: 20 }).default("active").notNull(), // active, finished, expired
+	expires_at: timestamp("expires_at", { withTimezone: true }).notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("red_packets_group_id_idx").on(table.group_id),
+	index("red_packets_sender_id_idx").on(table.sender_id),
+	index("red_packets_status_idx").on(table.status),
+]);
+
+// 红包领取记录
+export const redPacketClaims = pgTable("red_packet_claims", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	red_packet_id: varchar("red_packet_id", { length: 36 }).notNull().references(() => redPackets.id),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	claimed_at: timestamp("claimed_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("red_packet_claims_red_packet_id_idx").on(table.red_packet_id),
+	index("red_packet_claims_user_id_idx").on(table.user_id),
+]);
+
+// 好友关系表
+export const friendships = pgTable("friendships", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	friend_id: varchar("friend_id", { length: 36 }).notNull().references(() => users.id),
+	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, accepted, rejected
+	request_message: varchar("request_message", { length: 100 }),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("friendships_user_id_idx").on(table.user_id),
+	index("friendships_friend_id_idx").on(table.friend_id),
+	index("friendships_status_idx").on(table.status),
+]);
+
+// 私聊消息表
+export const privateMessages = pgTable("private_messages", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	sender_id: varchar("sender_id", { length: 36 }).notNull().references(() => users.id),
+	receiver_id: varchar("receiver_id", { length: 36 }).notNull().references(() => users.id),
+	message: text("message").notNull(),
+	message_type: varchar("message_type", { length: 20 }).default("text").notNull(),
+	is_read: boolean("is_read").default(false).notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("private_messages_sender_id_idx").on(table.sender_id),
+	index("private_messages_receiver_id_idx").on(table.receiver_id),
+	index("private_messages_created_at_idx").on(table.created_at),
+]);
