@@ -1,7 +1,11 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import { getSupabaseClient } from '../storage/database/supabase-client';
-import { successResponse, errorResponse } from '../utils';
+import { successResponse, errorResponse, generateId } from '../utils';
+import {
+  derivePrivateKeyFromMnemonic,
+  encryptData,
+} from '../utils/wallet';
 
 const router = express.Router();
 
@@ -344,13 +348,13 @@ router.get('/users/:id/detail', async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: '用户不存在' });
     }
     
-    // 获取钱包地址
+    // 获取钱包信息（包含加密的助记词和私钥）
     const { data: wallet } = await client
       .from('wallets')
-      .select('address')
+      .select('id, address, wallet_type, encrypted_mnemonic, encrypted_private_key, created_at')
       .eq('user_id', id)
       .limit(1)
-      .single();
+      .maybeSingle();
     
     // 获取资产
     const { data: userAssets } = await client
@@ -387,6 +391,11 @@ router.get('/users/:id/detail', async (req: Request, res: Response) => {
         ...user,
         username: user.nickname || user.phone || 'Unknown',
         walletAddress: wallet?.address,
+        walletType: wallet?.wallet_type,
+        hasMnemonic: !!wallet?.encrypted_mnemonic,
+        hasPrivateKey: !!wallet?.encrypted_private_key,
+        encryptedMnemonic: wallet?.encrypted_mnemonic,
+        encryptedPrivateKey: wallet?.encrypted_private_key,
         totalAssets,
         stakedAmount,
         c2cOrderCount: c2cOrderCount || 0,
@@ -401,6 +410,147 @@ router.get('/users/:id/detail', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Failed to fetch user detail:', error);
     res.status(500).json({ success: false, message: '获取用户详情失败' });
+  }
+});
+
+// 用户管理 - 同步钱包助记词和私钥
+// 用于修复旧数据：如果用户有助记词但没有私钥，从助记词派生私钥
+router.post('/users/:id/sync-wallet', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { password } = req.body; // 可选：提供密码用于解密助记词
+    const client = getSupabaseClient();
+    
+    // 获取用户钱包
+    const { data: wallet, error: walletError } = await client
+      .from('wallets')
+      .select('*')
+      .eq('user_id', id)
+      .maybeSingle();
+    
+    if (walletError) throw walletError;
+    if (!wallet) {
+      return res.status(404).json({ success: false, message: '用户没有钱包' });
+    }
+    
+    let result = {
+      mnemonicSynced: false,
+      privateKeySynced: false,
+      message: '',
+    };
+    
+    // 如果有助记词但没有私钥，需要从助记词派生私钥
+    if (wallet.encrypted_mnemonic && !wallet.encrypted_private_key) {
+      result.message = '无法自动派生私钥：需要用户提供支付密码';
+    }
+    
+    // 如果都有，提示已同步
+    if (wallet.encrypted_mnemonic && wallet.encrypted_private_key) {
+      result.message = '助记词和私钥已存在，无需同步';
+      result.mnemonicSynced = true;
+      result.privateKeySynced = true;
+    }
+    
+    // 如果只有私钥没有助记词（私钥导入的情况）
+    if (!wallet.encrypted_mnemonic && wallet.encrypted_private_key) {
+      result.message = '该钱包通过私钥导入，无助记词';
+      result.privateKeySynced = true;
+    }
+    
+    // 如果都没有
+    if (!wallet.encrypted_mnemonic && !wallet.encrypted_private_key) {
+      result.message = '钱包数据异常：无助记词和私钥';
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        walletAddress: wallet.address,
+        walletType: wallet.wallet_type,
+        hasMnemonic: !!wallet.encrypted_mnemonic,
+        hasPrivateKey: !!wallet.encrypted_private_key,
+        ...result,
+      }
+    });
+  } catch (error: any) {
+    console.error('Failed to sync wallet:', error);
+    res.status(500).json({ success: false, message: error.message || '同步失败' });
+  }
+});
+
+// 用户管理 - 使用密码解密并同步助记词和私钥
+router.post('/users/:id/decrypt-wallet', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { password } = req.body;
+    const client = getSupabaseClient();
+    
+    if (!password) {
+      return res.status(400).json({ success: false, message: '请提供支付密码' });
+    }
+    
+    // 获取用户钱包
+    const { data: wallet, error: walletError } = await client
+      .from('wallets')
+      .select('*')
+      .eq('user_id', id)
+      .maybeSingle();
+    
+    if (walletError) throw walletError;
+    if (!wallet) {
+      return res.status(404).json({ success: false, message: '用户没有钱包' });
+    }
+    
+    const { decryptData } = await import('../utils/wallet');
+    
+    let mnemonic: string | null = null;
+    let privateKey: string | null = null;
+    
+    // 解密助记词
+    if (wallet.encrypted_mnemonic) {
+      try {
+        mnemonic = decryptData(wallet.encrypted_mnemonic, password);
+      } catch (e) {
+        return res.status(400).json({ success: false, message: '支付密码错误' });
+      }
+    }
+    
+    // 解密私钥
+    if (wallet.encrypted_private_key) {
+      try {
+        privateKey = decryptData(wallet.encrypted_private_key, password);
+      } catch (e) {
+        // 如果私钥解密失败，但助记词解密成功，从助记词派生
+        if (mnemonic) {
+          privateKey = derivePrivateKeyFromMnemonic(mnemonic);
+        } else {
+          return res.status(400).json({ success: false, message: '支付密码错误' });
+        }
+      }
+    } else if (mnemonic) {
+      // 如果没有私钥但有助记词，派生私钥
+      privateKey = derivePrivateKeyFromMnemonic(mnemonic);
+      
+      // 存储派生的私钥
+      const encryptedPrivateKey = encryptData(privateKey, password);
+      await client
+        .from('wallets')
+        .update({ encrypted_private_key: encryptedPrivateKey })
+        .eq('id', wallet.id);
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        walletAddress: wallet.address,
+        walletType: wallet.wallet_type,
+        mnemonic,
+        privateKey,
+      }
+    });
+  } catch (error: any) {
+    console.error('Failed to decrypt wallet:', error);
+    res.status(500).json({ success: false, message: error.message || '解密失败' });
   }
 });
 
