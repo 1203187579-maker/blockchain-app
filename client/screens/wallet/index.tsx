@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { 
   ScrollView, 
   View, 
@@ -6,25 +6,22 @@ import {
   Modal,
   TextInput,
   ActivityIndicator,
-  Platform,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
 import { useTheme } from '@/hooks/useTheme';
-import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { walletApi, assetApi, priceApi, type Wallet, type Asset, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
-import { showAlert, alert, confirm } from '@/utils/alert';
+import { showAlert } from '@/utils/alert';
 
 type ImportType = 'mnemonic' | 'private_key';
 
 export default function WalletScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const router = useSafeRouter();
   
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -83,6 +80,14 @@ export default function WalletScreen() {
   const hasWallet = wallets.length > 0;
   const hasMnemonic = primaryWallet?.has_mnemonic !== false;
 
+  // 计算总资产
+  const totalBalance = assets.reduce((sum, asset) => {
+    const price = prices.find(p => p.token_symbol === asset.token_symbol);
+    const balance = parseFloat(asset.balance) || 0;
+    const value = balance * (price ? parseFloat(price.price_usd) : 0);
+    return sum + value;
+  }, 0);
+
   const handleCreateWallet = async () => {
     if (!modalPassword.trim()) {
       showAlert('错误', '请输入支付密码');
@@ -97,8 +102,7 @@ export default function WalletScreen() {
     try {
       const result = await walletApi.create(modalPassword);
       if (result.success && result.data) {
-        const mnemonic = result.data.wallet.mnemonic;
-        setExportedMnemonic(mnemonic || '');
+        setExportedMnemonic(result.data.wallet.mnemonic || '');
         setExportedPrivateKey('');
         setShowCreateModal(false);
         setShowResultModal(true);
@@ -121,11 +125,7 @@ export default function WalletScreen() {
       showAlert('错误', '请输入私钥');
       return;
     }
-    if (!modalPassword.trim()) {
-      showAlert('错误', '请输入支付密码');
-      return;
-    }
-    if (modalPassword.length < 6) {
+    if (!modalPassword.trim() || modalPassword.length < 6) {
       showAlert('错误', '支付密码至少6位');
       return;
     }
@@ -141,14 +141,12 @@ export default function WalletScreen() {
         showAlert('成功', '钱包导入成功！', [
           { text: '确定', onPress: () => {
             setShowImportModal(false);
-            setModalMnemonic('');
-            setModalPrivateKey('');
-            setModalPassword('');
+            resetForm();
             loadData();
           }}
         ]);
       } else {
-        showAlert('导入失败', result.error || '请检查输入是否正确');
+        showAlert('导入失败', result.error || '请检查输入');
       }
     } catch (error: any) {
       showAlert('导入失败', error.message || '网络错误');
@@ -173,7 +171,7 @@ export default function WalletScreen() {
           setShowExportModal(false);
           setShowResultModal(true);
         } else {
-          showAlert('导出失败', result.error || '请检查密码是否正确');
+          showAlert('导出失败', result.error || '密码错误');
         }
       } else {
         const result = await walletApi.exportPrivateKey(modalPassword);
@@ -183,7 +181,7 @@ export default function WalletScreen() {
           setShowExportModal(false);
           setShowResultModal(true);
         } else {
-          showAlert('导出失败', result.error || '请检查密码是否正确');
+          showAlert('导出失败', result.error || '密码错误');
         }
       }
     } catch (error: any) {
@@ -194,10 +192,10 @@ export default function WalletScreen() {
     }
   };
 
-  const handleCopyAddress = () => {
-    if (primaryWallet?.address) {
-      showAlert('复制成功', primaryWallet.address);
-    }
+  const resetForm = () => {
+    setModalMnemonic('');
+    setModalPrivateKey('');
+    setModalPassword('');
   };
 
   const closeResultModal = () => {
@@ -224,49 +222,47 @@ export default function WalletScreen() {
       <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
         <View style={styles.emptyState}>
           <View style={styles.emptyIcon}>
-            <FontAwesome6 name="wallet" size={32} color="#00F0FF" />
+            <FontAwesome6 name="wallet" size={40} color="#00F0FF" />
           </View>
-          <ThemedText variant="h4" color={theme.textPrimary} style={{ marginBottom: 12 }}>
-            创建或导入钱包
+          <ThemedText variant="h3" style={{ color: '#EAEAEA', marginBottom: 12 }}>
+            创建钱包
           </ThemedText>
-          <ThemedText variant="body" color={theme.textMuted} style={{ marginBottom: 32, textAlign: 'center', paddingHorizontal: 32 }}>
-            开始管理您的数字资产
+          <ThemedText variant="body" style={{ color: '#555570', marginBottom: 32, textAlign: 'center' }}>
+            创建新钱包或导入已有钱包
           </ThemedText>
+          
           <TouchableOpacity 
-            style={[styles.actionBtn, { marginBottom: 16 }]} 
+            style={styles.primaryActionBtn} 
             onPress={() => setShowCreateModal(true)}
           >
-            <ThemedText variant="smallMedium" color="#0A0A0F">
-              创建钱包
-            </ThemedText>
+            <LinearGradient
+              colors={['#00F0FF', '#BF00FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.primaryActionBtn}
+            >
+              <ThemedText style={styles.primaryActionBtnText}>创建钱包</ThemedText>
+            </LinearGradient>
           </TouchableOpacity>
+          
           <TouchableOpacity 
-            style={[styles.actionBtn, styles.secondaryBtn]} 
-            onPress={() => {
-              setImportType('mnemonic');
-              setShowImportModal(true);
-            }}
+            style={[styles.actionBtn, { marginTop: 16 }]} 
+            onPress={() => { setImportType('mnemonic'); setShowImportModal(true); }}
           >
-            <ThemedText variant="smallMedium" color="#00F0FF">
-              导入钱包
-            </ThemedText>
+            <ThemedText style={styles.actionBtnText}>导入钱包</ThemedText>
           </TouchableOpacity>
         </View>
 
-        {/* Create Wallet Modal */}
-        <Modal visible={showCreateModal} transparent animationType="slide">
+        {/* Create Modal */}
+        <Modal visible={showCreateModal} transparent animationType="fade">
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <ThemedText variant="h4" color={theme.textPrimary} style={{ marginBottom: 20 }}>
-                创建钱包
-              </ThemedText>
-              <ThemedText variant="caption" color={theme.textMuted} style={{ marginBottom: 16 }}>
-                设置支付密码用于交易确认和导出密钥
-              </ThemedText>
+              <ThemedText style={styles.modalTitle}>创建钱包</ThemedText>
+              <ThemedText style={styles.modalWarning}>⚠️ 请设置支付密码用于保护您的资产</ThemedText>
               <TextInput
                 style={styles.modalInput}
                 placeholder="输入支付密码（至少6位）"
-                placeholderTextColor={theme.textMuted}
+                placeholderTextColor="#555570"
                 value={modalPassword}
                 onChangeText={setModalPassword}
                 secureTextEntry
@@ -276,33 +272,37 @@ export default function WalletScreen() {
                   style={styles.modalCancelBtn}
                   onPress={() => { setShowCreateModal(false); setModalPassword(''); }}
                 >
-                  <ThemedText variant="smallMedium" color={theme.textMuted}>取消</ThemedText>
+                  <ThemedText style={styles.modalCancelBtnText}>取消</ThemedText>
                 </TouchableOpacity>
                 <TouchableOpacity 
                   style={styles.modalConfirmBtn}
                   onPress={handleCreateWallet}
                   disabled={submitting}
                 >
-                  {submitting ? (
-                    <ActivityIndicator color="#0A0A0F" />
-                  ) : (
-                    <ThemedText variant="smallMedium" color="#0A0A0F">确认创建</ThemedText>
-                  )}
+                  <LinearGradient
+                    colors={['#00F0FF', '#BF00FF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.modalConfirmBtn}
+                  >
+                    {submitting ? (
+                      <ActivityIndicator color="#0A0A0F" />
+                    ) : (
+                      <ThemedText style={styles.modalConfirmBtnText}>创建</ThemedText>
+                    )}
+                  </LinearGradient>
                 </TouchableOpacity>
               </View>
             </View>
           </View>
         </Modal>
 
-        {/* Import Wallet Modal */}
-        <Modal visible={showImportModal} transparent animationType="slide">
+        {/* Import Modal */}
+        <Modal visible={showImportModal} transparent animationType="fade">
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, { maxHeight: '80%' }]}>
-              <ThemedText variant="h4" color={theme.textPrimary} style={{ marginBottom: 20 }}>
-                导入钱包
-              </ThemedText>
+            <View style={[styles.modalContent, { maxHeight: '85%' }]}>
+              <ThemedText style={styles.modalTitle}>导入钱包</ThemedText>
               
-              {/* 导入类型切换 */}
               <View style={styles.importTypeTabs}>
                 <TouchableOpacity 
                   style={[styles.importTypeTab, importType === 'mnemonic' && styles.importTypeTabActive]}
@@ -325,8 +325,8 @@ export default function WalletScreen() {
               {importType === 'mnemonic' ? (
                 <TextInput
                   style={[styles.modalInput, { height: 80, textAlignVertical: 'top' }]}
-                  placeholder="输入助记词（用空格分隔）"
-                  placeholderTextColor={theme.textMuted}
+                  placeholder="输入助记词（空格分隔）"
+                  placeholderTextColor="#555570"
                   value={modalMnemonic}
                   onChangeText={setModalMnemonic}
                   multiline
@@ -335,8 +335,8 @@ export default function WalletScreen() {
               ) : (
                 <TextInput
                   style={[styles.modalInput, { height: 60, textAlignVertical: 'top' }]}
-                  placeholder="输入私钥（Hex格式，可带0x前缀）"
-                  placeholderTextColor={theme.textMuted}
+                  placeholder="输入私钥（Hex格式）"
+                  placeholderTextColor="#555570"
                   value={modalPrivateKey}
                   onChangeText={setModalPrivateKey}
                   autoCapitalize="none"
@@ -346,7 +346,7 @@ export default function WalletScreen() {
               <TextInput
                 style={styles.modalInput}
                 placeholder="设置支付密码（至少6位）"
-                placeholderTextColor={theme.textMuted}
+                placeholderTextColor="#555570"
                 value={modalPassword}
                 onChangeText={setModalPassword}
                 secureTextEntry
@@ -355,25 +355,27 @@ export default function WalletScreen() {
               <View style={styles.modalActions}>
                 <TouchableOpacity 
                   style={styles.modalCancelBtn}
-                  onPress={() => { 
-                    setShowImportModal(false); 
-                    setModalMnemonic(''); 
-                    setModalPrivateKey('');
-                    setModalPassword(''); 
-                  }}
+                  onPress={() => { setShowImportModal(false); resetForm(); }}
                 >
-                  <ThemedText variant="smallMedium" color={theme.textMuted}>取消</ThemedText>
+                  <ThemedText style={styles.modalCancelBtnText}>取消</ThemedText>
                 </TouchableOpacity>
                 <TouchableOpacity 
                   style={styles.modalConfirmBtn}
                   onPress={handleImportWallet}
                   disabled={submitting}
                 >
-                  {submitting ? (
-                    <ActivityIndicator color="#0A0A0F" />
-                  ) : (
-                    <ThemedText variant="smallMedium" color="#0A0A0F">确认导入</ThemedText>
-                  )}
+                  <LinearGradient
+                    colors={['#00F0FF', '#BF00FF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.modalConfirmBtn}
+                  >
+                    {submitting ? (
+                      <ActivityIndicator color="#0A0A0F" />
+                    ) : (
+                      <ThemedText style={styles.modalConfirmBtnText}>导入</ThemedText>
+                    )}
+                  </LinearGradient>
                 </TouchableOpacity>
               </View>
             </View>
@@ -381,28 +383,24 @@ export default function WalletScreen() {
         </Modal>
 
         {/* Result Modal */}
-        <Modal visible={showResultModal} transparent animationType="slide">
+        <Modal visible={showResultModal} transparent animationType="fade">
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
-              <ThemedText variant="h4" color={theme.textPrimary} style={{ marginBottom: 12 }}>
-                钱包创建成功
-              </ThemedText>
-              <ThemedText variant="body" color="#EF4444" style={{ marginBottom: 16 }}>
-                ⚠️ 请务必备份助记词，丢失将无法恢复！
-              </ThemedText>
+              <ThemedText style={styles.modalTitle}>钱包创建成功</ThemedText>
+              <ThemedText style={styles.modalWarning}>⚠️ 请务必备份助记词，丢失将无法恢复！</ThemedText>
               <View style={styles.resultBox}>
-                <ThemedText variant="caption" color={theme.textMuted} style={{ marginBottom: 8 }}>
-                  助记词
-                </ThemedText>
-                <ThemedText variant="bodyMedium" color={theme.textPrimary} style={styles.resultText}>
-                  {exportedMnemonic}
-                </ThemedText>
+                <ThemedText style={styles.resultLabel}>助记词</ThemedText>
+                <ThemedText style={styles.resultText}>{exportedMnemonic}</ThemedText>
               </View>
-              <TouchableOpacity 
-                style={styles.modalConfirmBtn}
-                onPress={closeResultModal}
-              >
-                <ThemedText variant="smallMedium" color="#0A0A0F">我已备份，确认</ThemedText>
+              <TouchableOpacity style={styles.modalConfirmBtn} onPress={closeResultModal}>
+                <LinearGradient
+                  colors={['#00F0FF', '#BF00FF']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.modalConfirmBtn}
+                >
+                  <ThemedText style={styles.modalConfirmBtnText}>我已备份</ThemedText>
+                </LinearGradient>
               </TouchableOpacity>
             </View>
           </View>
@@ -413,203 +411,182 @@ export default function WalletScreen() {
 
   return (
     <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header */}
-        <ThemedView level="root" style={styles.header}>
-          <ThemedText variant="h3" color={theme.textPrimary}>
-            我的钱包
-          </ThemedText>
-        </ThemedView>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Hero Header */}
+        <View style={styles.heroHeader}>
+          <ThemedText style={styles.heroLabel}>WALLET</ThemedText>
+          <ThemedText style={styles.heroTitle}>我的钱包</ThemedText>
+          <LinearGradient
+            colors={['#00F0FF', '#BF00FF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.heroGradient}
+          />
+        </View>
 
-        {/* Wallet card */}
+        {/* Wallet Card */}
         <View style={styles.walletCard}>
           <View style={styles.walletHeader}>
-            <View style={styles.walletIcon}>
-              <FontAwesome6 name="wallet" size={20} color="#00F0FF" />
+            <View style={styles.walletIconContainer}>
+              <FontAwesome6 name="wallet" size={22} color="#00F0FF" />
             </View>
-            <View style={{ flex: 1 }}>
-              <ThemedText variant="label" color={theme.textMuted}>
-                WALLET ADDRESS
-              </ThemedText>
-              <ThemedText variant="bodyMedium" color={theme.textPrimary} style={styles.walletAddress}>
-                {primaryWallet?.address}
+            <View style={styles.walletInfo}>
+              <ThemedText style={styles.walletLabel}>ADDRESS</ThemedText>
+              <ThemedText style={styles.walletAddress}>
+                {primaryWallet?.address.slice(0, 8)}...{primaryWallet?.address.slice(-6)}
               </ThemedText>
             </View>
-            <TouchableOpacity style={styles.copyBtn} onPress={handleCopyAddress}>
-              <FontAwesome6 name="copy" size={18} color="#00F0FF" />
+            <TouchableOpacity 
+              style={styles.copyBtn}
+              onPress={() => showAlert('复制成功', primaryWallet?.address)}
+            >
+              <FontAwesome6 name="copy" size={16} color="#00F0FF" />
             </TouchableOpacity>
           </View>
+          
+          <View style={styles.scanLine} />
+          
+          <ThemedText style={styles.walletBalance}>
+            ${totalBalance.toFixed(2)}
+          </ThemedText>
+          <ThemedText style={styles.walletBalanceUsd}>总资产估值 (USD)</ThemedText>
 
-          <View style={styles.actions}>
+          <View style={styles.actionButtons}>
             <TouchableOpacity 
               style={styles.actionBtn}
-              onPress={() => router.push('/wallet-receive')}
+              onPress={() => {}}
             >
-              <ThemedText variant="smallMedium" color="#0A0A0F">
-                收款
-              </ThemedText>
+              <ThemedText style={styles.actionBtnText}>收款</ThemedText>
             </TouchableOpacity>
-            <TouchableOpacity 
-              style={[styles.actionBtn, styles.secondaryBtn]}
-              onPress={() => router.push('/wallet-send')}
-            >
-              <ThemedText variant="smallMedium" color="#00F0FF">
-                转账
-              </ThemedText>
+            <TouchableOpacity style={styles.primaryActionBtn}>
+              <LinearGradient
+                colors={['#00F0FF', '#BF00FF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.primaryActionBtn}
+              >
+                <ThemedText style={styles.primaryActionBtnText}>转账</ThemedText>
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Export Section */}
-        <View style={styles.sectionHeader}>
-          <ThemedText variant="label" color={theme.textMuted}>
-            钱包管理
-          </ThemedText>
-        </View>
+        {/* Divider */}
+        <LinearGradient
+          colors={['transparent', 'rgba(0,240,255,0.3)', 'transparent']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.divider}
+        />
 
+        {/* Management Section */}
+        <View style={styles.sectionHeader}>
+          <ThemedText style={styles.sectionTitle}>钱包管理</ThemedText>
+        </View>
+        
         <View style={styles.managementCard}>
           {hasMnemonic && (
             <TouchableOpacity 
               style={styles.managementItem}
-              onPress={() => {
-                setExportType('mnemonic');
-                setModalPassword('');
-                setShowExportModal(true);
-              }}
+              onPress={() => { setExportType('mnemonic'); setModalPassword(''); setShowExportModal(true); }}
             >
               <View style={styles.managementIcon}>
                 <FontAwesome6 name="key" size={18} color="#00F0FF" />
               </View>
               <View style={styles.managementInfo}>
-                <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                  导出助记词
-                </ThemedText>
-                <ThemedText variant="caption" color={theme.textMuted}>
-                  查看并备份您的助记词
-                </ThemedText>
+                <ThemedText style={styles.managementTitle}>导出助记词</ThemedText>
+                <ThemedText style={styles.managementDesc}>备份您的助记词</ThemedText>
               </View>
-              <FontAwesome6 name="chevron-right" size={14} color={theme.textMuted} />
+              <FontAwesome6 name="chevron-right" size={12} color="#555570" />
             </TouchableOpacity>
           )}
           
+          {hasMnemonic && <View style={styles.managementDivider} />}
+          
           <TouchableOpacity 
             style={styles.managementItem}
-            onPress={() => {
-              setExportType('private_key');
-              setModalPassword('');
-              setShowExportModal(true);
-            }}
+            onPress={() => { setExportType('private_key'); setModalPassword(''); setShowExportModal(true); }}
           >
             <View style={styles.managementIcon}>
               <FontAwesome6 name="lock" size={18} color="#00F0FF" />
             </View>
             <View style={styles.managementInfo}>
-              <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                导出私钥
-              </ThemedText>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                查看并备份您的私钥
-              </ThemedText>
+              <ThemedText style={styles.managementTitle}>导出私钥</ThemedText>
+              <ThemedText style={styles.managementDesc}>查看您的私钥</ThemedText>
             </View>
-            <FontAwesome6 name="chevron-right" size={14} color={theme.textMuted} />
+            <FontAwesome6 name="chevron-right" size={12} color="#555570" />
           </TouchableOpacity>
-
+          
           <View style={styles.managementDivider} />
-
+          
           <TouchableOpacity 
             style={styles.managementItem}
-            onPress={() => {
-              setImportType('mnemonic');
-              setModalMnemonic('');
-              setModalPrivateKey('');
-              setModalPassword('');
-              setShowImportModal(true);
-            }}
+            onPress={() => { setImportType('mnemonic'); resetForm(); setShowImportModal(true); }}
           >
             <View style={styles.managementIcon}>
               <FontAwesome6 name="download" size={18} color="#00F0FF" />
             </View>
             <View style={styles.managementInfo}>
-              <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                导入钱包
-              </ThemedText>
-              <ThemedText variant="caption" color={theme.textMuted}>
-                通过助记词或私钥导入
-              </ThemedText>
+              <ThemedText style={styles.managementTitle}>导入钱包</ThemedText>
+              <ThemedText style={styles.managementDesc}>助记词或私钥导入</ThemedText>
             </View>
-            <FontAwesome6 name="chevron-right" size={14} color={theme.textMuted} />
+            <FontAwesome6 name="chevron-right" size={12} color="#555570" />
           </TouchableOpacity>
         </View>
 
         {/* Assets Section */}
         <View style={styles.sectionHeader}>
-          <ThemedText variant="label" color={theme.textMuted}>
-            资产列表
-          </ThemedText>
+          <ThemedText style={styles.sectionTitle}>资产列表</ThemedText>
         </View>
 
-        {assets.length > 0 ? assets.map((asset) => {
-          const price = prices.find(p => p.token_symbol === asset.token_symbol);
-          const balance = parseFloat(asset.balance);
-          const value = balance * (price ? parseFloat(price.price_usd) : 0);
+        {assets.length > 0 ? (
+          assets.map((asset) => {
+            const price = prices.find(p => p.token_symbol === asset.token_symbol);
+            const balance = parseFloat(asset.balance) || 0;
+            const value = balance * (price ? parseFloat(price.price_usd) : 0);
 
-          return (
-            <View key={asset.id} style={styles.assetItem}>
-              <View style={styles.assetIcon}>
-                <FontAwesome6 
-                  name={
-                    asset.token_symbol === 'BTC' ? 'bitcoin' : 
-                    asset.token_symbol === 'ETH' ? 'ethereum' : 
-                    'coins'
-                  } 
-                  size={18} 
-                  color="#00F0FF" 
-                />
+            return (
+              <View key={asset.id} style={styles.assetItem}>
+                <View style={styles.assetIcon}>
+                  <FontAwesome6 
+                    name={asset.token_symbol === 'BTC' ? 'bitcoin' : asset.token_symbol === 'ETH' ? 'ethereum' : 'coins'} 
+                    size={20} 
+                    color="#00F0FF" 
+                  />
+                </View>
+                <View style={styles.assetInfo}>
+                  <ThemedText style={styles.assetSymbol}>{asset.token_symbol}</ThemedText>
+                  <ThemedText style={styles.assetName}>
+                    {asset.token_symbol === 'ARA' ? 'Ara Token' : asset.token_symbol}
+                  </ThemedText>
+                </View>
+                <View style={styles.assetBalance}>
+                  <ThemedText style={styles.assetAmount}>{balance.toFixed(4)}</ThemedText>
+                  <ThemedText style={styles.assetValue}>${value.toFixed(2)}</ThemedText>
+                </View>
               </View>
-              <View style={styles.assetInfo}>
-                <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                  {asset.token_symbol}
-                </ThemedText>
-                <ThemedText variant="caption" color={theme.textMuted}>
-                  {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
-                   asset.token_symbol === 'ETH' ? 'Ethereum' : 
-                   asset.token_symbol === 'USDT' ? 'Tether' : 
-                   'Platform Token'}
-                </ThemedText>
-              </View>
-              <View style={styles.assetBalance}>
-                <ThemedText variant="bodyMedium" color={theme.textPrimary}>
-                  {balance.toFixed(4)}
-                </ThemedText>
-                <ThemedText variant="caption" color={theme.textMuted}>
-                  ${value.toFixed(2)}
-                </ThemedText>
-              </View>
-            </View>
-          );
-        }) : (
+            );
+          })
+        ) : (
           <View style={styles.emptyAssets}>
-            <ThemedText variant="body" color={theme.textMuted}>
-              暂无资产
-            </ThemedText>
+            <FontAwesome6 name="coins" size={24} color="#555570" />
+            <ThemedText style={{ color: '#555570', marginTop: 12 }}>暂无资产</ThemedText>
           </View>
         )}
       </ScrollView>
 
       {/* Export Modal */}
-      <Modal visible={showExportModal} transparent animationType="slide">
+      <Modal visible={showExportModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <ThemedText variant="h4" color={theme.textPrimary} style={{ marginBottom: 12 }}>
+            <ThemedText style={styles.modalTitle}>
               {exportType === 'mnemonic' ? '导出助记词' : '导出私钥'}
             </ThemedText>
-            <ThemedText variant="caption" color="#EF4444" style={{ marginBottom: 16 }}>
-              ⚠️ 请确保周围环境安全，防止泄露
-            </ThemedText>
+            <ThemedText style={styles.modalWarning}>⚠️ 请确保周围环境安全，防止泄露</ThemedText>
             <TextInput
               style={styles.modalInput}
               placeholder="输入支付密码"
-              placeholderTextColor={theme.textMuted}
+              placeholderTextColor="#555570"
               value={modalPassword}
               onChangeText={setModalPassword}
               secureTextEntry
@@ -619,33 +596,37 @@ export default function WalletScreen() {
                 style={styles.modalCancelBtn}
                 onPress={() => { setShowExportModal(false); setModalPassword(''); }}
               >
-                <ThemedText variant="smallMedium" color={theme.textMuted}>取消</ThemedText>
+                <ThemedText style={styles.modalCancelBtnText}>取消</ThemedText>
               </TouchableOpacity>
               <TouchableOpacity 
                 style={styles.modalConfirmBtn}
                 onPress={handleExport}
                 disabled={submitting}
               >
-                {submitting ? (
-                  <ActivityIndicator color="#0A0A0F" />
-                ) : (
-                  <ThemedText variant="smallMedium" color="#0A0A0F">确认导出</ThemedText>
-                )}
+                <LinearGradient
+                  colors={['#00F0FF', '#BF00FF']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.modalConfirmBtn}
+                >
+                  {submitting ? (
+                    <ActivityIndicator color="#0A0A0F" />
+                  ) : (
+                    <ThemedText style={styles.modalConfirmBtnText}>导出</ThemedText>
+                  )}
+                </LinearGradient>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
 
-      {/* Import Wallet Modal */}
-      <Modal visible={showImportModal} transparent animationType="slide">
+      {/* Import Modal */}
+      <Modal visible={showImportModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { maxHeight: '80%' }]}>
-            <ThemedText variant="h4" color={theme.textPrimary} style={{ marginBottom: 20 }}>
-              导入钱包
-            </ThemedText>
+          <View style={[styles.modalContent, { maxHeight: '85%' }]}>
+            <ThemedText style={styles.modalTitle}>导入钱包</ThemedText>
             
-            {/* 导入类型切换 */}
             <View style={styles.importTypeTabs}>
               <TouchableOpacity 
                 style={[styles.importTypeTab, importType === 'mnemonic' && styles.importTypeTabActive]}
@@ -668,8 +649,8 @@ export default function WalletScreen() {
             {importType === 'mnemonic' ? (
               <TextInput
                 style={[styles.modalInput, { height: 80, textAlignVertical: 'top' }]}
-                placeholder="输入助记词（用空格分隔）"
-                placeholderTextColor={theme.textMuted}
+                placeholder="输入助记词（空格分隔）"
+                placeholderTextColor="#555570"
                 value={modalMnemonic}
                 onChangeText={setModalMnemonic}
                 multiline
@@ -678,8 +659,8 @@ export default function WalletScreen() {
             ) : (
               <TextInput
                 style={[styles.modalInput, { height: 60, textAlignVertical: 'top' }]}
-                placeholder="输入私钥（Hex格式，可带0x前缀）"
-                placeholderTextColor={theme.textMuted}
+                placeholder="输入私钥（Hex格式）"
+                placeholderTextColor="#555570"
                 value={modalPrivateKey}
                 onChangeText={setModalPrivateKey}
                 autoCapitalize="none"
@@ -689,7 +670,7 @@ export default function WalletScreen() {
             <TextInput
               style={styles.modalInput}
               placeholder="输入支付密码（至少6位）"
-              placeholderTextColor={theme.textMuted}
+              placeholderTextColor="#555570"
               value={modalPassword}
               onChangeText={setModalPassword}
               secureTextEntry
@@ -698,25 +679,27 @@ export default function WalletScreen() {
             <View style={styles.modalActions}>
               <TouchableOpacity 
                 style={styles.modalCancelBtn}
-                onPress={() => { 
-                  setShowImportModal(false); 
-                  setModalMnemonic(''); 
-                  setModalPrivateKey('');
-                  setModalPassword(''); 
-                }}
+                onPress={() => { setShowImportModal(false); resetForm(); }}
               >
-                <ThemedText variant="smallMedium" color={theme.textMuted}>取消</ThemedText>
+                <ThemedText style={styles.modalCancelBtnText}>取消</ThemedText>
               </TouchableOpacity>
               <TouchableOpacity 
                 style={styles.modalConfirmBtn}
                 onPress={handleImportWallet}
                 disabled={submitting}
               >
-                {submitting ? (
-                  <ActivityIndicator color="#0A0A0F" />
-                ) : (
-                  <ThemedText variant="smallMedium" color="#0A0A0F">确认导入</ThemedText>
-                )}
+                <LinearGradient
+                  colors={['#00F0FF', '#BF00FF']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.modalConfirmBtn}
+                >
+                  {submitting ? (
+                    <ActivityIndicator color="#0A0A0F" />
+                  ) : (
+                    <ThemedText style={styles.modalConfirmBtnText}>导入</ThemedText>
+                  )}
+                </LinearGradient>
               </TouchableOpacity>
             </View>
           </View>
@@ -724,28 +707,30 @@ export default function WalletScreen() {
       </Modal>
 
       {/* Result Modal */}
-      <Modal visible={showResultModal} transparent animationType="slide">
+      <Modal visible={showResultModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <ThemedText variant="h4" color={theme.textPrimary} style={{ marginBottom: 12 }}>
+            <ThemedText style={styles.modalTitle}>
               {exportedMnemonic ? '助记词' : '私钥'}
             </ThemedText>
-            <ThemedText variant="body" color="#EF4444" style={{ marginBottom: 16 }}>
-              ⚠️ 请务必备份，丢失将无法恢复！
-            </ThemedText>
+            <ThemedText style={styles.modalWarning}>⚠️ 请务必备份，丢失将无法恢复！</ThemedText>
             <View style={styles.resultBox}>
-              <ThemedText variant="caption" color={theme.textMuted} style={{ marginBottom: 8 }}>
+              <ThemedText style={styles.resultLabel}>
                 {exportedMnemonic ? '助记词' : '私钥'}
               </ThemedText>
-              <ThemedText variant="bodyMedium" color={theme.textPrimary} style={styles.resultText}>
+              <ThemedText style={styles.resultText}>
                 {exportedMnemonic || exportedPrivateKey}
               </ThemedText>
             </View>
-            <TouchableOpacity 
-              style={styles.modalConfirmBtn}
-              onPress={closeResultModal}
-            >
-              <ThemedText variant="smallMedium" color="#0A0A0F">我已备份，确认</ThemedText>
+            <TouchableOpacity style={styles.modalConfirmBtn} onPress={closeResultModal}>
+              <LinearGradient
+                colors={['#00F0FF', '#BF00FF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.modalConfirmBtn}
+              >
+                <ThemedText style={styles.modalConfirmBtnText}>我已备份</ThemedText>
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         </View>
