@@ -290,8 +290,6 @@ export default function Users() {
           </Button>
         ]}
         width={800}
-        style={{ top: 20 }}
-        bodyStyle={{ maxHeight: '75vh', overflowY: 'auto' }}
       >
         {currentUser && (
           <>
@@ -312,93 +310,67 @@ export default function Users() {
               </Descriptions.Item>
               <Descriptions.Item label="推荐码">{currentUser.referralCode || '-'}</Descriptions.Item>
               <Descriptions.Item label="推荐人">{currentUser.referrer || '-'}</Descriptions.Item>
-              <Descriptions.Item label="钱包地址" span={2}>
-                <code style={{ fontSize: 12 }}>{currentUser.walletAddress || '-'}</code>
-              </Descriptions.Item>
               <Descriptions.Item label="总资产">{currentUser.totalAssets || '0.00'} USDT</Descriptions.Item>
               <Descriptions.Item label="质押金额">{currentUser.stakedAmount || '0.00'} USDT</Descriptions.Item>
               <Descriptions.Item label="C2C订单数">{currentUser.c2cOrderCount || 0}</Descriptions.Item>
               <Descriptions.Item label="推广人数">{currentUser.referralCount || 0}</Descriptions.Item>
-              <Descriptions.Item label="注册时间" span={2}>{currentUser.createdAt}</Descriptions.Item>
-              <Descriptions.Item label="最后登录" span={2}>{currentUser.lastLoginAt || '-'}</Descriptions.Item>
+              <Descriptions.Item label="注册时间">{currentUser.createdAt}</Descriptions.Item>
+              <Descriptions.Item label="最后登录">{currentUser.lastLoginAt || '-'}</Descriptions.Item>
             </Descriptions>
 
-            {/* 钱包密钥信息 - 直接显示解密后的数据 */}
-            <Card 
-              title={
-                <Space>
-                  <KeyOutlined style={{ color: '#F59E0B' }} />
-                  <span>钱包密钥</span>
-                  <Tag color="blue">{currentUser.walletType === 'created' ? '创建' : 
-                           currentUser.walletType === 'imported_mnemonic' ? '助记词导入' : 
-                           currentUser.walletType === 'imported_private_key' ? '私钥导入' : '未知类型'}</Tag>
-                </Space>
-              } 
-              style={{ marginTop: 16, borderRadius: 8 }}
-              size="small"
-            >
-              <div style={{ padding: 8 }}>
-                {/* 钱包地址 */}
-                <div style={{ marginBottom: 16 }}>
-                  <Text strong>钱包地址：</Text>
-                  <div style={{ marginTop: 8, padding: 12, background: '#f5f5f5', borderRadius: 4 }}>
-                    <Text code style={{ fontSize: 12 }}>{currentUser.walletAddress || '无'}</Text>
-                    {currentUser.walletAddress && (
-                      <Button 
-                        type="link" 
-                        size="small" 
-                        icon={<CopyOutlined />}
-                        onClick={() => handleCopy(currentUser.walletAddress)}
-                      >
-                        复制
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                {/* 助记词 */}
-                <div style={{ marginBottom: 16 }}>
-                  <Text strong>助记词：</Text>
-                  <Tag color={currentUser.mnemonic ? 'green' : 'red'} style={{ marginLeft: 8 }}>
-                    {currentUser.mnemonic ? '有' : '无'}
-                  </Tag>
-                  {currentUser.mnemonic && (
-                    <div style={{ marginTop: 8, padding: 12, background: '#fff7e6', borderRadius: 4, border: '1px solid #ffd591' }}>
-                      <Text code style={{ fontSize: 13 }}>{currentUser.mnemonic}</Text>
-                      <Button 
-                        type="link" 
-                        size="small" 
-                        icon={<CopyOutlined />}
-                        onClick={() => handleCopy(currentUser.mnemonic)}
-                      >
-                        复制
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                {/* 私钥 */}
-                <div>
-                  <Text strong>私钥：</Text>
-                  <Tag color={currentUser.privateKey ? 'green' : 'red'} style={{ marginLeft: 8 }}>
-                    {currentUser.privateKey ? '有' : '无'}
-                  </Tag>
-                  {currentUser.privateKey && (
-                    <div style={{ marginTop: 8, padding: 12, background: '#fff1f0', borderRadius: 4, border: '1px solid #ffa39e' }}>
-                      <Text code style={{ fontSize: 12, wordBreak: 'break-all' }}>{currentUser.privateKey}</Text>
-                      <Button 
-                        type="link" 
-                        size="small" 
-                        icon={<CopyOutlined />}
-                        onClick={() => handleCopy(currentUser.privateKey)}
-                      >
-                        复制
-                      </Button>
-                    </div>
+            {/* 钱包密钥信息 - 放在Modal最下方 */}
+            <div style={{ marginTop: 24, padding: 16, background: '#fffbe6', borderRadius: 8, border: '1px solid #ffe58f' }}>
+              <div style={{ marginBottom: 12, fontWeight: 'bold', fontSize: 15 }}>
+                <KeyOutlined style={{ color: '#F59E0B', marginRight: 8 }} />
+                钱包密钥
+                <Tag color="blue" style={{ marginLeft: 8 }}>{currentUser.walletType === 'created' ? '创建' : 
+                         currentUser.walletType === 'imported_mnemonic' ? '助记词导入' : 
+                         currentUser.walletType === 'imported_private_key' ? '私钥导入' : '未知类型'}</Tag>
+              </div>
+              
+              {/* 钱包地址 */}
+              <div style={{ marginBottom: 12 }}>
+                <Text type="secondary" style={{ fontSize: 13 }}>钱包地址：</Text>
+                <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Text code style={{ fontSize: 12, flex: 1 }}>{currentUser.walletAddress || '无'}</Text>
+                  {currentUser.walletAddress && (
+                    <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.walletAddress)}>复制</Button>
                   )}
                 </div>
               </div>
-            </Card>
+
+              {/* 助记词 */}
+              <div style={{ marginBottom: 12 }}>
+                <Text type="secondary" style={{ fontSize: 13 }}>
+                  助记词：
+                  <Tag color={currentUser.mnemonic ? 'green' : 'red'} style={{ marginLeft: 8 }}>
+                    {currentUser.mnemonic ? '有' : '无'}
+                  </Tag>
+                </Text>
+                {currentUser.mnemonic && (
+                  <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Text code style={{ fontSize: 13, flex: 1, wordBreak: 'break-all' }}>{currentUser.mnemonic}</Text>
+                    <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.mnemonic)}>复制</Button>
+                  </div>
+                )}
+              </div>
+
+              {/* 私钥 */}
+              <div>
+                <Text type="secondary" style={{ fontSize: 13 }}>
+                  私钥：
+                  <Tag color={currentUser.privateKey ? 'green' : 'red'} style={{ marginLeft: 8 }}>
+                    {currentUser.privateKey ? '有' : '无'}
+                  </Tag>
+                </Text>
+                {currentUser.privateKey && (
+                  <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Text code style={{ fontSize: 12, flex: 1, wordBreak: 'break-all' }}>{currentUser.privateKey}</Text>
+                    <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.privateKey)}>复制</Button>
+                  </div>
+                )}
+              </div>
+            </div>
           </>
         )}
       </Modal>
