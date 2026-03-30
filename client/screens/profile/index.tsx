@@ -76,13 +76,7 @@ export default function ProfileScreen() {
   };
 
   const handleMenuPress = (route: string) => {
-    if (route === '/education') {
-      router.push('/education');
-    } else if (route === '/wallet') {
-      router.push('/wallet');
-    } else {
-      alert('功能开发中', '该功能正在开发中，敬请期待');
-    }
+    router.push(route as any);
   };
 
   if (authLoading) {
