@@ -303,7 +303,9 @@ router.post('/users/:id/adjust-asset', async (req: Request, res: Response) => {
           user_id: id,
           type: adjustAmount > 0 ? 'admin_deposit' : 'admin_deduct',
           token_symbol: symbol,
-          amount: String(Math.abs(adjustAmount)),
+          amount: Math.abs(adjustAmount),
+          balance_before: existingAsset ? parseFloat(existingAsset.balance || '0') : 0,
+          balance_after: existingAsset ? parseFloat(existingAsset.balance || '0') + adjustAmount : adjustAmount,
           status: 'completed',
           note: remark || (adjustAmount > 0 ? '后台充值' : '后台扣减'),
         });
