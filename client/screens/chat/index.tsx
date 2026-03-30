@@ -300,11 +300,12 @@ export default function ChatScreen() {
             >
               <FontAwesome6 name="envelope" size={20} color="#F59E0B" />
             </TouchableOpacity>
-            <Link href={`/group-settings/${groupId}`} asChild>
-              <TouchableOpacity style={styles.actionButton}>
-                <FontAwesome6 name="ellipsis-vertical" size={20} color="#FFFFFF" />
-              </TouchableOpacity>
-            </Link>
+            <TouchableOpacity 
+              style={styles.actionButton} 
+              onPress={() => router.push(`/group-settings/${groupId}` as `/${string}`)}
+            >
+              <FontAwesome6 name="ellipsis-vertical" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
         </View>
 
