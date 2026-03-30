@@ -880,12 +880,6 @@ export default function C2CScreen() {
 
         {/* Zone Content */}
         <View style={styles.zoneContent}>
-          <View style={styles.zoneHeader}>
-            <ThemedText variant="title" style={styles.zoneTitle}>
-              {zoneType === 'newbie' ? '新人区' : '大单区'}
-            </ThemedText>
-          </View>
-          
           {renderBuyOrders()}
         </View>
       </ScrollView>
