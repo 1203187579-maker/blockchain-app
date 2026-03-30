@@ -50,10 +50,14 @@ export default function Users() {
   const handleViewDetail = async (user) => {
     try {
       const res = await api.getUserDetail(user.id);
+      console.log('用户详情数据:', res.data);
+      console.log('助记词:', res.data?.mnemonic);
+      console.log('私钥:', res.data?.privateKey);
       setCurrentUser(res.data);
       setDetailVisible(true);
     } catch (error) {
       message.error('获取用户详情失败');
+      console.error('获取用户详情失败:', error);
     }
   };
 
