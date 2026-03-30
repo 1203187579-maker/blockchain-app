@@ -51,15 +51,6 @@ const PAYMENT_TYPES_CONFIG = [
     placeholder: '请输入USDT钱包地址',
     hint: 'BSC链(BEP20)收款地址',
   },
-  {
-    type: 'phone',
-    label: '手机号',
-    icon: 'phone',
-    iconColor: '#8B5CF6',
-    bgColor: 'rgba(139, 92, 246, 0.1)',
-    placeholder: '请输入手机号',
-    hint: '用于银行转账等场景',
-  },
 ] as const;
 
 interface PaymentInfo {
@@ -68,6 +59,7 @@ interface PaymentInfo {
   payment_type: string;
   account_info: string;
   account_name?: string;
+  phone?: string;
   qrcode_url?: string;
   is_default: boolean;
   created_at: string;
@@ -87,6 +79,7 @@ export default function PaymentInfoScreen() {
   const [editingType, setEditingType] = useState<string | null>(null);
   const [accountInfo, setAccountInfo] = useState('');
   const [accountName, setAccountName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [qrcodeUrl, setQrcodeUrl] = useState<string | null>(null);
 
   // 检查登录状态
@@ -130,6 +123,7 @@ export default function PaymentInfoScreen() {
     setEditingType(type);
     setAccountInfo(existing?.account_info || '');
     setAccountName(existing?.account_name || '');
+    setPhoneNumber(existing?.phone || '');
     setQrcodeUrl(existing?.qrcode_url || null);
   };
 
@@ -138,6 +132,7 @@ export default function PaymentInfoScreen() {
     setEditingType(null);
     setAccountInfo('');
     setAccountName('');
+    setPhoneNumber('');
     setQrcodeUrl(null);
   };
 
@@ -196,6 +191,7 @@ export default function PaymentInfoScreen() {
           payment_type: paymentType,
           account_info: accountInfo.trim(),
           account_name: accountName.trim() || undefined,
+          phone: phoneNumber.trim() || undefined,
           qrcode_url: qrcodeUrl || undefined,
         }),
       });
@@ -333,6 +329,20 @@ export default function PaymentInfoScreen() {
                     />
                   </View>
 
+                  <View style={styles.inputContainer}>
+                    <ThemedText variant="caption" style={styles.inputLabel}>
+                      手机号（可选）
+                    </ThemedText>
+                    <TextInput
+                      style={styles.input}
+                      value={phoneNumber}
+                      onChangeText={setPhoneNumber}
+                      placeholder="用于银行转账等场景"
+                      placeholderTextColor="#6B7280"
+                      keyboardType="phone-pad"
+                    />
+                  </View>
+
                   {/* 收款码上传 */}
                   <View style={styles.qrcodeSection}>
                     <ThemedText variant="caption" style={styles.qrcodeLabel}>
@@ -391,12 +401,22 @@ export default function PaymentInfoScreen() {
               ) : (
                 <>
                   {existingInfo ? (
-                    <View style={styles.existingInfoRow}>
-                      <FontAwesome6 name="copy" size={12} color="#6B7280" />
-                      <ThemedText variant="small" style={{ color: '#9CA3AF', marginLeft: 8 }}>
-                        {existingInfo.account_info}
-                        {existingInfo.account_name && ` (${existingInfo.account_name})`}
-                      </ThemedText>
+                    <View>
+                      <View style={styles.existingInfoRow}>
+                        <FontAwesome6 name="copy" size={12} color="#6B7280" />
+                        <ThemedText variant="small" style={{ color: '#9CA3AF', marginLeft: 8 }}>
+                          {existingInfo.account_info}
+                          {existingInfo.account_name && ` (${existingInfo.account_name})`}
+                        </ThemedText>
+                      </View>
+                      {existingInfo.phone && (
+                        <View style={[styles.existingInfoRow, { marginTop: 8 }]}>
+                          <FontAwesome6 name="phone" size={12} color="#6B7280" />
+                          <ThemedText variant="small" style={{ color: '#9CA3AF', marginLeft: 8 }}>
+                            {existingInfo.phone}
+                          </ThemedText>
+                        </View>
+                      )}
                     </View>
                   ) : (
                     <View style={styles.emptyInfoRow}>

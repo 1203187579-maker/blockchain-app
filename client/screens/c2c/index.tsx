@@ -100,6 +100,8 @@ export default function C2CScreen() {
   
   // 卖家收款信息
   const [sellerPaymentInfo, setSellerPaymentInfo] = useState<any[]>([]);
+  // 买家手机号
+  const [buyerPhone, setBuyerPhone] = useState<string | null>(null);
 
   // 检查登录状态
   useEffect(() => {
@@ -188,6 +190,10 @@ export default function C2CScreen() {
     setShowChatModal(true);
     loadMessages(order.id);
     
+    // 清空之前的数据
+    setSellerPaymentInfo([]);
+    setBuyerPhone(null);
+    
     // 加载卖家收款信息
     if (order.seller_id) {
       try {
@@ -198,6 +204,23 @@ export default function C2CScreen() {
         }
       } catch (error) {
         console.error('Load seller payment info error:', error);
+      }
+    }
+    
+    // 加载买家手机号
+    if (order.buyer_id) {
+      try {
+        const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/payment-info/user/${order.buyer_id}`);
+        const data = await response.json();
+        if (data.success && data.data && data.data.payment_info) {
+          // 从收款信息中提取手机号
+          const phoneInfo = data.data.payment_info.find((info: any) => info.phone);
+          if (phoneInfo && phoneInfo.phone) {
+            setBuyerPhone(phoneInfo.phone);
+          }
+        }
+      } catch (error) {
+        console.error('Load buyer phone error:', error);
       }
     }
   };
@@ -1026,6 +1049,22 @@ export default function C2CScreen() {
                   </ThemedText>
                 </View>
                 
+                {/* 显示买卖双方手机号 */}
+                {isSeller && buyerPhone && (
+                  <View style={styles.orderDetailRow}>
+                    <ThemedText variant="caption" style={styles.detailLabel}>买家手机号</ThemedText>
+                    <ThemedText variant="smallMedium" style={styles.detailValue}>{buyerPhone}</ThemedText>
+                  </View>
+                )}
+                {!isSeller && sellerPaymentInfo.some(info => info.phone) && (
+                  <View style={styles.orderDetailRow}>
+                    <ThemedText variant="caption" style={styles.detailLabel}>卖家手机号</ThemedText>
+                    <ThemedText variant="smallMedium" style={styles.detailValue}>
+                      {sellerPaymentInfo.find(info => info.phone)?.phone}
+                    </ThemedText>
+                  </View>
+                )}
+                
                 {/* 查看付款凭证 - 买卖双方在paid状态都可查看 */}
                 {selectedC2COrder.status === 'paid' && selectedC2COrder.payment_proof && (
                   <View style={styles.paymentProofViewSection}>
@@ -1055,25 +1094,33 @@ export default function C2CScreen() {
                             name={
                               info.payment_type === 'alipay' ? 'alipay' :
                               info.payment_type === 'wechat' ? 'weixin' :
-                              info.payment_type === 'usdt_bsc' ? 'bitcoin-sign' : 'phone'
+                              info.payment_type === 'usdt_bsc' ? 'bitcoin-sign' : 'wallet'
                             } 
                             size={14} 
                             color={
                               info.payment_type === 'alipay' ? '#1677FF' :
                               info.payment_type === 'wechat' ? '#07C160' :
-                              info.payment_type === 'usdt_bsc' ? '#F7931A' : '#8B5CF6'
+                              info.payment_type === 'usdt_bsc' ? '#F7931A' : '#6B7280'
                             } 
                           />
                           <ThemedText variant="caption" style={styles.sellerPaymentType}>
                             {info.payment_type === 'alipay' ? '支付宝' :
                              info.payment_type === 'wechat' ? '微信' :
-                             info.payment_type === 'usdt_bsc' ? 'USDT(BSC)' : '手机号'}
+                             info.payment_type === 'usdt_bsc' ? 'USDT(BSC)' : '其他'}
                           </ThemedText>
                         </View>
                         <ThemedText variant="small" style={styles.sellerPaymentAccount}>
                           {info.account_info}
                           {info.account_name && ` (${info.account_name})`}
                         </ThemedText>
+                        {info.phone && (
+                          <View style={styles.sellerPhoneRow}>
+                            <FontAwesome6 name="phone" size={12} color="#6B7280" />
+                            <ThemedText variant="small" style={styles.sellerPhoneText}>
+                              {info.phone}
+                            </ThemedText>
+                          </View>
+                        )}
                         {info.qrcode_url && (
                           <TouchableOpacity onPress={() => {
                             // 点击查看收款码大图

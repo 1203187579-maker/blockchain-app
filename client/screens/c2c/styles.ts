@@ -482,6 +482,15 @@ export const createStyles = (theme: Theme) => {
       color: '#FFFFFF',
       fontFamily: 'monospace',
     },
+    sellerPhoneRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: Spacing.xs,
+    },
+    sellerPhoneText: {
+      color: '#9CA3AF',
+      marginLeft: Spacing.xs,
+    },
     sellerQrcodeImage: {
       width: 100,
       height: 100,
