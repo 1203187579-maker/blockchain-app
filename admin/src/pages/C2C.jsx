@@ -133,9 +133,27 @@ export default function C2C() {
       title: '状态', 
       dataIndex: 'status',
       render: (status) => {
-        const colors = { pending: 'orange', active: 'blue', completed: 'green', cancelled: 'red' };
-        const texts = { pending: '待激活', active: '进行中', completed: '已完成', cancelled: '已取消' };
-        return <Tag color={colors[status]}>{texts[status]}</Tag>;
+        const colors = { 
+          pending: 'orange', 
+          pending_payment: 'blue',
+          matched: 'blue',
+          active: 'blue', 
+          paid: 'cyan',
+          completed: 'green', 
+          cancelled: 'red',
+          appealing: 'red'
+        };
+        const texts = { 
+          pending: '待匹配', 
+          pending_payment: '进行中',
+          matched: '已匹配',
+          active: '进行中', 
+          paid: '已付款',
+          completed: '已完成', 
+          cancelled: '已取消',
+          appealing: '申诉中'
+        };
+        return <Tag color={colors[status]}>{texts[status] || status}</Tag>;
       }
     },
     { 
@@ -152,22 +170,6 @@ export default function C2C() {
           <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)}>
             详情
           </Button>
-          {record.status === 'pending' && (
-            <>
-              <Popconfirm
-                title="确定激活该订单?"
-                onConfirm={() => handleUpdateStatus(record.id, 'active')}
-              >
-                <Button type="link" size="small" style={{ color: '#52c41a' }}>激活</Button>
-              </Popconfirm>
-              <Popconfirm
-                title="确定取消该订单?"
-                onConfirm={() => handleUpdateStatus(record.id, 'cancelled')}
-              >
-                <Button type="link" size="small" danger>取消</Button>
-              </Popconfirm>
-            </>
-          )}
         </Space>
       ),
     },
@@ -175,17 +177,32 @@ export default function C2C() {
 
   const buyOrderColumns = [
     { title: 'ID', dataIndex: 'id', width: 80 },
-    { title: '买家', dataIndex: 'buyerName' },
-    { title: '订单ID', dataIndex: 'orderId' },
-    { title: '数量', dataIndex: 'amount' },
-    { title: '总价', dataIndex: 'totalPrice', render: (v) => `${v} CNY` },
+    { title: '买家', dataIndex: 'userName' },
+    { title: '数量', dataIndex: 'amount', render: (v) => <span style={{ fontWeight: 'bold' }}>{v}</span> },
+    { title: '单价', dataIndex: 'price', render: (v) => `${v} CNY` },
+    { title: '总价', dataIndex: 'totalPrice', render: (v) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>{v} CNY</span> },
+    { title: '订单类型', dataIndex: 'orderType', render: (t) => <Tag color={t === 'big' ? 'red' : 'green'}>{t === 'big' ? '大单' : '小单'}</Tag> },
     { 
       title: '状态', 
       dataIndex: 'status',
       render: (status) => {
-        const colors = { pending: 'orange', paid: 'blue', completed: 'green', cancelled: 'red' };
-        const texts = { pending: '待付款', paid: '已付款', completed: '已完成', cancelled: '已取消' };
-        return <Tag color={colors[status]}>{texts[status]}</Tag>;
+        const colors = { 
+          pending: 'orange', 
+          matched: 'blue',
+          pending_payment: 'blue',
+          paid: 'cyan', 
+          completed: 'green', 
+          cancelled: 'red' 
+        };
+        const texts = { 
+          pending: '待匹配', 
+          matched: '已匹配',
+          pending_payment: '进行中',
+          paid: '已付款', 
+          completed: '已完成', 
+          cancelled: '已取消' 
+        };
+        return <Tag color={colors[status]}>{texts[status] || status}</Tag>;
       }
     },
     { title: '创建时间', dataIndex: 'createdAt', width: 180 },
@@ -196,14 +213,6 @@ export default function C2C() {
           <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)}>
             详情
           </Button>
-          {record.status === 'paid' && (
-            <Popconfirm
-              title="确认该订单已完成?"
-              onConfirm={() => handleUpdateStatus(record.orderId, 'completed')}
-            >
-              <Button type="link" size="small" style={{ color: '#52c41a' }}>确认完成</Button>
-            </Popconfirm>
-          )}
         </Space>
       ),
     },
