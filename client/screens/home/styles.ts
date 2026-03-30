@@ -273,16 +273,27 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
     },
     marketIcon: {
-      width: 40,
-      height: 40,
+      width: 36,
+      height: 36,
       borderRadius: BorderRadius.full,
       backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
     },
+    marketInfo: {
+      marginLeft: Spacing.sm,
+    },
+    marketSymbol: {
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '600',
+    },
+    marketName: {
+      color: '#6B7280',
+      fontSize: 11,
+    },
     marketSparkline: {
       flex: 1,
-      marginHorizontal: Spacing.md,
       alignItems: 'center',
     },
     marketRight: {

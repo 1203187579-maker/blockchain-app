@@ -16,41 +16,72 @@ import { useAuth } from '@/contexts/AuthContext';
 import { assetApi, priceApi, stakeApi, walletApi, type Asset, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
 
-// 价格走势迷你图组件
+// 价格走势迷你折线图组件（使用View实现）
 function PriceSparkline({ data, isUp }: { data: number[]; isUp: boolean }) {
   if (!data || data.length < 2) return null;
   
   const min = Math.min(...data);
   const max = Math.max(...data);
   const range = max - min || 1;
-  const height = 32;
-  const width = 60;
+  const height = 28;
+  const width = 64;
   const step = width / (data.length - 1);
   
+  // 计算每个点的位置
   const points = data.map((val, i) => ({
     x: i * step,
-    y: height - ((val - min) / range) * (height - 8) - 4,
+    y: height - ((val - min) / range) * (height - 6) - 3,
   }));
 
+  const color = isUp ? '#22C55E' : '#EF4444';
+
   return (
-    <View style={{ width, height, justifyContent: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height }}>
-        {data.map((val, i) => {
-          const barHeight = ((val - min) / range) * (height - 4) + 4;
-          return (
-            <View
-              key={i}
-              style={{
-                width: width / data.length - 1,
-                height: barHeight,
-                backgroundColor: isUp ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)',
-                borderRadius: 1,
-                marginRight: 1,
-              }}
-            />
-          );
-        })}
-      </View>
+    <View style={{ 
+      width, 
+      height, 
+      backgroundColor: isUp ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)', 
+      borderRadius: 4, 
+      overflow: 'hidden',
+      position: 'relative',
+    }}>
+      {/* 用多个小圆点模拟折线 */}
+      {points.map((p, i) => (
+        <View
+          key={i}
+          style={{
+            position: 'absolute',
+            left: p.x - 1.5,
+            top: p.y - 1.5,
+            width: 3,
+            height: 3,
+            borderRadius: 1.5,
+            backgroundColor: color,
+          }}
+        />
+      ))}
+      {/* 连接线段 */}
+      {points.slice(0, -1).map((p, i) => {
+        const next = points[i + 1];
+        const dx = next.x - p.x;
+        const dy = next.y - p.y;
+        const length = Math.sqrt(dx * dx + dy * dy);
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        return (
+          <View
+            key={`line-${i}`}
+            style={{
+              position: 'absolute',
+              left: p.x,
+              top: p.y,
+              width: length,
+              height: 1.5,
+              backgroundColor: color,
+              transformOrigin: 'left center',
+              transform: [{ rotate: `${angle}deg` }],
+            }}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -341,6 +372,14 @@ export default function HomeScreen() {
             const changeValue = parseFloat(item.change_24h || '0');
             const isUp = changeValue >= 0;
             
+            // 代币名称映射
+            const tokenName: Record<string, string> = {
+              'BTC': 'Bitcoin',
+              'ETH': 'Ethereum',
+              'USDT': 'Tether',
+              'ARA': 'Ara Token',
+            };
+            
             return (
               <View key={item.token_symbol} style={styles.marketCard}>
                 <View style={styles.marketRow}>
@@ -353,9 +392,17 @@ export default function HomeScreen() {
                           item.token_symbol === 'ARA' ? 'gem' :
                           'coins'
                         } 
-                        size={20} 
+                        size={18} 
                         color="#F59E0B" 
                       />
+                    </View>
+                    <View style={styles.marketInfo}>
+                      <ThemedText variant="bodyMedium" style={styles.marketSymbol}>
+                        {item.token_symbol}
+                      </ThemedText>
+                      <ThemedText variant="caption" style={styles.marketName}>
+                        {tokenName[item.token_symbol] || item.token_symbol}
+                      </ThemedText>
                     </View>
                   </View>
                   
