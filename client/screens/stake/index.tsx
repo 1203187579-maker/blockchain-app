@@ -253,6 +253,14 @@ export default function StakeScreen() {
                 累计收益
               </ThemedText>
             </View>
+            <View style={styles.statItem}>
+              <ThemedText variant="stat" style={[styles.statValue, { color: '#10B981' }]}>
+                +{pendingRewards}
+              </ThemedText>
+              <ThemedText variant="caption" style={styles.statLabel}>
+                待领取
+              </ThemedText>
+            </View>
           </View>
         </View>
 
@@ -341,6 +349,13 @@ export default function StakeScreen() {
           <ThemedText variant="title" style={styles.sectionTitle}>
             我的质押
           </ThemedText>
+          {parseFloat(pendingRewards) > 0 && (
+            <TouchableOpacity onPress={handleClaimRewards}>
+              <ThemedText variant="smallMedium" style={styles.sectionAction}>
+                领取收益
+              </ThemedText>
+            </TouchableOpacity>
+          )}
         </View>
 
         {records.length > 0 ? records.map((record) => (

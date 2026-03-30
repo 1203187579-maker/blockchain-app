@@ -28,11 +28,14 @@ export default function TabLayout() {
         fontWeight: '500',
       },
     }}>
-      {/* 资产 - 隐藏 */}
+      {/* 资产 - 首页 */}
       <Tabs.Screen
         name="index"
         options={{
-          href: null, // 隐藏 Tab
+          title: '资产',
+          tabBarIcon: ({ color }) => (
+            <FontAwesome6 name="wallet" size={20} color={color} />
+          ),
         }}
       />
       {/* 行情 */}

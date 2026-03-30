@@ -17,6 +17,7 @@ import { createStyles } from './styles';
 import { confirm, alert } from '@/utils/alert';
 
 const MENU_ITEMS = [
+  { icon: 'wallet', label: '我的钱包', route: '/wallet' },
   { icon: 'book-open', label: 'ARA帮助中心', route: '/education' },
   { icon: 'clock-rotate-left', label: '交易记录', route: '/transactions' },
   { icon: 'users', label: '团队管理', route: '/team' },
@@ -59,10 +60,6 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleWalletPress = () => {
-    router.push('/wallet');
-  };
-
   const handleLogout = () => {
     confirm(
       '退出登录',
@@ -81,6 +78,8 @@ export default function ProfileScreen() {
   const handleMenuPress = (route: string) => {
     if (route === '/education') {
       router.push('/education');
+    } else if (route === '/wallet') {
+      router.push('/wallet');
     } else {
       alert('功能开发中', '该功能正在开发中，敬请期待');
     }
@@ -119,46 +118,24 @@ export default function ProfileScreen() {
           </ThemedText>
         </View>
 
-        {/* Asset Management Card - 替换原用户信息区域 */}
-        <TouchableOpacity style={styles.assetCard} onPress={handleWalletPress}>
-          <View style={styles.assetHeader}>
-            <View style={styles.assetIcon}>
-              <FontAwesome6 name="wallet" size={24} color="#F59E0B" />
-            </View>
-            <View style={styles.assetInfo}>
-              <ThemedText variant="smallMedium" style={styles.assetLabel}>
-                资产管理
-              </ThemedText>
-              <ThemedText variant="tiny" style={styles.assetAddress}>
-                {user.wallet_address ? `${user.wallet_address.slice(0, 6)}...${user.wallet_address.slice(-4)}` : '未绑定钱包'}
-              </ThemedText>
-            </View>
-            <FontAwesome6 name="chevron-right" size={16} color="#6B7280" />
+        {/* Profile Card */}
+        <View style={styles.profileCard}>
+          <View style={styles.avatar}>
+            <FontAwesome6 name="user" size={32} color="#F59E0B" />
           </View>
-          <View style={styles.assetRow}>
-            <View style={styles.assetItem}>
-              <ThemedText variant="caption" style={styles.assetItemLabel}>推荐码</ThemedText>
-              <TouchableOpacity onPress={handleCopyReferralCode} style={styles.referralRow}>
-                <ThemedText variant="smallMedium" style={styles.referralCodeText}>{user.referral_code}</ThemedText>
-                <FontAwesome6 name="copy" size={12} color="#F59E0B" />
-              </TouchableOpacity>
-            </View>
-            <View style={styles.assetDivider} />
-            <View style={styles.assetItem}>
-              <ThemedText variant="caption" style={styles.assetItemLabel}>KYC认证</ThemedText>
-              <TouchableOpacity onPress={handleKYC} style={styles.kycRow}>
-                <FontAwesome6 
-                  name={user.is_kyc_verified ? 'check-circle' : 'clock'} 
-                  size={14} 
-                  color={user.is_kyc_verified ? '#22C55E' : '#F59E0B'} 
-                />
-                <ThemedText variant="smallMedium" style={[styles.kycStatusText, user.is_kyc_verified && styles.kycVerified]}>
-                  {user.is_kyc_verified ? '已认证' : '未认证'}
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </TouchableOpacity>
+          <ThemedText variant="title" style={styles.nickname}>
+            {user.nickname || '用户'}
+          </ThemedText>
+          <ThemedText variant="small" style={styles.phone}>
+            {user.wallet_address || user.phone || '用户'}
+          </ThemedText>
+          <TouchableOpacity style={styles.referralCode} onPress={handleCopyReferralCode}>
+            <ThemedText variant="smallMedium" style={styles.referralCodeText}>
+              推荐码: {user.referral_code}
+            </ThemedText>
+            <FontAwesome6 name="copy" size={12} color="#F59E0B" />
+          </TouchableOpacity>
+        </View>
 
         {/* Stats Card */}
         <View style={styles.statsCard}>
@@ -191,6 +168,38 @@ export default function ProfileScreen() {
               </ThemedText>
             </View>
           </View>
+        </View>
+
+        {/* KYC Status */}
+        <View style={styles.menuSection}>
+          <ThemedText variant="caption" style={styles.sectionTitle}>
+            认证状态
+          </ThemedText>
+          <TouchableOpacity style={styles.menuItem} onPress={handleKYC}>
+            <View style={styles.menuIcon}>
+              <FontAwesome6 
+                name={user.is_kyc_verified ? 'shield-check' : 'shield-halved'} 
+                size={18} 
+                color={user.is_kyc_verified ? '#22C55E' : '#F59E0B'} 
+              />
+            </View>
+            <ThemedText variant="smallMedium" style={styles.menuText}>
+              KYC认证
+            </ThemedText>
+            <View style={[styles.kycBadge, !user.is_kyc_verified && styles.kycBadgePending]}>
+              <FontAwesome6 
+                name={user.is_kyc_verified ? 'check' : 'clock'} 
+                size={10} 
+                color={user.is_kyc_verified ? '#22C55E' : '#F59E0B'} 
+              />
+              <ThemedText 
+                variant="tiny" 
+                style={[styles.kycBadgeText, !user.is_kyc_verified && styles.kycBadgeTextPending]}
+              >
+                {user.is_kyc_verified ? '已认证' : '未认证'}
+              </ThemedText>
+            </View>
+          </TouchableOpacity>
         </View>
 
         {/* Menu Section */}

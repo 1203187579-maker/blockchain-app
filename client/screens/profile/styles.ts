@@ -23,83 +23,47 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '700',
     },
     
-    // Asset Card (新)
-    assetCard: {
+    // Profile Card
+    profileCard: {
       backgroundColor: '#111827',
       borderRadius: BorderRadius.xl,
-      padding: Spacing.lg,
+      padding: Spacing.xl,
       marginBottom: Spacing.xl,
-    },
-    assetHeader: {
-      flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: Spacing.lg,
     },
-    assetIcon: {
-      width: 48,
-      height: 48,
-      borderRadius: BorderRadius.lg,
+    avatar: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
       backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: Spacing.md,
+      marginBottom: Spacing.lg,
     },
-    assetInfo: {
-      flex: 1,
-    },
-    assetLabel: {
+    nickname: {
       color: '#FFFFFF',
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: '600',
-      marginBottom: 2,
-    },
-    assetAddress: {
-      color: '#6B7280',
-      fontSize: 12,
-    },
-    assetRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: 'rgba(255,255,255,0.05)',
-      borderRadius: BorderRadius.lg,
-      padding: Spacing.md,
-    },
-    assetItem: {
-      flex: 1,
-      alignItems: 'center',
-    },
-    assetItemLabel: {
-      color: '#6B7280',
-      fontSize: 11,
       marginBottom: Spacing.xs,
     },
-    assetDivider: {
-      width: 1,
-      height: 40,
-      backgroundColor: 'rgba(255,255,255,0.1)',
+    phone: {
+      color: '#6B7280',
+      fontSize: 14,
+      marginBottom: Spacing.lg,
     },
-    referralRow: {
+    referralCode: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      backgroundColor: 'rgba(245,158,11,0.1)',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.lg,
     },
     referralCodeText: {
       color: '#F59E0B',
       fontSize: 14,
       fontWeight: '500',
-    },
-    kycRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-    kycStatusText: {
-      color: '#F59E0B',
-      fontSize: 14,
-      fontWeight: '500',
-    },
-    kycVerified: {
-      color: '#22C55E',
+      marginRight: Spacing.sm,
     },
     
     // Stats Card
