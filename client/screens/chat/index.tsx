@@ -58,18 +58,44 @@ export default function ChatScreen() {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
 
-      const response = await fetch(
+      // 获取消息
+      const messagesResponse = await fetch(
         `${baseUrl}/api/v1/plaza/groups/${groupId}/messages`,
         {
           headers: { 'Authorization': `Bearer ${token}` },
         }
       );
 
-      const data = await response.json();
-      if (data.success) {
-        setMessages(data.data?.messages || []);
-        setGroupName(data.data?.group?.name || groupName);
-        setMemberCount(data.data?.group?.memberCount || 0);
+      const messagesData = await messagesResponse.json();
+      console.log('[Chat] Messages response:', JSON.stringify(messagesData).slice(0, 500));
+      
+      if (messagesData.success) {
+        // 后端返回的字段是 message，转换为 content
+        const formattedMessages = (messagesData.data || []).map((msg: any) => ({
+          id: msg.id,
+          groupId: groupId,
+          senderId: msg.senderId,
+          senderName: msg.senderType === 'system' ? '系统' : (msg.senderName || '未知用户'),
+          content: msg.message || msg.content || '',
+          messageType: msg.messageType || 'text',
+          redPacket: msg.extraData?.redPacket,
+          createdAt: msg.createdAt,
+        }));
+        setMessages(formattedMessages);
+      }
+
+      // 获取群组信息（成员数量）
+      const settingsResponse = await fetch(
+        `${baseUrl}/api/v1/plaza/groups/${groupId}/settings`,
+        {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }
+      );
+
+      const settingsData = await settingsResponse.json();
+      if (settingsData.success) {
+        setGroupName(settingsData.data?.group?.name || groupName);
+        setMemberCount(settingsData.data?.group?.memberCount || 0);
       }
     } catch (error) {
       console.error('Fetch messages error:', error);
@@ -90,6 +116,8 @@ export default function ChatScreen() {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
 
+      console.log('[Chat] Sending message to group:', groupId);
+
       const response = await fetch(
         `${baseUrl}/api/v1/plaza/groups/${groupId}/messages`,
         {
@@ -99,16 +127,20 @@ export default function ChatScreen() {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            content: inputText.trim(),
+            message: inputText.trim(),
             messageType: 'text',
           }),
         }
       );
 
       const data = await response.json();
+      console.log('[Chat] Send response:', JSON.stringify(data));
+      
       if (data.success) {
         setInputText('');
         fetchMessages();
+      } else {
+        console.error('[Chat] Send failed:', data.message);
       }
     } catch (error) {
       console.error('Send message error:', error);

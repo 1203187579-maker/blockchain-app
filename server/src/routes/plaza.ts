@@ -25,6 +25,13 @@ async function getUserId(req: Request): Promise<string | null> {
   return session?.user_id || null;
 }
 
+// 辅助函数：标准化用户ID格式（UUID带连字符）
+function normalizeUserId(userId: string): string {
+  if (userId.includes('-')) return userId;
+  // 将无连字符的UUID转为带连字符格式
+  return `${userId.slice(0,8)}-${userId.slice(8,12)}-${userId.slice(12,16)}-${userId.slice(16,20)}-${userId.slice(20)}`;
+}
+
 // ==================== 群组管理 ====================
 
 /**
@@ -624,10 +631,11 @@ router.get('/groups/:groupId/messages', async (req: Request, res: Response) => {
       .from('chat_group_members')
       .select('id')
       .eq('group_id', groupId)
-      .eq('user_id', userId)
+      .eq('user_id', normalizeUserId(userId))
       .maybeSingle();
 
     if (!membership) {
+      console.log('[Get Messages] User not a member:', { userId, groupId });
       return res.status(403).json({ success: false, message: '无权访问' });
     }
 
@@ -676,7 +684,8 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
     }
 
     const { groupId } = req.params;
-    const { message, messageType = 'text', extraData } = req.body;
+    const { message: msgContent, messageType = 'text', extraData } = req.body;
+    const message: string = typeof msgContent === 'string' ? msgContent : String(msgContent || '');
 
     if (!message) {
       return res.status(400).json({ success: false, message: '消息内容不能为空' });
@@ -689,10 +698,11 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
       .from('chat_group_members')
       .select('role, muted')
       .eq('group_id', groupId)
-      .eq('user_id', userId)
-      .single();
+      .eq('user_id', normalizeUserId(userId))
+      .maybeSingle();
 
     if (!membership) {
+      console.log('[Send Message] User not a member:', { userId, groupId });
       return res.status(403).json({ success: false, message: '无权发送消息' });
     }
 
@@ -740,6 +750,7 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
         group_id: groupId,
         sender_id: userId,
         sender_type: 'user',
+        content: message,
         message,
         message_type: messageType,
         extra_data: extraData,
