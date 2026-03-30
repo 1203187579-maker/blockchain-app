@@ -315,31 +315,44 @@ router.get('/groups/:groupId/bots', async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: '您不是该群成员' });
     }
 
-    // 获取群内的机器人
-    const { data: bots, error } = await client
+    // 获取群内的机器人关联
+    const { data: groupBots, error: botsError } = await client
       .from('chat_group_bots')
-      .select(`
-        id,
-        bot_id,
-        added_by,
-        created_at,
-        bots:ai_bots(id, name, description, avatar_url, trigger_keywords, is_active)
-      `)
+      .select('id, bot_id, added_by, created_at')
       .eq('group_id', groupId);
 
-    if (error) throw error;
+    if (botsError) throw botsError;
 
-    const botList = (bots || []).map((b: any) => ({
-      id: b.id,
-      botId: b.bot_id,
-      name: b.bots?.name,
-      description: b.bots?.description,
-      avatarUrl: b.bots?.avatar_url,
-      triggerKeywords: b.bots?.trigger_keywords || [],
-      isActive: b.bots?.is_active,
-      addedBy: b.added_by,
-      createdAt: b.created_at,
-    }));
+    // 如果没有机器人，直接返回空数组
+    if (!groupBots || groupBots.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
+
+    // 获取机器人详情
+    const botIds = groupBots.map((b: any) => b.bot_id);
+    const { data: aiBots, error: aiBotsError } = await client
+      .from('ai_bots')
+      .select('id, name, description, avatar_url, trigger_keywords, is_active')
+      .in('id', botIds);
+
+    if (aiBotsError) throw aiBotsError;
+
+    // 合并数据
+    const botMap = new Map((aiBots || []).map((b: any) => [b.id, b]));
+    const botList = groupBots.map((gb: any) => {
+      const bot = botMap.get(gb.bot_id);
+      return {
+        id: gb.id,
+        botId: gb.bot_id,
+        name: bot?.name || '未知机器人',
+        description: bot?.description || '',
+        avatarUrl: bot?.avatar_url,
+        triggerKeywords: bot?.trigger_keywords || [],
+        isActive: bot?.is_active,
+        addedBy: gb.added_by,
+        createdAt: gb.created_at,
+      };
+    });
 
     res.json({ success: true, data: botList });
   } catch (error) {
@@ -461,12 +474,22 @@ router.delete('/groups/:groupId/bots/:botId', async (req: Request, res: Response
       return res.status(403).json({ success: false, message: '只有群主或管理员可以移除机器人' });
     }
 
-    // 获取机器人名称
+    // 获取机器人信息
     const { data: botRel } = await client
       .from('chat_group_bots')
-      .select('bot_id, bots:ai_bots(name)')
+      .select('bot_id')
       .eq('id', botId)
       .single();
+
+    let botName = '机器人';
+    if (botRel?.bot_id) {
+      const { data: aiBot } = await client
+        .from('ai_bots')
+        .select('name')
+        .eq('id', botRel.bot_id)
+        .single();
+      botName = aiBot?.name || '机器人';
+    }
 
     // 删除机器人
     const { error } = await client
@@ -478,16 +501,14 @@ router.delete('/groups/:groupId/bots/:botId', async (req: Request, res: Response
     if (error) throw error;
 
     // 发送系统消息
-    if (botRel?.bots?.name) {
-      await client.from('chat_group_messages').insert({
-        id: `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
-        group_id: groupId,
-        sender_id: 'system',
-        sender_type: 'system',
-        message: `机器人「${botRel.bots.name}」已退出群聊`,
-        message_type: 'system',
-      });
-    }
+    await client.from('chat_group_messages').insert({
+      id: `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+      group_id: groupId,
+      sender_id: 'system',
+      sender_type: 'system',
+      message: `机器人「${botName}」已退出群聊`,
+      message_type: 'system',
+    });
 
     res.json({ success: true, message: '机器人已移除' });
   } catch (error) {
@@ -742,7 +763,9 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
     });
 
     // 异步检查是否需要AI机器人回复
-    checkAiBotResponse(groupId, message, client);
+    if (message) {
+      checkAiBotResponse(groupId, message, client);
+    }
   } catch (error) {
     console.error('Send message error:', error);
     res.status(500).json({ success: false, message: '发送消息失败' });
@@ -750,27 +773,36 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
 });
 
 // AI机器人响应检查
-async function checkAiBotResponse(groupId: string, message: string, client: any) {
+async function checkAiBotResponse(groupId: string, messageInput: string | string[], client: any) {
   try {
-    // 获取群内的AI机器人
-    const { data: bots } = await client
+    // 确保 message 是字符串
+    const message = Array.isArray(messageInput) ? messageInput[0] || '' : messageInput;
+    if (!message) return;
+    
+    // 获取群内的AI机器人关联
+    const { data: groupBots } = await client
       .from('chat_group_bots')
-      .select(`
-        bot_id,
-        bots:ai_bots(id, name, system_prompt, model, trigger_keywords, is_active)
-      `)
+      .select('bot_id')
       .eq('group_id', groupId);
 
-    if (!bots || bots.length === 0) return;
+    if (!groupBots || groupBots.length === 0) return;
+
+    // 获取机器人详情
+    const botIds = groupBots.map((b: any) => b.bot_id);
+    const { data: aiBots } = await client
+      .from('ai_bots')
+      .select('id, name, system_prompt, model, trigger_keywords, is_active')
+      .in('id', botIds);
+
+    if (!aiBots || aiBots.length === 0) return;
 
     // 检查是否@了机器人
     const mentionPattern = /@([^\s]+)/g;
     const mentions = message.match(mentionPattern);
     const lowerMessage = message.toLowerCase();
 
-    for (const bot of bots) {
-      const botData = bot.bots;
-      if (!botData?.is_active) continue;
+    for (const botData of aiBots) {
+      if (!botData.is_active) continue;
 
       let shouldRespond = false;
 
@@ -1613,31 +1645,44 @@ router.get('/groups/:groupId/bots', async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: '您不是该群成员' });
     }
 
-    // 获取群内的机器人
-    const { data: bots, error } = await client
+    // 获取群内的机器人关联
+    const { data: groupBots, error: botsError } = await client
       .from('chat_group_bots')
-      .select(`
-        id,
-        bot_id,
-        added_by,
-        created_at,
-        bots:ai_bots(id, name, description, avatar_url, trigger_keywords, is_active)
-      `)
+      .select('id, bot_id, added_by, created_at')
       .eq('group_id', groupId);
 
-    if (error) throw error;
+    if (botsError) throw botsError;
 
-    const botList = (bots || []).map((b: any) => ({
-      id: b.id,
-      botId: b.bot_id,
-      name: b.bots?.name,
-      description: b.bots?.description,
-      avatarUrl: b.bots?.avatar_url,
-      triggerKeywords: b.bots?.trigger_keywords || [],
-      isActive: b.bots?.is_active,
-      addedBy: b.added_by,
-      createdAt: b.created_at,
-    }));
+    // 如果没有机器人，直接返回空数组
+    if (!groupBots || groupBots.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
+
+    // 获取机器人详情
+    const botIds = groupBots.map((b: any) => b.bot_id);
+    const { data: aiBots, error: aiBotsError } = await client
+      .from('ai_bots')
+      .select('id, name, description, avatar_url, trigger_keywords, is_active')
+      .in('id', botIds);
+
+    if (aiBotsError) throw aiBotsError;
+
+    // 合并数据
+    const botMap = new Map((aiBots || []).map((b: any) => [b.id, b]));
+    const botList = groupBots.map((gb: any) => {
+      const bot = botMap.get(gb.bot_id);
+      return {
+        id: gb.id,
+        botId: gb.bot_id,
+        name: bot?.name || '未知机器人',
+        description: bot?.description || '',
+        avatarUrl: bot?.avatar_url,
+        triggerKeywords: bot?.trigger_keywords || [],
+        isActive: bot?.is_active,
+        addedBy: gb.added_by,
+        createdAt: gb.created_at,
+      };
+    });
 
     res.json({ success: true, data: botList });
   } catch (error) {
@@ -1759,12 +1804,22 @@ router.delete('/groups/:groupId/bots/:botId', async (req: Request, res: Response
       return res.status(403).json({ success: false, message: '只有群主或管理员可以移除机器人' });
     }
 
-    // 获取机器人名称
+    // 获取机器人信息
     const { data: botRel } = await client
       .from('chat_group_bots')
-      .select('bot_id, bots:ai_bots(name)')
+      .select('bot_id')
       .eq('id', botId)
       .single();
+
+    let botName = '机器人';
+    if (botRel?.bot_id) {
+      const { data: aiBot } = await client
+        .from('ai_bots')
+        .select('name')
+        .eq('id', botRel.bot_id)
+        .single();
+      botName = aiBot?.name || '机器人';
+    }
 
     // 删除机器人
     const { error } = await client
@@ -1776,16 +1831,14 @@ router.delete('/groups/:groupId/bots/:botId', async (req: Request, res: Response
     if (error) throw error;
 
     // 发送系统消息
-    if (botRel?.bots?.name) {
-      await client.from('chat_group_messages').insert({
-        id: `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
-        group_id: groupId,
-        sender_id: 'system',
-        sender_type: 'system',
-        message: `机器人「${botRel.bots.name}」已退出群聊`,
-        message_type: 'system',
-      });
-    }
+    await client.from('chat_group_messages').insert({
+      id: `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+      group_id: groupId,
+      sender_id: 'system',
+      sender_type: 'system',
+      message: `机器人「${botName}」已退出群聊`,
+      message_type: 'system',
+    });
 
     res.json({ success: true, message: '机器人已移除' });
   } catch (error) {
