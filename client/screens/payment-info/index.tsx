@@ -177,6 +177,11 @@ export default function PaymentInfoScreen() {
       return;
     }
     
+    if (!phoneNumber.trim()) {
+      alert('提示', '请输入手机号');
+      return;
+    }
+    
     try {
       setSaving(true);
       const token = await AsyncStorage.getItem('auth_token');
@@ -334,7 +339,7 @@ export default function PaymentInfoScreen() {
                       style={styles.input}
                       value={phoneNumber}
                       onChangeText={setPhoneNumber}
-                      placeholder="手机号（用于银行转账等场景）"
+                      placeholder="手机号"
                       placeholderTextColor="#6B7280"
                       keyboardType="phone-pad"
                     />
