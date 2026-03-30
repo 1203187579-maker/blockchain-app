@@ -46,7 +46,7 @@ const menuItems = [
   { key: '/config', icon: <SettingOutlined />, label: '系统配置' },
 ];
 
-function MainLayout() {
+function MainLayout({ onLogout }) {
   const [collapsed, setCollapsed] = useState(false);
   const [user, setUser] = useState(null);
   const navigate = useNavigate();
@@ -63,6 +63,7 @@ function MainLayout() {
     localStorage.removeItem('admin_token');
     localStorage.removeItem('admin_user');
     message.success('已退出登录');
+    onLogout();
     navigate('/login');
   };
 
@@ -182,7 +183,7 @@ function App() {
     <BrowserRouter basename="/admin">
       <Routes>
         <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <Login onLogin={() => setIsLoggedIn(true)} />} />
-        <Route path="/*" element={isLoggedIn ? <MainLayout /> : <Navigate to="/login" />} />
+        <Route path="/*" element={isLoggedIn ? <MainLayout onLogout={() => setIsLoggedIn(false)} /> : <Navigate to="/login" />} />
       </Routes>
     </BrowserRouter>
   );
