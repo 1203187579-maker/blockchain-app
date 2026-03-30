@@ -6,6 +6,35 @@ import { generateId, successResponse, errorResponse } from '../utils';
 const router = Router();
 
 /**
+ * 计算灵活质押的日收益率（循环递增模式）
+ * 第1天 0.6% → 第2天 0.7% → ... → 第10天 1.5% → 第11天重新从0.6%开始
+ * @param stakeDays 质押天数（从1开始）
+ * @returns 日收益率（小数形式，如 0.006 表示 0.6%）
+ */
+function getFlexibleDailyRate(stakeDays: number): number {
+  // 计算在10天周期内的天数 (1-10)
+  const dayInCycle = ((stakeDays - 1) % 10) + 1;
+  // 收益率 = 0.5% + 天数 * 0.1%
+  // 第1天: 0.5 + 1*0.1 = 0.6%
+  // 第10天: 0.5 + 10*0.1 = 1.5%
+  const ratePercent = 0.5 + dayInCycle * 0.1;
+  // 转为小数
+  return ratePercent / 100;
+}
+
+/**
+ * 计算质押天数
+ * @param startDate 开始时间
+ * @returns 质押天数（从1开始）
+ */
+function getStakeDays(startDate: Date): number {
+  const now = new Date();
+  const diffMs = now.getTime() - startDate.getTime();
+  const days = Math.floor(diffMs / (24 * 60 * 60 * 1000)) + 1;
+  return Math.max(1, days);
+}
+
+/**
  * 获取质押配置
  * GET /api/v1/stake/config
  */
@@ -20,7 +49,27 @@ router.get('/config', async (req: Request, res: Response) => {
 
     if (error) throw error;
 
-    res.json(successResponse({ configs }));
+    // 为灵活质押添加10天循环收益预览
+    const configsWithPreview = (configs || []).map((config: any) => {
+      if (config.stake_type === 'flexible') {
+        // 生成10天循环收益预览
+        const ratePreview = [];
+        for (let day = 1; day <= 10; day++) {
+          ratePreview.push({
+            day,
+            rate: (getFlexibleDailyRate(day) * 100).toFixed(1) + '%',
+          });
+        }
+        return {
+          ...config,
+          rate_preview: ratePreview,
+          cycle_description: '每10天循环：0.6%→0.7%→...→1.5%',
+        };
+      }
+      return config;
+    });
+
+    res.json(successResponse({ configs: configsWithPreview }));
   } catch (error: any) {
     console.error('Get stake config error:', error);
     res.status(500).json(errorResponse(error.message || '获取质押配置失败'));
@@ -54,6 +103,9 @@ router.get('/my-stakes', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
+    // 先计算并生成新的收益
+    await calculateAndGenerateRewards(session.user_id, client);
+
     // 获取质押记录
     const { data: stakes, error } = await client
       .from('stake_records')
@@ -62,6 +114,28 @@ router.get('/my-stakes', async (req: Request, res: Response) => {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
+
+    // 为每个活跃质押计算当前收益率和天数
+    const stakesWithInfo = (stakes || []).map((stake: any) => {
+      if (stake.status === 'active') {
+        const stakeDays = getStakeDays(new Date(stake.start_date));
+        let currentRate: number;
+        
+        if (stake.stake_type === 'flexible') {
+          currentRate = getFlexibleDailyRate(stakeDays);
+        } else {
+          currentRate = parseFloat(stake.daily_rate) || 0.006;
+        }
+        
+        return {
+          ...stake,
+          stake_days: stakeDays,
+          current_rate: currentRate,
+          current_rate_percent: (currentRate * 100).toFixed(2),
+        };
+      }
+      return stake;
+    });
 
     // 获取待领取收益
     const { data: pendingRewards } = await client
@@ -75,7 +149,7 @@ router.get('/my-stakes', async (req: Request, res: Response) => {
     ) || 0;
 
     res.json(successResponse({
-      stakes,
+      stakes: stakesWithInfo,
       pending_rewards: pendingRewards,
       total_pending_reward: totalPendingReward.toFixed(8),
     }));
@@ -213,6 +287,86 @@ router.post('/create', async (req: Request, res: Response) => {
 });
 
 /**
+ * 计算并生成质押收益
+ * 灵活质押：按10天循环递增（0.6%→1.5%）
+ * 定期质押：按固定日利率计算
+ */
+async function calculateAndGenerateRewards(userId: string, client: any) {
+  // 获取所有活跃的质押记录
+  const { data: activeStakes, error } = await client
+    .from('stake_records')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('status', 'active');
+
+  if (error || !activeStakes) return { totalNewReward: 0, rewards: [] };
+
+  const rewards: any[] = [];
+  let totalNewReward = 0;
+  const now = new Date();
+
+  for (const stake of activeStakes) {
+    const startDate = new Date(stake.start_date);
+    const lastRewardDate = stake.last_reward_date ? new Date(stake.last_reward_date) : startDate;
+    
+    // 计算需要生成收益的天数
+    const lastRewardDay = Math.floor((lastRewardDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
+    const currentDay = Math.floor((now.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
+    
+    // 从上次发收益的下一天开始计算
+    for (let day = lastRewardDay + 1; day <= currentDay; day++) {
+      let dailyRate: number;
+      
+      if (stake.stake_type === 'flexible') {
+        // 灵活质押：循环递增
+        dailyRate = getFlexibleDailyRate(day + 1); // day从0开始，质押天数从1开始
+      } else {
+        // 定期质押：固定利率
+        dailyRate = parseFloat(stake.daily_rate) || 0.006;
+      }
+      
+      const stakeAmount = parseFloat(stake.amount);
+      const dayReward = stakeAmount * dailyRate;
+      
+      // 生成收益记录
+      const rewardDate = new Date(startDate.getTime() + day * 24 * 60 * 60 * 1000);
+      const rewardId = generateId();
+      
+      await client.from('stake_rewards').insert({
+        id: rewardId,
+        user_id: userId,
+        stake_record_id: stake.id,
+        amount: dayReward.toFixed(8),
+        reward_date: rewardDate.toISOString(),
+        status: 'pending',
+      });
+      
+      rewards.push({
+        date: rewardDate.toISOString(),
+        amount: dayReward.toFixed(8),
+        rate: dailyRate * 100,
+        day: day + 1,
+      });
+      
+      totalNewReward += dayReward;
+    }
+    
+    // 更新最后收益日期
+    if (currentDay > lastRewardDay) {
+      await client
+        .from('stake_records')
+        .update({ 
+          last_reward_date: now.toISOString(),
+          updated_at: now.toISOString(),
+        })
+        .eq('id', stake.id);
+    }
+  }
+
+  return { totalNewReward, rewards };
+}
+
+/**
  * 领取收益
  * POST /api/v1/stake/claim-rewards
  * Headers: Authorization: Bearer <token>
@@ -239,7 +393,10 @@ router.post('/claim-rewards', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
-    // 获取待领取收益
+    // 先计算并生成新的收益
+    await calculateAndGenerateRewards(session.user_id, client);
+
+    // 获取所有待领取收益
     const { data: pendingRewards, error: rewardsError } = await client
       .from('stake_rewards')
       .select('*')

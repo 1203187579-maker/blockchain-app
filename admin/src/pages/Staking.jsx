@@ -147,8 +147,10 @@ export default function Staking() {
         message="质押管理说明"
         description={
           <div>
-            <p><strong>质押配置：</strong>设置不同周期的质押产品，包括年化收益率、最小/最大质押金额</p>
-            <p><strong>质押记录：</strong>查看用户的质押订单，状态说明：</p>
+            <p><strong>灵活质押收益规则：</strong>每10天循环递增</p>
+            <p style={{ color: '#10B981' }}>第1天 0.6% → 第2天 0.7% → ... → 第10天 1.5% → 第11天重新从0.6%开始</p>
+            <p style={{ marginTop: 12 }}><strong>定期质押：</strong>固定日利率，到期自动结算</p>
+            <p><strong>质押记录状态说明：</strong></p>
             <ul style={{ margin: '8px 0', paddingLeft: 20 }}>
               <li><Tag color="blue">质押中</Tag> - 用户资产已锁定，正在计息</li>
               <li><Tag color="green">已完成</Tag> - 质押到期，收益已结算，待用户提取</li>
@@ -255,7 +257,19 @@ export default function Staking() {
             { 
               title: '日利率', 
               dataIndex: 'daily_rate', 
-              render: (v) => <span style={{ color: '#F59E0B', fontWeight: 'bold', fontSize: 16 }}>{(v * 100).toFixed(2)}%</span> 
+              render: (v, record) => {
+                if (record.stake_type === 'flexible') {
+                  return (
+                    <Tooltip title="每10天循环：第1天0.6% → 第10天1.5%">
+                      <span style={{ color: '#10B981', fontWeight: 'bold', fontSize: 16 }}>
+                        0.6%~1.5%
+                        <InfoCircleOutlined style={{ marginLeft: 4, fontSize: 12, color: '#999' }} />
+                      </span>
+                    </Tooltip>
+                  );
+                }
+                return <span style={{ color: '#F59E0B', fontWeight: 'bold', fontSize: 16 }}>{(v * 100).toFixed(2)}%</span>;
+              }
             },
             { 
               title: '最小金额', 

@@ -25,6 +25,14 @@ interface StakeConfig {
   daily_rate: string;
   duration_days: number | null;
   min_amount: string;
+  rate_preview?: { day: number; rate: string }[];
+  cycle_description?: string;
+}
+
+interface StakeRecordWithInfo extends StakeRecord {
+  stake_days?: number;
+  current_rate?: number;
+  current_rate_percent?: string;
 }
 
 export default function StakeScreen() {
@@ -34,7 +42,7 @@ export default function StakeScreen() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   
   const [configs, setConfigs] = useState<StakeConfig[]>([]);
-  const [records, setRecords] = useState<StakeRecord[]>([]);
+  const [records, setRecords] = useState<StakeRecordWithInfo[]>([]);
   const [pendingRewards, setPendingRewards] = useState('0');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -294,11 +302,11 @@ export default function StakeScreen() {
                 灵活质押
               </ThemedText>
               <ThemedText variant="caption" style={styles.stakeDesc}>
-                随时可取，每日领取收益
+                10天循环递增：0.6%→1.5%
               </ThemedText>
             </View>
             <ThemedText variant="smallMedium" style={styles.stakeApy}>
-              ~{getStakeConfigRate('flexible')}/天
+              循环收益
             </ThemedText>
           </View>
           <View style={styles.stakeCardBottom}>
@@ -378,9 +386,15 @@ export default function StakeScreen() {
                 <ThemedText variant="bodyMedium" style={styles.recordAmount}>
                   {record.amount} ARA
                 </ThemedText>
-                <ThemedText variant="caption" style={styles.recordReward}>
-                  +{record.total_reward}
-                </ThemedText>
+                {record.status === 'active' && record.current_rate_percent ? (
+                  <ThemedText variant="caption" style={styles.recordReward}>
+                    第{record.stake_days}天 · {record.current_rate_percent}%/天
+                  </ThemedText>
+                ) : (
+                  <ThemedText variant="caption" style={styles.recordReward}>
+                    +{record.total_reward || '0'}
+                  </ThemedText>
+                )}
               </View>
             </View>
             {record.status === 'active' && record.stake_type === 'flexible' && (
@@ -416,6 +430,20 @@ export default function StakeScreen() {
                 <ThemedText style={styles.modalClose}>✕</ThemedText>
               </TouchableOpacity>
             </View>
+
+            {/* 灵活质押收益说明 */}
+            {selectedType === 'flexible' && (
+              <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
+                <ThemedText variant="captionMedium" style={{ color: '#10B981', marginBottom: 8 }}>
+                  📈 收益循环递增规则
+                </ThemedText>
+                <ThemedText variant="caption" style={{ color: '#9CA3AF', lineHeight: 18 }}>
+                  每10天一个周期：{'\n'}
+                  第1天 0.6% → 第2天 0.7% → ... → 第10天 1.5%{'\n'}
+                  第11天重新从0.6%开始循环
+                </ThemedText>
+              </View>
+            )}
 
             <ThemedText variant="caption" style={styles.inputLabel}>
               质押金额 (ARA)
