@@ -290,6 +290,7 @@ export default function Users() {
           </Button>
         ]}
         width={900}
+        styles={{ body: { maxHeight: '60vh', overflowY: 'auto' } }}
       >
         {currentUser && (
           <Descriptions bordered column={2} size="small">
