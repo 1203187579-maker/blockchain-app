@@ -25,8 +25,8 @@ const TYPE_CONFIG: Record<string, { label: string; icon: string; color: string; 
   c2c_buy: { label: '买入', icon: 'cart-shopping', color: '#22C55E', isPositive: true },
   c2c_sell: { label: '卖出', icon: 'tag', color: '#EF4444', isPositive: false },
   airdrop: { label: '空投', icon: 'parachute-box', color: '#22C55E', isPositive: true },
-  admin_deposit: { label: '充值', icon: 'plus-circle', color: '#22C55E', isPositive: true },
-  admin_deduct: { label: '扣减', icon: 'minus-circle', color: '#EF4444', isPositive: false },
+  admin_deposit: { label: '充值', icon: 'arrow-down', color: '#22C55E', isPositive: true },
+  admin_deduct: { label: '扣减', icon: 'arrow-up', color: '#EF4444', isPositive: false },
 };
 
 const FILTER_OPTIONS = [
@@ -34,8 +34,8 @@ const FILTER_OPTIONS = [
   { key: 'stake', label: '质押' },
   { key: 'reward', label: '奖励' },
   { key: 'transfer', label: '转账' },
-  { key: 'deposit', label: '充值' },
-  { key: 'withdraw', label: '提现' },
+  { key: 'deposit', label: '充值', types: ['deposit', 'admin_deposit'] },
+  { key: 'withdraw', label: '提现', types: ['withdraw', 'admin_deduct'] },
 ];
 
 export default function TransactionsScreen() {
@@ -50,10 +50,22 @@ export default function TransactionsScreen() {
 
   const fetchTransactions = useCallback(async () => {
     try {
-      const type = activeFilter === 'all' ? undefined : activeFilter;
+      const filterOption = FILTER_OPTIONS.find(opt => opt.key === activeFilter);
+      // 如果筛选选项有多个类型，获取全部然后前端过滤
+      const hasMultipleTypes = filterOption?.types && filterOption.types.length > 1;
+      const type = (activeFilter === 'all' || hasMultipleTypes) ? undefined : activeFilter;
+      
       const response = await assetApi.getTransactions({ type, page: 1, limit: 50 });
       if (response.success && response.data) {
-        setTransactions(response.data.transactions || []);
+        // 如果有多个类型，前端过滤
+        if (hasMultipleTypes) {
+          const filtered = (response.data.transactions || []).filter((tx: Transaction) => 
+            filterOption!.types!.includes(tx.type)
+          );
+          setTransactions(filtered);
+        } else {
+          setTransactions(response.data.transactions || []);
+        }
       }
     } catch (error) {
       console.error('Failed to fetch transactions:', error);
