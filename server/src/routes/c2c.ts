@@ -651,7 +651,7 @@ router.post('/chat', async (req: Request, res: Response) => {
 });
 
 /**
- * 发起申诉
+ * 发起申诉（只有卖家可以）
  * POST /api/v1/c2c/appeal
  * Headers: Authorization: Bearer <token>
  * Body: { order_id, reason }
@@ -679,15 +679,23 @@ router.post('/appeal', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
-    // 验证订单权限
+    // 验证订单权限（只有卖家可以发起申诉）
     const { data: order } = await client
       .from('c2c_orders')
       .select('buyer_id, seller_id, status')
       .eq('id', order_id)
       .maybeSingle();
 
-    if (!order || (order.buyer_id !== session.user_id && order.seller_id !== session.user_id)) {
-      return res.status(403).json(errorResponse('无权操作'));
+    if (!order) {
+      return res.status(404).json(errorResponse('订单不存在'));
+    }
+
+    if (order.seller_id !== session.user_id) {
+      return res.status(403).json(errorResponse('只有卖家可以发起申诉'));
+    }
+
+    if (order.status !== 'paid') {
+      return res.status(400).json(errorResponse('只能对已付款的订单发起申诉'));
     }
 
     // 更新订单状态为申诉中
@@ -706,7 +714,7 @@ router.post('/appeal', async (req: Request, res: Response) => {
         id: messageId,
         order_id,
         sender_id: session.user_id,
-        message: `用户发起申诉: ${reason || '无原因'}`,
+        message: `卖家发起申诉: ${reason || '无原因'}`,
         message_type: 'system',
       });
 
@@ -714,6 +722,393 @@ router.post('/appeal', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Appeal order error:', error);
     res.status(500).json(errorResponse(error.message || '申诉失败'));
+  }
+});
+
+/**
+ * 取消申诉
+ * POST /api/v1/c2c/cancel-appeal
+ * Headers: Authorization: Bearer <token>
+ * Body: { order_id }
+ */
+router.post('/cancel-appeal', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id } = req.body;
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 验证订单权限（只有卖家可以取消申诉）
+    const { data: order } = await client
+      .from('c2c_orders')
+      .select('buyer_id, seller_id, status')
+      .eq('id', order_id)
+      .maybeSingle();
+
+    if (!order) {
+      return res.status(404).json(errorResponse('订单不存在'));
+    }
+
+    if (order.seller_id !== session.user_id) {
+      return res.status(403).json(errorResponse('只有卖家可以取消申诉'));
+    }
+
+    if (order.status !== 'appealing') {
+      return res.status(400).json(errorResponse('订单不在申诉状态'));
+    }
+
+    // 恢复订单状态为已付款
+    const { error: updateError } = await client
+      .from('c2c_orders')
+      .update({ status: 'paid' })
+      .eq('id', order_id);
+
+    if (updateError) throw updateError;
+
+    // 发送系统消息
+    const messageId = generateId();
+    await client
+      .from('c2c_chats')
+      .insert({
+        id: messageId,
+        order_id,
+        sender_id: session.user_id,
+        message: '卖家已取消申诉',
+        message_type: 'system',
+      });
+
+    res.json(successResponse({}, '申诉已取消'));
+  } catch (error: any) {
+    console.error('Cancel appeal error:', error);
+    res.status(500).json(errorResponse(error.message || '取消申诉失败'));
+  }
+});
+
+/**
+ * 获取我的求购单
+ * GET /api/v1/c2c/my-buy-orders
+ * Headers: Authorization: Bearer <token>
+ */
+router.get('/my-buy-orders', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { limit, offset } = getPaginationParams(req.query);
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取我的求购单
+    const { data: orders, count, error } = await client
+      .from('buy_orders')
+      .select('*', { count: 'exact' })
+      .eq('user_id', session.user_id)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) throw error;
+
+    res.json(successResponse({
+      orders,
+      total: count,
+    }));
+  } catch (error: any) {
+    console.error('Get my buy orders error:', error);
+    res.status(500).json(errorResponse(error.message || '获取求购单失败'));
+  }
+});
+
+/**
+ * 取消求购单
+ * POST /api/v1/c2c/cancel-buy-order
+ * Headers: Authorization: Bearer <token>
+ * Body: { order_id }
+ */
+router.post('/cancel-buy-order', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id } = req.body;
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 验证求购单
+    const { data: buyOrder } = await client
+      .from('buy_orders')
+      .select('*')
+      .eq('id', order_id)
+      .maybeSingle();
+
+    if (!buyOrder) {
+      return res.status(404).json(errorResponse('求购单不存在'));
+    }
+
+    if (buyOrder.user_id !== session.user_id) {
+      return res.status(403).json(errorResponse('无权操作'));
+    }
+
+    if (buyOrder.status !== 'pending') {
+      return res.status(400).json(errorResponse('只能取消待匹配的求购单'));
+    }
+
+    // 取消求购单
+    const { error: updateError } = await client
+      .from('buy_orders')
+      .update({ status: 'cancelled' })
+      .eq('id', order_id);
+
+    if (updateError) throw updateError;
+
+    res.json(successResponse({}, '求购单已取消'));
+  } catch (error: any) {
+    console.error('Cancel buy order error:', error);
+    res.status(500).json(errorResponse(error.message || '取消求购单失败'));
+  }
+});
+
+/**
+ * 获取申诉订单列表（管理后台用）
+ * GET /api/v1/c2c/appeal-orders
+ * Headers: Authorization: Bearer <token>
+ */
+router.get('/appeal-orders', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { limit, offset } = getPaginationParams(req.query);
+    const client = getSupabaseClient();
+
+    // 验证会话和管理员权限
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 检查是否是管理员
+    const { data: adminUser } = await client
+      .from('admin_users')
+      .select('id')
+      .eq('id', session.user_id)
+      .maybeSingle();
+
+    if (!adminUser) {
+      return res.status(403).json(errorResponse('无权访问'));
+    }
+
+    // 获取申诉中的订单
+    const { data: orders, count, error } = await client
+      .from('c2c_orders')
+      .select(`
+        *,
+        buyer:users!c2c_orders_buyer_id_fkey(id, nickname, phone),
+        seller:users!c2c_orders_seller_id_fkey(id, nickname, phone)
+      `, { count: 'exact' })
+      .eq('status', 'appealing')
+      .order('updated_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) throw error;
+
+    res.json(successResponse({
+      orders,
+      total: count,
+    }));
+  } catch (error: any) {
+    console.error('Get appeal orders error:', error);
+    res.status(500).json(errorResponse(error.message || '获取申诉订单失败'));
+  }
+});
+
+/**
+ * 处理申诉订单（管理后台用）
+ * POST /api/v1/c2c/handle-appeal
+ * Headers: Authorization: Bearer <token>
+ * Body: { order_id, action: 'release' | 'cancel' }
+ */
+router.post('/handle-appeal', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id, action } = req.body;
+    const client = getSupabaseClient();
+
+    if (!order_id || !action) {
+      return res.status(400).json(errorResponse('参数不完整'));
+    }
+
+    if (!['release', 'cancel'].includes(action)) {
+      return res.status(400).json(errorResponse('无效的操作类型'));
+    }
+
+    // 验证会话和管理员权限
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 检查是否是管理员
+    const { data: adminUser } = await client
+      .from('admin_users')
+      .select('id')
+      .eq('id', session.user_id)
+      .maybeSingle();
+
+    if (!adminUser) {
+      return res.status(403).json(errorResponse('无权访问'));
+    }
+
+    // 获取订单
+    const { data: order } = await client
+      .from('c2c_orders')
+      .select('*')
+      .eq('id', order_id)
+      .maybeSingle();
+
+    if (!order) {
+      return res.status(404).json(errorResponse('订单不存在'));
+    }
+
+    if (order.status !== 'appealing') {
+      return res.status(400).json(errorResponse('订单不在申诉状态'));
+    }
+
+    if (action === 'release') {
+      // 放行 - 完成交易，将代币转给买家
+      const { error: updateError } = await client
+        .from('c2c_orders')
+        .update({ status: 'completed' })
+        .eq('id', order_id);
+
+      if (updateError) throw updateError;
+
+      // 将代币转给买家
+      const { data: buyerAsset } = await client
+        .from('assets')
+        .select('*')
+        .eq('user_id', order.buyer_id)
+        .eq('token_symbol', order.token_symbol)
+        .maybeSingle();
+
+      if (buyerAsset) {
+        const newBalance = parseFloat(buyerAsset.balance) + parseFloat(order.amount);
+        await client
+          .from('assets')
+          .update({ balance: newBalance.toString() })
+          .eq('id', buyerAsset.id);
+      } else {
+        // 创建买家资产
+        await client
+          .from('assets')
+          .insert({
+            id: generateId(),
+            user_id: order.buyer_id,
+            token_symbol: order.token_symbol,
+            balance: order.amount,
+            frozen_balance: '0',
+          });
+      }
+
+      // 发送系统消息
+      await client
+        .from('c2c_chats')
+        .insert({
+          id: generateId(),
+          order_id,
+          sender_id: session.user_id,
+          message: '客服已处理申诉，交易完成，代币已放行给买家',
+          message_type: 'system',
+        });
+
+    } else {
+      // 取消申诉 - 恢复已付款状态
+      const { error: updateError } = await client
+        .from('c2c_orders')
+        .update({ status: 'paid' })
+        .eq('id', order_id);
+
+      if (updateError) throw updateError;
+
+      // 发送系统消息
+      await client
+        .from('c2c_chats')
+        .insert({
+          id: generateId(),
+          order_id,
+          sender_id: session.user_id,
+          message: '客服已取消申诉，订单恢复正常',
+          message_type: 'system',
+        });
+    }
+
+    res.json(successResponse({}, action === 'release' ? '已放行' : '申诉已取消'));
+  } catch (error: any) {
+    console.error('Handle appeal error:', error);
+    res.status(500).json(errorResponse(error.message || '处理申诉失败'));
   }
 });
 

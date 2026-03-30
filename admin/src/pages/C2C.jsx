@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Tabs, Input, Select } from 'antd';
-import { EyeOutlined, CheckOutlined, CloseOutlined, SearchOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Tabs, Input, Select, Alert } from 'antd';
+import { EyeOutlined, CheckOutlined, CloseOutlined, SearchOutlined, WarningOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
@@ -11,18 +11,26 @@ export default function C2C() {
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState([]);
   const [buyOrders, setBuyOrders] = useState([]);
+  const [appealOrders, setAppealOrders] = useState([]);
   const [total, setTotal] = useState(0);
+  const [appealTotal, setAppealTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState('');
   const [searchText, setSearchText] = useState('');
   const [detailVisible, setDetailVisible] = useState(false);
   const [currentOrder, setCurrentOrder] = useState(null);
+  const [activeTab, setActiveTab] = useState('sell');
 
   useEffect(() => {
-    fetchOrders();
-    fetchBuyOrders();
-  }, [page, pageSize, statusFilter]);
+    if (activeTab === 'sell') {
+      fetchOrders();
+    } else if (activeTab === 'buy') {
+      fetchBuyOrders();
+    } else if (activeTab === 'appeal') {
+      fetchAppealOrders();
+    }
+  }, [activeTab, page, pageSize, statusFilter]);
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -38,11 +46,27 @@ export default function C2C() {
   };
 
   const fetchBuyOrders = async () => {
+    setLoading(true);
     try {
       const res = await api.getBuyOrders({ page, pageSize });
       setBuyOrders(res.data?.list || []);
     } catch (error) {
       console.error('Failed to fetch buy orders:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchAppealOrders = async () => {
+    setLoading(true);
+    try {
+      const res = await api.getAppealOrders({ page, pageSize });
+      setAppealOrders(res.data?.orders || []);
+      setAppealTotal(res.data?.total || 0);
+    } catch (error) {
+      console.error('Failed to fetch appeal orders:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -59,6 +83,18 @@ export default function C2C() {
       fetchBuyOrders();
     } catch (error) {
       message.error('操作失败');
+    }
+  };
+
+  // 处理申诉订单
+  const handleAppeal = async (orderId, action) => {
+    try {
+      await api.handleAppeal(orderId, action);
+      message.success(action === 'release' ? '已放行，代币已转给买家' : '申诉已取消，订单恢复正常');
+      fetchAppealOrders();
+      setDetailVisible(false);
+    } catch (error) {
+      message.error(error.message || '操作失败');
     }
   };
 
@@ -173,6 +209,79 @@ export default function C2C() {
     },
   ];
 
+  // 申诉订单列
+  const appealColumns = [
+    { 
+      title: '订单ID', 
+      dataIndex: 'id', 
+      width: 120 
+    },
+    { 
+      title: '买家', 
+      dataIndex: 'buyer',
+      render: (buyer) => <span>{buyer?.nickname || buyer?.phone || buyer?.id?.slice(0, 8)}</span>
+    },
+    { 
+      title: '卖家', 
+      dataIndex: 'seller',
+      render: (seller) => <span>{seller?.nickname || seller?.phone || seller?.id?.slice(0, 8)}</span>
+    },
+    { 
+      title: '代币', 
+      dataIndex: 'token_symbol',
+      render: (token) => <Tag color="orange">{token}</Tag>
+    },
+    { 
+      title: '数量', 
+      dataIndex: 'amount',
+      render: (amount) => <span style={{ fontWeight: 'bold' }}>{amount}</span>
+    },
+    { 
+      title: '总额', 
+      dataIndex: 'total_price',
+      render: (price) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>¥{price}</span>
+    },
+    { 
+      title: '状态', 
+      dataIndex: 'status',
+      render: () => <Tag color="red" icon={<WarningOutlined />}>申诉中</Tag>
+    },
+    { 
+      title: '更新时间', 
+      dataIndex: 'updated_at',
+      width: 180,
+      render: (time) => new Date(time).toLocaleString()
+    },
+    {
+      title: '操作',
+      key: 'action',
+      width: 200,
+      render: (_, record) => (
+        <Space>
+          <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)}>
+            详情
+          </Button>
+          <Popconfirm
+            title="放行后将把代币转给买家，确定放行?"
+            onConfirm={() => handleAppeal(record.id, 'release')}
+            okText="确定放行"
+            cancelText="取消"
+          >
+            <Button type="link" size="small" style={{ color: '#52c41a' }}>放行</Button>
+          </Popconfirm>
+          <Popconfirm
+            title="取消申诉后订单将恢复正常状态，确定取消?"
+            onConfirm={() => handleAppeal(record.id, 'cancel')}
+            okText="确定取消"
+            cancelText="返回"
+          >
+            <Button type="link" size="small" danger>取消申诉</Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
   return (
     <div>
       <h2 style={{ marginBottom: 24 }}>💱 C2C交易管理</h2>
@@ -206,7 +315,7 @@ export default function C2C() {
       </Card>
 
       <Card style={{ borderRadius: 12 }}>
-        <Tabs defaultActiveKey="sell">
+        <Tabs activeKey={activeTab} onChange={setActiveTab}>
           <TabPane tab="出售订单" key="sell">
             <Table
               columns={orderColumns}
@@ -245,6 +354,37 @@ export default function C2C() {
               }}
             />
           </TabPane>
+          <TabPane 
+            tab={<span><WarningOutlined style={{ color: '#EF4444' }} /> 申诉订单</span>} 
+            key="appeal"
+          >
+            {appealTotal > 0 && (
+              <Alert 
+                message={`当前有 ${appealTotal} 个申诉订单待处理`} 
+                type="warning" 
+                showIcon 
+                style={{ marginBottom: 16 }}
+              />
+            )}
+            <Table
+              columns={appealColumns}
+              dataSource={appealOrders}
+              rowKey="id"
+              loading={loading}
+              pagination={{
+                current: page,
+                pageSize: pageSize,
+                total: appealTotal,
+                showSizeChanger: true,
+                showQuickJumper: true,
+                showTotal: (total) => `共 ${total} 条记录`,
+                onChange: (page, pageSize) => {
+                  setPage(page);
+                  setPageSize(pageSize);
+                },
+              }}
+            />
+          </TabPane>
         </Tabs>
       </Card>
 
@@ -252,35 +392,62 @@ export default function C2C() {
         title={<span style={{ fontSize: 18 }}>📋 订单详情</span>}
         open={detailVisible}
         onCancel={() => setDetailVisible(false)}
-        footer={[
-          <Button key="close" onClick={() => setDetailVisible(false)}>
-            关闭
-          </Button>
-        ]}
+        footer={
+          currentOrder?.status === 'appealing' ? [
+            <Button key="cancel" onClick={() => setDetailVisible(false)}>关闭</Button>,
+            <Popconfirm
+              key="cancelAppeal"
+              title="取消申诉后订单将恢复正常状态，确定取消?"
+              onConfirm={() => handleAppeal(currentOrder.id, 'cancel')}
+              okText="确定取消"
+              cancelText="返回"
+            >
+              <Button danger>取消申诉</Button>
+            </Popconfirm>,
+            <Popconfirm
+              key="release"
+              title="放行后将把代币转给买家，确定放行?"
+              onConfirm={() => handleAppeal(currentOrder.id, 'release')}
+              okText="确定放行"
+              cancelText="取消"
+            >
+              <Button type="primary" style={{ background: '#52c41a', borderColor: '#52c41a' }}>放行</Button>
+            </Popconfirm>,
+          ] : [
+            <Button key="close" onClick={() => setDetailVisible(false)}>关闭</Button>
+          ]
+        }
         width={700}
       >
         {currentOrder && (
           <Descriptions bordered column={2} size="small">
             <Descriptions.Item label="订单ID">{currentOrder.id}</Descriptions.Item>
             <Descriptions.Item label="类型">
-              <Tag color={currentOrder.sellerName ? 'blue' : 'green'}>
-                {currentOrder.sellerName ? '出售' : '购买'}
+              <Tag color={currentOrder.seller ? 'blue' : 'green'}>
+                {currentOrder.seller ? 'C2C交易' : '购买'}
               </Tag>
             </Descriptions.Item>
-            <Descriptions.Item label="卖家">{currentOrder.sellerName || '-'}</Descriptions.Item>
-            <Descriptions.Item label="买家">{currentOrder.buyerName || '-'}</Descriptions.Item>
-            <Descriptions.Item label="代币">{currentOrder.token}</Descriptions.Item>
+            <Descriptions.Item label="买家">
+              {currentOrder.buyer?.nickname || currentOrder.buyer?.phone || currentOrder.buyerName || '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label="卖家">
+              {currentOrder.seller?.nickname || currentOrder.seller?.phone || currentOrder.sellerName || '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label="代币">{currentOrder.token_symbol || currentOrder.token}</Descriptions.Item>
             <Descriptions.Item label="数量">{currentOrder.amount}</Descriptions.Item>
             <Descriptions.Item label="单价">{currentOrder.price} CNY</Descriptions.Item>
             <Descriptions.Item label="总额">
-              <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>{currentOrder.totalPrice} CNY</span>
+              <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>{currentOrder.total_price || currentOrder.totalPrice} CNY</span>
             </Descriptions.Item>
             <Descriptions.Item label="状态" span={2}>
-              <Tag color="blue">{currentOrder.status}</Tag>
+              {currentOrder.status === 'appealing' ? (
+                <Tag color="red" icon={<WarningOutlined />}>申诉中</Tag>
+              ) : (
+                <Tag color="blue">{currentOrder.status}</Tag>
+              )}
             </Descriptions.Item>
-            <Descriptions.Item label="创建时间" span={2}>{currentOrder.createdAt}</Descriptions.Item>
-            <Descriptions.Item label="支付方式" span={2}>
-              {currentOrder.paymentMethods?.join(', ') || '银行转账'}
+            <Descriptions.Item label="创建时间" span={2}>
+              {new Date(currentOrder.created_at || currentOrder.createdAt).toLocaleString()}
             </Descriptions.Item>
           </Descriptions>
         )}

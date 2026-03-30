@@ -469,6 +469,35 @@ export const c2cApi = {
       method: 'POST',
       body: { order_id: orderId, reason },
     }),
+
+  /**
+   * 取消申诉（只有卖家可以）
+   * POST /api/v1/c2c/cancel-appeal
+   * Body: order_id
+   */
+  cancelAppeal: (orderId: string) =>
+    request('/c2c/cancel-appeal', {
+      method: 'POST',
+      body: { order_id: orderId },
+    }),
+
+  /**
+   * 获取我的求购单
+   * GET /api/v1/c2c/my-buy-orders
+   */
+  getMyBuyOrders: () =>
+    request<{ orders: BuyOrder[]; total: number }>('/c2c/my-buy-orders'),
+
+  /**
+   * 取消求购单
+   * POST /api/v1/c2c/cancel-buy-order
+   * Body: order_id
+   */
+  cancelBuyOrder: (orderId: string) =>
+    request('/c2c/cancel-buy-order', {
+      method: 'POST',
+      body: { order_id: orderId },
+    }),
 };
 
 // ==================== KYC相关 API ====================

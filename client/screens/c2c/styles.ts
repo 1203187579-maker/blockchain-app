@@ -253,6 +253,22 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
     },
     
+    // Cancel Button
+    cancelButton: {
+      backgroundColor: 'rgba(239, 68, 68, 0.15)',
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.lg,
+      alignItems: 'center',
+      marginTop: Spacing.md,
+      borderWidth: 1,
+      borderColor: '#EF4444',
+    },
+    cancelButtonText: {
+      color: '#EF4444',
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    
     // Order Action Hint
     orderActionHint: {
       flexDirection: 'row',
@@ -434,6 +450,9 @@ export const createStyles = (theme: Theme) => {
     },
     chatActionTextYellow: {
       color: '#F59E0B',
+    },
+    chatActionTextBlue: {
+      color: '#3B82F6',
     },
     chatActionTextWhite: {
       color: '#FFFFFF',
