@@ -91,7 +91,7 @@ export default function KYCScreen() {
 
   const fetchKYCStatus = async () => {
     try {
-      const token = await AsyncStorage.getItem('authToken');
+      const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
       
       const response = await fetch(`${baseUrl}/api/v1/kyc/status`, {
@@ -143,7 +143,6 @@ export default function KYCScreen() {
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.5,
         base64: true,
-        skipProcessing: true,
       });
       
       console.log('Photo taken:', {
@@ -155,18 +154,14 @@ export default function KYCScreen() {
       
       setCapturedPhoto(photo.uri);
       
-      // 优先使用base64，Web端可能使用uri
-      if (photo.base64) {
-        setCapturedBase64(`data:image/jpeg;base64,${photo.base64}`);
-        console.log('Using base64 data');
-      } else if (photo.uri && photo.uri.startsWith('data:')) {
-        // Web端可能直接返回data URI
+      // Web端 uri 已经是完整的 data URI
+      if (photo.uri && photo.uri.startsWith('data:image')) {
         setCapturedBase64(photo.uri);
-        console.log('Using data URI');
-      } else if (photo.uri) {
-        // 如果是本地文件URI，尝试读取
-        console.log('Photo is local file URI, need to convert');
-        setCapturedBase64(null);
+        console.log('Using data URI from photo.uri');
+      } else if (photo.base64) {
+        // 移动端需要拼接前缀
+        setCapturedBase64(`data:image/jpeg;base64,${photo.base64}`);
+        console.log('Using base64 with prefix');
       } else {
         console.log('No image data available');
         setCapturedBase64(null);
@@ -186,8 +181,8 @@ export default function KYCScreen() {
   // 提交审核
   const submitKYC = async () => {
     console.log('=== submitKYC called ===');
-    console.log('capturedBase64:', capturedBase64 ? `exists (${capturedBase64.length} chars)` : 'NULL');
     console.log('capturedPhoto:', capturedPhoto ? 'exists' : 'NULL');
+    console.log('capturedBase64:', capturedBase64 ? `${capturedBase64.length} chars` : 'NULL');
     
     if (!capturedBase64) {
       Alert.alert('错误', '照片数据丢失，请重新拍摄');
@@ -200,11 +195,17 @@ export default function KYCScreen() {
     setStep('submitting');
 
     try {
-      const token = await AsyncStorage.getItem('authToken');
+      const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
       
       console.log('Submitting to:', `${baseUrl}/api/v1/kyc/submit`);
-      console.log('Token:', token ? 'exists' : 'NULL');
+      console.log('Token from AsyncStorage:', token ? `${token.substring(0, 20)}...` : 'NULL');
+
+      if (!token) {
+        Alert.alert('错误', '请先登录');
+        router.replace('/login');
+        return;
+      }
 
       const apiResponse = await fetch(`${baseUrl}/api/v1/kyc/submit`, {
         method: 'POST',
@@ -231,8 +232,15 @@ export default function KYCScreen() {
         console.log('Calling router.back()');
         router.back();
       } else {
-        Alert.alert('提交失败', data.message || '请稍后重试');
-        setStep('capture');
+        // Token无效或其他错误
+        if (data.message === '无效的 token' || data.message === '未授权访问') {
+          Alert.alert('登录已过期', '请重新登录', [
+            { text: '确定', onPress: () => router.replace('/login') }
+          ]);
+        } else {
+          Alert.alert('提交失败', data.message || '请稍后重试');
+          setStep('capture');
+        }
       }
     } catch (error) {
       console.error('Submit KYC error:', error);

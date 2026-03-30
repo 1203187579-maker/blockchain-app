@@ -49,7 +49,7 @@ export default function ProfileScreen() {
     if (!user) return;
     
     try {
-      const token = await AsyncStorage.getItem('authToken');
+      const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
       
       const response = await fetch(`${baseUrl}/api/v1/kyc/status`, {
