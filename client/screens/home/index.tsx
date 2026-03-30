@@ -146,7 +146,7 @@ export default function HomeScreen() {
             <View style={styles.chainTag}>
               <View style={styles.chainDot} />
               <ThemedText variant="captionMedium" style={styles.chainText}>
-                Berachain
+                BoostAra
               </ThemedText>
             </View>
           </View>
