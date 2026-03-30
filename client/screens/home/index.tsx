@@ -188,10 +188,10 @@ export default function HomeScreen() {
             onPress={() => router.push('/plaza')}
           >
             <View style={styles.quickActionIcon}>
-              <FontAwesome6 name="arrow-right-arrow-left" size={20} color="#F59E0B" />
+              <FontAwesome6 name="users" size={20} color="#F59E0B" />
             </View>
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
-              C2C
+              ARA广场
             </ThemedText>
           </TouchableOpacity>
 

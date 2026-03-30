@@ -65,16 +65,6 @@ export default function TabLayout() {
           ),
         }}
       />
-      {/* ARA广场 */}
-      <Tabs.Screen
-        name="plaza"
-        options={{
-          title: 'ARA广场',
-          tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="users" size={20} color={color} />
-          ),
-        }}
-      />
       {/* 我的 */}
       <Tabs.Screen
         name="profile"
@@ -83,6 +73,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (
             <FontAwesome6 name="user" size={20} color={color} />
           ),
+        }}
+      />
+      {/* ARA广场 - 隐藏Tab，通过首页入口访问 */}
+      <Tabs.Screen
+        name="plaza"
+        options={{
+          href: null,
         }}
       />
     </Tabs>
