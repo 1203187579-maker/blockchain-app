@@ -32,6 +32,7 @@ export default function RootLayout() {
             <Stack.Screen name="wallet-send" />
             <Stack.Screen name="transactions" />
             <Stack.Screen name="kyc" />
+            <Stack.Screen name="payment-info" />
           </Stack>
           <Toast />
         </GestureHandlerRootView>

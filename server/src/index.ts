@@ -18,6 +18,7 @@ import priceRoutes from "./routes/prices";
 import adminRoutes from "./routes/admin";
 import configRoutes from "./routes/config";
 import uploadRoutes from "./routes/upload";
+import paymentInfoRoutes from "./routes/payment-info";
 
 const app = express();
 const port = process.env.PORT || 9091;
@@ -52,6 +53,7 @@ app.use('/api/v1/prices', priceRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/config', configRoutes);
 app.use('/api/v1/upload', uploadRoutes);
+app.use('/api/v1/payment-info', paymentInfoRoutes);
 
 // 错误处理中间件
 app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {

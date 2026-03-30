@@ -19,6 +19,7 @@ import { confirm, alert } from '@/utils/alert';
 
 const MENU_ITEMS = [
   { icon: 'wallet', label: '我的钱包', route: '/wallet' },
+  { icon: 'money-bill-transfer', label: '收款信息', route: '/payment-info' },
   { icon: 'book-open', label: 'ARA帮助中心', route: '/education' },
   { icon: 'clock-rotate-left', label: '资产明细', route: '/transactions' },
   { icon: 'users', label: '团队管理', route: '/team' },

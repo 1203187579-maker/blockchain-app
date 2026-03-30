@@ -452,6 +452,43 @@ export const createStyles = (theme: Theme) => {
       backgroundColor: '#0D0D0D',
     },
     
+    // Seller Payment Info Section
+    sellerPaymentSection: {
+      marginTop: Spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: '#2A2A2A',
+      paddingTop: Spacing.md,
+    },
+    sellerPaymentTitle: {
+      color: '#F59E0B',
+      marginBottom: Spacing.sm,
+    },
+    sellerPaymentItem: {
+      backgroundColor: '#0D0D0D',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+      marginBottom: Spacing.sm,
+    },
+    sellerPaymentHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+      marginBottom: Spacing.xs,
+    },
+    sellerPaymentType: {
+      color: '#9CA3AF',
+    },
+    sellerPaymentAccount: {
+      color: '#FFFFFF',
+      fontFamily: 'monospace',
+    },
+    sellerQrcodeImage: {
+      width: 100,
+      height: 100,
+      marginTop: Spacing.sm,
+      borderRadius: BorderRadius.md,
+    },
+    
     // Chat Actions
     chatActions: {
       flexDirection: 'row',
