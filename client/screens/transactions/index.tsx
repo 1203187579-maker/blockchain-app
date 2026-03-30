@@ -29,11 +29,18 @@ const TYPE_CONFIG: Record<string, { label: string; icon: string; color: 'green' 
   admin_deduct: { label: '扣减', icon: 'minus-circle', color: 'red', isPositive: false },
 };
 
+// 全部筛选选项
 const FILTER_OPTIONS = [
   { key: 'all', label: '全部' },
   { key: 'stake', label: '质押' },
+  { key: 'redeem', label: '赎回' },
   { key: 'reward', label: '奖励' },
   { key: 'transfer', label: '转账' },
+  { key: 'deposit', label: '充值' },
+  { key: 'withdraw', label: '提现' },
+  { key: 'c2c_buy', label: '买入' },
+  { key: 'c2c_sell', label: '卖出' },
+  { key: 'airdrop', label: '空投' },
 ];
 
 const ICON_COLORS = {
@@ -130,25 +137,26 @@ export default function TransactionsScreen() {
           <ThemedText variant="h2" style={{ color: '#FFFFFF' }}>交易记录</ThemedText>
         </View>
 
-        {/* 筛选 */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterScroll}
-          contentContainerStyle={styles.filterContent}
-        >
-          {FILTER_OPTIONS.map((opt) => (
-            <TouchableOpacity
-              key={opt.key}
-              style={[styles.filterButton, activeFilter === opt.key && styles.filterButtonActive]}
-              onPress={() => setActiveFilter(opt.key)}
-            >
-              <Text style={[styles.filterButtonText, activeFilter === opt.key && styles.filterButtonTextActive]}>
-                {opt.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        {/* 筛选栏 - 横向滚动 */}
+        <View style={styles.filterWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterContent}
+          >
+            {FILTER_OPTIONS.map((opt) => (
+              <TouchableOpacity
+                key={opt.key}
+                style={[styles.filterButton, activeFilter === opt.key && styles.filterButtonActive]}
+                onPress={() => setActiveFilter(opt.key)}
+              >
+                <Text style={[styles.filterButtonText, activeFilter === opt.key && styles.filterButtonTextActive]}>
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
         {/* 列表 */}
         {loading ? (

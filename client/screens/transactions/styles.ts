@@ -15,26 +15,27 @@ export const createStyles = (theme: Theme) => {
       paddingTop: Spacing["2xl"],
       marginBottom: Spacing.lg,
     },
-    filterScroll: {
-      paddingHorizontal: Spacing.lg,
+    filterWrap: {
       marginBottom: Spacing.lg,
     },
     filterContent: {
-      flexDirection: 'row',
+      paddingHorizontal: Spacing.lg,
       gap: 8,
+      flexDirection: 'row',
     },
     filterButton: {
       paddingVertical: 8,
       paddingHorizontal: 16,
       borderRadius: 20,
-      backgroundColor: 'transparent',
+      backgroundColor: '#1F2937',
+      marginRight: 8,
     },
     filterButtonActive: {
       backgroundColor: '#F59E0B',
     },
     filterButtonText: {
       fontSize: 14,
-      color: '#6B7280',
+      color: '#9CA3AF',
     },
     filterButtonTextActive: {
       color: '#000000',
