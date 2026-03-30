@@ -3,8 +3,76 @@ import type { Request, Response } from 'express';
 import crypto from 'crypto';
 import { getSupabaseClient } from '../storage/database/supabase-client';
 import { successResponse, errorResponse } from '../utils';
+import { LLMClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
 
 const router = express.Router();
+
+/**
+ * 使用AI视觉模型比对人脸
+ * @param newFaceImage 新提交的人脸图片（base64）
+ * @param existingImage 已有的人脸图片（base64或URL）
+ * @returns true: 是同一个人, false: 不是同一个人
+ */
+async function compareFaces(newFaceImage: string, existingImage: string): Promise<boolean> {
+  try {
+    const config = new Config();
+    const client = new LLMClient(config);
+
+    // 确保图片格式正确
+    const newImageData = newFaceImage.startsWith('data:') ? newFaceImage : `data:image/jpeg;base64,${newFaceImage}`;
+    const existingImageData = existingImage.startsWith('data:') ? existingImage : `data:image/jpeg;base64,${existingImage}`;
+
+    const messages = [
+      {
+        role: 'user' as const,
+        content: [
+          { 
+            type: 'text' as const, 
+            text: `你是一个人脸识别专家。请仔细比较这两张人脸照片，判断它们是否属于同一个人。
+
+请分析以下特征：
+1. 面部轮廓和形状
+2. 眼睛、鼻子、嘴巴的位置和特征
+3. 眉毛、耳朵等细节
+4. 考虑照片可能存在光线、角度、表情的差异
+
+请只回答 "YES" 或 "NO"：
+- YES：是同一个人（面部特征高度相似）
+- NO：不是同一个人（面部特征明显不同）
+
+不要解释，只回答 YES 或 NO。` 
+          },
+          {
+            type: 'image_url' as const,
+            image_url: {
+              url: newImageData,
+              detail: 'low' as const, // 使用低精度加快速度
+            },
+          },
+          {
+            type: 'image_url' as const,
+            image_url: {
+              url: existingImageData,
+              detail: 'low' as const,
+            },
+          },
+        ],
+      },
+    ];
+
+    const response = await client.invoke(messages, {
+      model: 'doubao-seed-1-6-vision-250815',
+      temperature: 0.1, // 低温度确保一致性
+    });
+
+    const answer = response.content.trim().toUpperCase();
+    console.log('[KYC] Face comparison result:', answer);
+    return answer === 'YES';
+  } catch (error) {
+    console.error('[KYC] Face comparison error:', error);
+    return false; // 出错时默认不是同一人，允许继续
+  }
+}
 
 /**
  * 获取KYC状态
@@ -113,8 +181,64 @@ router.post('/submit', async (req: Request, res: Response) => {
     // 默认一个人脸只能认证1个账号，配置为0表示不限制
     const maxAccountsPerFace = configData ? parseInt(configData.config_value) || 1 : 1;
 
-    // 计算人脸hash（使用完整图片数据计算更准确的hash）
-    // 提取base64数据（去掉data:image/xxx;base64,前缀）
+    // 如果有人脸绑定限制，使用AI比对人脸
+    if (maxAccountsPerFace > 0) {
+      // 获取所有已通过KYC的记录（带人脸图片）
+      // 限制查询最近100条，避免数据量过大
+      const { data: approvedKYCs } = await client
+        .from('kyc_records')
+        .select('user_id, face_image, face_hash')
+        .eq('status', 'approved')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (approvedKYCs && approvedKYCs.length > 0) {
+        // 使用Set记录已识别为同一人的用户ID
+        const matchedUserIds = new Set<string>();
+        
+        // 逐一比对人脸（限制并发数）
+        const BATCH_SIZE = 5; // 每次最多比对5张
+        for (let i = 0; i < approvedKYCs.length; i += BATCH_SIZE) {
+          const batch = approvedKYCs.slice(i, i + BATCH_SIZE);
+          
+          // 并发比对这个批次
+          const comparisons = await Promise.all(
+            batch.map(async (kyc) => {
+              if (!kyc.face_image) return null;
+              
+              try {
+                const isSamePerson = await compareFaces(face_image, kyc.face_image);
+                return isSamePerson ? kyc.user_id : null;
+              } catch (e) {
+                console.error('[KYC] Compare error:', e);
+                return null;
+              }
+            })
+          );
+          
+          // 收集匹配的用户ID
+          comparisons.forEach((userId) => {
+            if (userId && !matchedUserIds.has(userId)) {
+              matchedUserIds.add(userId);
+            }
+          });
+        }
+        
+        // 计算已绑定的账号数（排除当前用户自己）
+        const boundAccountCount = Array.from(matchedUserIds).filter(
+          (uid) => uid !== session.user_id
+        ).length;
+        
+        // 如果已达上限，拒绝
+        if (boundAccountCount >= maxAccountsPerFace) {
+          return res.status(400).json(errorResponse(
+            `系统检测到此人脸已绑定${boundAccountCount}个其他账号，达到上限。每人脸最多可认证${maxAccountsPerFace}个账号`
+          ));
+        }
+      }
+    }
+
+    // 计算人脸hash（用于快速查询，虽然hash不准确，但可以作为辅助标识）
     const base64Data = face_image.includes(',') 
       ? face_image.split(',')[1] 
       : face_image;
@@ -123,29 +247,6 @@ router.post('/submit', async (req: Request, res: Response) => {
       .createHash('sha256')
       .update(base64Data)
       .digest('hex');
-
-    // 检查此人脸是否已被其他账号使用超过限制
-    if (maxAccountsPerFace > 0) {
-      const { data: sameFaceKYCs } = await client
-        .from('kyc_records')
-        .select('user_id, status')
-        .eq('face_hash', faceHash);
-
-      // 只统计已通过认证的
-      const approvedCount = sameFaceKYCs?.filter(k => k.status === 'approved').length || 0;
-      
-      // 检查当前用户是否已在其中
-      const currentUserApproved = sameFaceKYCs?.some(
-        k => k.user_id === session.user_id && k.status === 'approved'
-      );
-      
-      // 如果当前用户不在已认证列表中，且已达上限，则拒绝
-      if (!currentUserApproved && approvedCount >= maxAccountsPerFace) {
-        return res.status(400).json(errorResponse(
-          `此人脸已绑定${approvedCount}个账号，达到上限。每人脸最多可认证${maxAccountsPerFace}个账号`
-        ));
-      }
-    }
 
     // 创建KYC记录
     const kycId = `kyc_${Date.now()}_${Math.random().toString(36).substring(7)}`;
@@ -156,7 +257,7 @@ router.post('/submit', async (req: Request, res: Response) => {
         id: kycId,
         user_id: session.user_id,
         face_hash: faceHash,
-        face_image: face_image, // 存储完整图片用于人工审核
+        face_image: face_image, // 存储完整图片用于后续比对
         liveness_actions: liveness_actions,
         status: 'pending',
       });

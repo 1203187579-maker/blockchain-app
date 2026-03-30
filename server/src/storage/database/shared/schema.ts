@@ -65,7 +65,9 @@ export const kycRecords = pgTable("kyc_records", {
 	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
 	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
 	face_hash: varchar("face_hash", { length: 64 }).notNull(), // 人脸特征哈希，防重复认证
+	face_image: text("face_image"), // 人脸图片base64，用于AI比对
 	liveness_score: numeric("liveness_score", { precision: 5, scale: 2 }), // 活体检测分数
+	liveness_actions: jsonb("liveness_actions"), // 活体检测动作记录
 	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, approved, rejected
 	reject_reason: varchar("reject_reason", { length: 200 }),
 	reviewer_id: varchar("reviewer_id", { length: 36 }), // 审核人ID
