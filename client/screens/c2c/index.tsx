@@ -102,6 +102,8 @@ export default function C2CScreen() {
   const [sellerPaymentInfo, setSellerPaymentInfo] = useState<any[]>([]);
   // 买家手机号
   const [buyerPhone, setBuyerPhone] = useState<string | null>(null);
+  // 买家选择的支付方式
+  const [selectedPaymentType, setSelectedPaymentType] = useState<string | null>(null);
 
   // 检查登录状态
   useEffect(() => {
@@ -193,6 +195,7 @@ export default function C2CScreen() {
     // 清空之前的数据
     setSellerPaymentInfo([]);
     setBuyerPhone(null);
+    setSelectedPaymentType(null);
     
     // 加载卖家收款信息
     if (order.seller_id) {
@@ -200,7 +203,12 @@ export default function C2CScreen() {
         const response = await fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/payment-info/user/${order.seller_id}`);
         const data = await response.json();
         if (data.success && data.data) {
-          setSellerPaymentInfo(data.data.payment_info || []);
+          const paymentInfo = data.data.payment_info || [];
+          setSellerPaymentInfo(paymentInfo);
+          // 默认选择第一种支付方式
+          if (paymentInfo.length > 0) {
+            setSelectedPaymentType(paymentInfo[0].payment_type);
+          }
         }
       } catch (error) {
         console.error('Load seller payment info error:', error);
@@ -1085,57 +1093,126 @@ export default function C2CScreen() {
                 {!isSeller && sellerPaymentInfo.length > 0 && (
                   <View style={styles.sellerPaymentSection}>
                     <ThemedText variant="smallMedium" style={styles.sellerPaymentTitle}>
-                      卖家收款信息
+                      选择支付方式
                     </ThemedText>
-                    {sellerPaymentInfo.map((info) => (
-                      <View key={info.payment_type} style={styles.sellerPaymentItem}>
-                        <View style={styles.sellerPaymentHeader}>
-                          <FontAwesome6 
-                            name={
-                              info.payment_type === 'alipay' ? 'alipay' :
-                              info.payment_type === 'wechat' ? 'weixin' :
-                              info.payment_type === 'usdt_bsc' ? 'bitcoin-sign' : 'wallet'
-                            } 
-                            size={14} 
-                            color={
-                              info.payment_type === 'alipay' ? '#1677FF' :
-                              info.payment_type === 'wechat' ? '#07C160' :
-                              info.payment_type === 'usdt_bsc' ? '#F7931A' : '#6B7280'
-                            } 
-                          />
-                          <ThemedText variant="caption" style={styles.sellerPaymentType}>
-                            {info.payment_type === 'alipay' ? '支付宝' :
-                             info.payment_type === 'wechat' ? '微信' :
-                             info.payment_type === 'usdt_bsc' ? 'USDT(BSC)' : '其他'}
-                          </ThemedText>
-                        </View>
-                        <ThemedText variant="small" style={styles.sellerPaymentAccount}>
-                          {info.account_info}
-                          {info.account_name && ` (${info.account_name})`}
-                        </ThemedText>
-                        {info.phone && (
-                          <View style={styles.sellerPhoneRow}>
-                            <FontAwesome6 name="phone" size={12} color="#6B7280" />
-                            <ThemedText variant="small" style={styles.sellerPhoneText}>
-                              {info.phone}
-                            </ThemedText>
-                          </View>
-                        )}
-                        {info.qrcode_url && (
-                          <TouchableOpacity onPress={() => {
-                            // 点击查看收款码大图
-                            setSelectedC2COrder({...selectedC2COrder, payment_proof: info.qrcode_url} as any);
-                            setShowImagePreview(true);
-                          }}>
-                            <Image 
-                              source={{ uri: info.qrcode_url }} 
-                              style={styles.sellerQrcodeImage}
-                              resizeMode="contain"
+                    
+                    {/* 支付方式选择器 */}
+                    {sellerPaymentInfo.length > 1 && (
+                      <View style={styles.paymentTypeSelector}>
+                        {sellerPaymentInfo.map((info) => (
+                          <TouchableOpacity
+                            key={info.payment_type}
+                            style={[
+                              styles.paymentTypeBtn,
+                              selectedPaymentType === info.payment_type && styles.paymentTypeBtnActive
+                            ]}
+                            onPress={() => setSelectedPaymentType(info.payment_type)}
+                          >
+                            <FontAwesome6 
+                              name={
+                                info.payment_type === 'alipay' ? 'alipay' :
+                                info.payment_type === 'wechat' ? 'weixin' :
+                                info.payment_type === 'usdt_bsc' ? 'bitcoin-sign' : 'wallet'
+                              } 
+                              size={16} 
+                              color={
+                                selectedPaymentType === info.payment_type ? '#F59E0B' : '#6B7280'
+                              } 
                             />
+                            <ThemedText 
+                              variant="caption" 
+                              style={[
+                                styles.paymentTypeBtnText,
+                                selectedPaymentType === info.payment_type && styles.paymentTypeBtnTextActive
+                              ]}
+                            >
+                              {info.payment_type === 'alipay' ? '支付宝' :
+                               info.payment_type === 'wechat' ? '微信' :
+                               info.payment_type === 'usdt_bsc' ? 'USDT' : '其他'}
+                            </ThemedText>
                           </TouchableOpacity>
-                        )}
+                        ))}
                       </View>
-                    ))}
+                    )}
+                    
+                    {/* 选中的支付方式详情 */}
+                    {(() => {
+                      const selectedInfo = sellerPaymentInfo.find(info => info.payment_type === selectedPaymentType);
+                      if (!selectedInfo) return null;
+                      
+                      return (
+                        <View style={styles.selectedPaymentCard}>
+                          <View style={styles.paymentCardHeader}>
+                            <View style={[
+                              styles.paymentIconWrap,
+                              { 
+                                backgroundColor: selectedInfo.payment_type === 'alipay' ? 'rgba(22, 119, 255, 0.15)' :
+                                                 selectedInfo.payment_type === 'wechat' ? 'rgba(7, 193, 96, 0.15)' :
+                                                 'rgba(247, 147, 26, 0.15)'
+                              }
+                            ]}>
+                              <FontAwesome6 
+                                name={
+                                  selectedInfo.payment_type === 'alipay' ? 'alipay' :
+                                  selectedInfo.payment_type === 'wechat' ? 'weixin' :
+                                  selectedInfo.payment_type === 'usdt_bsc' ? 'bitcoin-sign' : 'wallet'
+                                } 
+                                size={20} 
+                                color={
+                                  selectedInfo.payment_type === 'alipay' ? '#1677FF' :
+                                  selectedInfo.payment_type === 'wechat' ? '#07C160' :
+                                  selectedInfo.payment_type === 'usdt_bsc' ? '#F7931A' : '#6B7280'
+                                } 
+                              />
+                            </View>
+                            <View style={styles.paymentCardInfo}>
+                              <ThemedText variant="smallMedium" style={styles.paymentCardTitle}>
+                                {selectedInfo.payment_type === 'alipay' ? '支付宝' :
+                                 selectedInfo.payment_type === 'wechat' ? '微信' :
+                                 selectedInfo.payment_type === 'usdt_bsc' ? 'USDT(BSC)' : '其他'}
+                              </ThemedText>
+                              <ThemedText variant="small" style={styles.paymentCardAccount}>
+                                {selectedInfo.account_info}
+                              </ThemedText>
+                            </View>
+                          </View>
+                          
+                          {selectedInfo.account_name && (
+                            <View style={styles.paymentCardRow}>
+                              <ThemedText variant="caption" style={styles.paymentCardLabel}>账户名称</ThemedText>
+                              <ThemedText variant="small" style={styles.paymentCardValue}>{selectedInfo.account_name}</ThemedText>
+                            </View>
+                          )}
+                          
+                          {selectedInfo.phone && (
+                            <View style={styles.paymentCardRow}>
+                              <ThemedText variant="caption" style={styles.paymentCardLabel}>手机号</ThemedText>
+                              <ThemedText variant="small" style={styles.paymentCardValue}>{selectedInfo.phone}</ThemedText>
+                            </View>
+                          )}
+                          
+                          {selectedInfo.qrcode_url && (
+                            <View style={styles.paymentCardQrcode}>
+                              <ThemedText variant="caption" style={styles.paymentCardLabel}>收款码</ThemedText>
+                              <TouchableOpacity 
+                                style={styles.qrcodeTouch}
+                                onPress={() => {
+                                  setSelectedC2COrder({...selectedC2COrder, payment_proof: selectedInfo.qrcode_url} as any);
+                                  setShowImagePreview(true);
+                                }}
+                              >
+                                <Image 
+                                  source={{ uri: selectedInfo.qrcode_url }} 
+                                  style={styles.qrcodeImageLarge}
+                                  resizeMode="contain"
+                                />
+                                <ThemedText variant="tiny" style={styles.qrcodeHint}>点击查看大图</ThemedText>
+                              </TouchableOpacity>
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })()}
                   </View>
                 )}
               </View>

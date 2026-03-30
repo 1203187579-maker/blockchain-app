@@ -463,6 +463,103 @@ export const createStyles = (theme: Theme) => {
       color: '#F59E0B',
       marginBottom: Spacing.sm,
     },
+    
+    // 支付方式选择器
+    paymentTypeSelector: {
+      flexDirection: 'row',
+      gap: Spacing.sm,
+      marginBottom: Spacing.md,
+    },
+    paymentTypeBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: Spacing.xs,
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.lg,
+      backgroundColor: '#0D0D0D',
+      borderWidth: 1,
+      borderColor: '#2A2A2A',
+    },
+    paymentTypeBtnActive: {
+      borderColor: '#F59E0B',
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    },
+    paymentTypeBtnText: {
+      color: '#6B7280',
+    },
+    paymentTypeBtnTextActive: {
+      color: '#F59E0B',
+      fontWeight: '600',
+    },
+    
+    // 选中的支付方式卡片
+    selectedPaymentCard: {
+      backgroundColor: '#0D0D0D',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.lg,
+      borderWidth: 1,
+      borderColor: '#2A2A2A',
+    },
+    paymentCardHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+    },
+    paymentIconWrap: {
+      width: 48,
+      height: 48,
+      borderRadius: BorderRadius.lg,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: Spacing.md,
+    },
+    paymentCardInfo: {
+      flex: 1,
+    },
+    paymentCardTitle: {
+      color: '#FFFFFF',
+      fontWeight: '600',
+      marginBottom: Spacing.xs,
+    },
+    paymentCardAccount: {
+      color: '#9CA3AF',
+      fontFamily: 'monospace',
+    },
+    paymentCardRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: '#2A2A2A',
+    },
+    paymentCardLabel: {
+      color: '#6B7280',
+    },
+    paymentCardValue: {
+      color: '#FFFFFF',
+    },
+    paymentCardQrcode: {
+      marginTop: Spacing.md,
+      alignItems: 'center',
+    },
+    qrcodeTouch: {
+      alignItems: 'center',
+    },
+    qrcodeImageLarge: {
+      width: 180,
+      height: 180,
+      borderRadius: BorderRadius.lg,
+      marginTop: Spacing.sm,
+    },
+    qrcodeHint: {
+      color: '#6B7280',
+      marginTop: Spacing.xs,
+    },
+    
     sellerPaymentItem: {
       backgroundColor: '#0D0D0D',
       borderRadius: BorderRadius.lg,
