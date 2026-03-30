@@ -600,7 +600,6 @@ router.get('/stakes/config', async (req: Request, res: Response) => {
         // 解析 daily_rate (PostgreSQL numeric 类型返回对象格式)
         let dailyRate = 0;
         if (typeof config.daily_rate === 'object' && config.daily_rate !== null) {
-          // 格式: {value: number, ...} 或类似
           dailyRate = parseFloat(String(config.daily_rate));
         } else {
           dailyRate = parseFloat(config.daily_rate || '0');
@@ -613,16 +612,11 @@ router.get('/stakes/config', async (req: Request, res: Response) => {
         } else {
           minAmount = parseFloat(config.min_amount || '100');
         }
-        
-        // 计算年化收益率: daily_rate * 365 * 100
-        // daily_rate = 0.006 表示日利率 0.6%，年化 = 0.006 * 365 * 100 = 219%
-        const apy = dailyRate * 365 * 100;
 
-        return {
+        const result: any = {
           id: config.id,
           stake_type: config.stake_type,
-          duration: config.duration_days || 0, // 0 表示灵活质押
-          apy: parseFloat(apy.toFixed(2)),
+          duration: config.duration_days || 0,
           daily_rate: dailyRate,
           minAmount: minAmount,
           maxAmount: null,
@@ -630,6 +624,17 @@ router.get('/stakes/config', async (req: Request, res: Response) => {
           totalStaked: totalStaked.toFixed(2),
           is_active: config.is_active,
         };
+
+        // 灵活质押返回 rate_config
+        if (config.stake_type === 'flexible' && config.rate_config) {
+          result.rate_config = config.rate_config;
+          // 计算收益范围
+          const rates = config.rate_config.map((c: any) => c.rate);
+          result.min_rate = Math.min(...rates);
+          result.max_rate = Math.max(...rates);
+        }
+
+        return result;
       })
     );
 
@@ -647,10 +652,9 @@ router.get('/stakes/config', async (req: Request, res: Response) => {
 router.put('/stakes/config/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { daily_rate, minAmount, maxAmount } = req.body;
+    const { daily_rate, minAmount, rate_config } = req.body;
     const client = getSupabaseClient();
 
-    // 直接使用前端传来的日利率（已转为小数格式）
     const updateData: any = {
       updated_at: new Date().toISOString(),
     };
@@ -660,6 +664,9 @@ router.put('/stakes/config/:id', async (req: Request, res: Response) => {
     }
     if (minAmount !== undefined) {
       updateData.min_amount = minAmount;
+    }
+    if (rate_config !== undefined) {
+      updateData.rate_config = rate_config;
     }
 
     const { error } = await client

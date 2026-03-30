@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Tooltip, Alert, Divider } from 'antd';
-import { LockOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Tooltip, Alert, Divider, Input } from 'antd';
+import { LockOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, PlusOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 export default function Staking() {
@@ -13,6 +13,7 @@ export default function Staking() {
   const [configVisible, setConfigVisible] = useState(false);
   const [currentConfig, setCurrentConfig] = useState(null);
   const [form] = Form.useForm();
+  const [rateConfig, setRateConfig] = useState([]);
 
   useEffect(() => {
     fetchRecords();
@@ -45,19 +46,62 @@ export default function Staking() {
     setCurrentConfig(record);
     // 将日利率从小数转为百分比显示 (0.006 -> 0.6)
     form.setFieldsValue({
-      ...record,
       daily_rate: record.daily_rate ? (record.daily_rate * 100) : 0,
+      minAmount: record.minAmount,
     });
+    
+    // 灵活质押设置收益配置
+    if (record.stake_type === 'flexible' && record.rate_config) {
+      setRateConfig(record.rate_config);
+    } else if (record.stake_type === 'flexible') {
+      // 默认配置
+      setRateConfig([
+        { day: 1, rate: 0.6 },
+        { day: 2, rate: 0.7 },
+        { day: 3, rate: 0.8 },
+        { day: 4, rate: 0.9 },
+        { day: 5, rate: 1.0 },
+        { day: 6, rate: 1.1 },
+        { day: 7, rate: 1.2 },
+        { day: 8, rate: 1.3 },
+        { day: 9, rate: 1.4 },
+        { day: 10, rate: 1.5 },
+      ]);
+    } else {
+      setRateConfig([]);
+    }
+    
     setConfigVisible(true);
+  };
+
+  const handleRateConfigChange = (index, field, value) => {
+    const newConfig = [...rateConfig];
+    newConfig[index] = { ...newConfig[index], [field]: value };
+    setRateConfig(newConfig);
+  };
+
+  const handleAddRateDay = () => {
+    const lastDay = rateConfig.length > 0 ? rateConfig[rateConfig.length - 1].day : 0;
+    setRateConfig([...rateConfig, { day: lastDay + 1, rate: 0.5 }]);
+  };
+
+  const handleRemoveRateDay = (index) => {
+    const newConfig = rateConfig.filter((_, i) => i !== index);
+    setRateConfig(newConfig);
   };
 
   const handleSaveConfig = async (values) => {
     try {
-      // 将日利率从百分比转为小数保存 (0.6 -> 0.006)
       const dataToSave = {
         daily_rate: values.daily_rate / 100,
         minAmount: values.minAmount,
       };
+      
+      // 灵活质押保存收益配置
+      if (currentConfig.stake_type === 'flexible' && rateConfig.length > 0) {
+        dataToSave.rate_config = rateConfig;
+      }
+      
       await api.updateStakeConfig(currentConfig.id, dataToSave);
       message.success('配置更新成功');
       setConfigVisible(false);
@@ -147,8 +191,8 @@ export default function Staking() {
         message="质押管理说明"
         description={
           <div>
-            <p><strong>灵活质押收益规则：</strong>每10天循环递增</p>
-            <p style={{ color: '#10B981' }}>第1天 0.6% → 第2天 0.7% → ... → 第10天 1.5% → 第11天重新从0.6%开始</p>
+            <p><strong>灵活质押收益规则：</strong>可自定义循环周期，每天收益率可单独配置</p>
+            <p style={{ color: '#10B981' }}>默认：第1天 0.6% → 第2天 0.7% → ... → 第10天 1.5%，第11天重新循环</p>
             <p style={{ marginTop: 12 }}><strong>定期质押：</strong>固定日利率，到期自动结算</p>
             <p><strong>质押记录状态说明：</strong></p>
             <ul style={{ margin: '8px 0', paddingLeft: 20 }}>
@@ -259,10 +303,12 @@ export default function Staking() {
               dataIndex: 'daily_rate', 
               render: (v, record) => {
                 if (record.stake_type === 'flexible') {
+                  const minRate = record.min_rate || 0.6;
+                  const maxRate = record.max_rate || 1.5;
                   return (
-                    <Tooltip title="每10天循环：第1天0.6% → 第10天1.5%">
+                    <Tooltip title={`每${record.rate_config?.length || 10}天循环，点击编辑查看详细配置`}>
                       <span style={{ color: '#10B981', fontWeight: 'bold', fontSize: 16 }}>
-                        0.6%~1.5%
+                        {minRate}%~{maxRate}%
                         <InfoCircleOutlined style={{ marginLeft: 4, fontSize: 12, color: '#999' }} />
                       </span>
                     </Tooltip>
@@ -340,6 +386,7 @@ export default function Staking() {
         open={configVisible}
         onCancel={() => setConfigVisible(false)}
         footer={null}
+        width={currentConfig?.stake_type === 'flexible' ? 700 : 520}
       >
         <Alert
           message="修改配置后，新质押的用户将按新规则执行"
@@ -349,20 +396,93 @@ export default function Staking() {
         />
         <Form form={form} onFinish={handleSaveConfig} layout="vertical">
           <Form.Item label="质押类型">
-            <InputNumber value={currentConfig?.stake_type} disabled style={{ width: '100%' }} />
+            <Input 
+              value={{
+                'flexible': '灵活质押',
+                'fixed_180': '180天定期',
+                'fixed_360': '360天定期',
+              }[currentConfig?.stake_type] || currentConfig?.stake_type} 
+              disabled 
+            />
           </Form.Item>
-          <Form.Item label="周期(天)">
-            <InputNumber value={currentConfig?.duration === 0 ? '灵活' : currentConfig?.duration} disabled style={{ width: '100%' }} />
+          <Form.Item label="周期">
+            <Input 
+              value={currentConfig?.duration === 0 ? '灵活（随时可赎回）' : `${currentConfig?.duration}天`} 
+              disabled 
+            />
           </Form.Item>
-          <Form.Item 
-            name="daily_rate" 
-            label="日利率(%)" 
-            rules={[{ required: true, message: '请输入日利率' }]}
-            extra="例如：输入 0.6 表示日利率 0.6%"
-            initialValue={currentConfig?.daily_rate ? (currentConfig.daily_rate * 100) : 0}
-          >
-            <InputNumber style={{ width: '100%' }} min={0} max={100} precision={2} />
-          </Form.Item>
+          
+          {/* 灵活质押收益配置 */}
+          {currentConfig?.stake_type === 'flexible' && (
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ marginBottom: 12, fontWeight: 500 }}>
+                📈 循环收益配置
+                <Tooltip title="设置每个周期的日收益率，质押天数超过周期后重新循环">
+                  <InfoCircleOutlined style={{ marginLeft: 8, fontSize: 12, color: '#999' }} />
+                </Tooltip>
+              </div>
+              <div style={{ 
+                background: '#f5f5f5', 
+                borderRadius: 8, 
+                padding: 16,
+                maxHeight: 300,
+                overflowY: 'auto'
+              }}>
+                {rateConfig.map((item, index) => (
+                  <div key={index} style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    marginBottom: 8,
+                    gap: 12
+                  }}>
+                    <span style={{ width: 60, color: '#666' }}>第{item.day}天</span>
+                    <InputNumber
+                      value={item.rate}
+                      onChange={(v) => handleRateConfigChange(index, 'rate', v)}
+                      min={0}
+                      max={100}
+                      precision={1}
+                      style={{ width: 100 }}
+                    />
+                    <span style={{ color: '#666' }}>%</span>
+                    {rateConfig.length > 1 && (
+                      <Button 
+                        type="text" 
+                        danger 
+                        icon={<MinusCircleOutlined />}
+                        onClick={() => handleRemoveRateDay(index)}
+                      />
+                    )}
+                  </div>
+                ))}
+                <Button 
+                  type="dashed" 
+                  icon={<PlusOutlined />} 
+                  onClick={handleAddRateDay}
+                  style={{ marginTop: 8, width: '100%' }}
+                >
+                  添加天数
+                </Button>
+              </div>
+              <div style={{ marginTop: 8, color: '#666', fontSize: 12 }}>
+                循环周期：{rateConfig.length}天 | 
+                收益范围：{Math.min(...rateConfig.map(r => r.rate))}% ~ {Math.max(...rateConfig.map(r => r.rate))}%
+              </div>
+            </div>
+          )}
+          
+          {/* 定期质押日利率 */}
+          {currentConfig?.stake_type !== 'flexible' && (
+            <Form.Item 
+              name="daily_rate" 
+              label="日利率(%)" 
+              rules={[{ required: true, message: '请输入日利率' }]}
+              extra="例如：输入 1.2 表示日利率 1.2%"
+            >
+              <InputNumber style={{ width: '100%' }} min={0} max={100} precision={2} />
+            </Form.Item>
+          )}
+          
           <Form.Item 
             name="minAmount" 
             label="最小质押金额(USDT)" 

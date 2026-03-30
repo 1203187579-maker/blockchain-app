@@ -5,20 +5,40 @@ import { generateId, successResponse, errorResponse } from '../utils';
 
 const router = Router();
 
+// 默认的灵活质押收益配置（10天循环）
+const DEFAULT_FLEXIBLE_RATE_CONFIG = [
+  { day: 1, rate: 0.6 },
+  { day: 2, rate: 0.7 },
+  { day: 3, rate: 0.8 },
+  { day: 4, rate: 0.9 },
+  { day: 5, rate: 1.0 },
+  { day: 6, rate: 1.1 },
+  { day: 7, rate: 1.2 },
+  { day: 8, rate: 1.3 },
+  { day: 9, rate: 1.4 },
+  { day: 10, rate: 1.5 },
+];
+
 /**
- * 计算灵活质押的日收益率（循环递增模式）
- * 第1天 0.6% → 第2天 0.7% → ... → 第10天 1.5% → 第11天重新从0.6%开始
+ * 计算灵活质押的日收益率（从配置读取）
  * @param stakeDays 质押天数（从1开始）
+ * @param rateConfig 收益配置数组
  * @returns 日收益率（小数形式，如 0.006 表示 0.6%）
  */
-function getFlexibleDailyRate(stakeDays: number): number {
-  // 计算在10天周期内的天数 (1-10)
-  const dayInCycle = ((stakeDays - 1) % 10) + 1;
-  // 收益率 = 0.5% + 天数 * 0.1%
-  // 第1天: 0.5 + 1*0.1 = 0.6%
-  // 第10天: 0.5 + 10*0.1 = 1.5%
+function getFlexibleDailyRate(stakeDays: number, rateConfig?: any[]): number {
+  const config = rateConfig || DEFAULT_FLEXIBLE_RATE_CONFIG;
+  // 计算在周期内的天数 (1-10)
+  const cycleLength = config.length || 10;
+  const dayInCycle = ((stakeDays - 1) % cycleLength) + 1;
+  
+  // 从配置中查找对应天的收益率
+  const dayConfig = config.find((c: any) => c.day === dayInCycle);
+  if (dayConfig) {
+    return dayConfig.rate / 100; // 转为小数
+  }
+  
+  // 兜底：使用默认计算
   const ratePercent = 0.5 + dayInCycle * 0.1;
-  // 转为小数
   return ratePercent / 100;
 }
 
@@ -49,21 +69,26 @@ router.get('/config', async (req: Request, res: Response) => {
 
     if (error) throw error;
 
-    // 为灵活质押添加10天循环收益预览
+    // 为灵活质押添加收益预览
     const configsWithPreview = (configs || []).map((config: any) => {
       if (config.stake_type === 'flexible') {
-        // 生成10天循环收益预览
-        const ratePreview = [];
-        for (let day = 1; day <= 10; day++) {
-          ratePreview.push({
-            day,
-            rate: (getFlexibleDailyRate(day) * 100).toFixed(1) + '%',
-          });
-        }
+        const rateConfig = config.rate_config || DEFAULT_FLEXIBLE_RATE_CONFIG;
+        // 生成收益预览
+        const ratePreview = rateConfig.map((c: any) => ({
+          day: c.day,
+          rate: c.rate.toFixed(1) + '%',
+        }));
+        
+        // 生成描述
+        const minRate = Math.min(...rateConfig.map((c: any) => c.rate));
+        const maxRate = Math.max(...rateConfig.map((c: any) => c.rate));
+        const cycleDescription = `每${rateConfig.length}天循环：${minRate}%→${maxRate}%`;
+        
         return {
           ...config,
           rate_preview: ratePreview,
-          cycle_description: '每10天循环：0.6%→0.7%→...→1.5%',
+          cycle_description: cycleDescription,
+          rate_config: rateConfig,
         };
       }
       return config;
@@ -106,6 +131,16 @@ router.get('/my-stakes', async (req: Request, res: Response) => {
     // 先计算并生成新的收益
     await calculateAndGenerateRewards(session.user_id, client);
 
+    // 获取灵活质押配置
+    const { data: flexibleConfig } = await client
+      .from('stake_config')
+      .select('rate_config')
+      .eq('stake_type', 'flexible')
+      .eq('is_active', true)
+      .maybeSingle();
+    
+    const rateConfig = flexibleConfig?.rate_config || DEFAULT_FLEXIBLE_RATE_CONFIG;
+
     // 获取质押记录
     const { data: stakes, error } = await client
       .from('stake_records')
@@ -122,7 +157,7 @@ router.get('/my-stakes', async (req: Request, res: Response) => {
         let currentRate: number;
         
         if (stake.stake_type === 'flexible') {
-          currentRate = getFlexibleDailyRate(stakeDays);
+          currentRate = getFlexibleDailyRate(stakeDays, rateConfig);
         } else {
           currentRate = parseFloat(stake.daily_rate) || 0.006;
         }
@@ -288,10 +323,20 @@ router.post('/create', async (req: Request, res: Response) => {
 
 /**
  * 计算并生成质押收益
- * 灵活质押：按10天循环递增（0.6%→1.5%）
+ * 灵活质押：按配置的循环收益计算
  * 定期质押：按固定日利率计算
  */
 async function calculateAndGenerateRewards(userId: string, client: any) {
+  // 获取灵活质押配置
+  const { data: flexibleConfig } = await client
+    .from('stake_config')
+    .select('rate_config')
+    .eq('stake_type', 'flexible')
+    .eq('is_active', true)
+    .maybeSingle();
+  
+  const rateConfig = flexibleConfig?.rate_config || DEFAULT_FLEXIBLE_RATE_CONFIG;
+
   // 获取所有活跃的质押记录
   const { data: activeStakes, error } = await client
     .from('stake_records')
@@ -318,8 +363,8 @@ async function calculateAndGenerateRewards(userId: string, client: any) {
       let dailyRate: number;
       
       if (stake.stake_type === 'flexible') {
-        // 灵活质押：循环递增
-        dailyRate = getFlexibleDailyRate(day + 1); // day从0开始，质押天数从1开始
+        // 灵活质押：从配置读取循环收益
+        dailyRate = getFlexibleDailyRate(day + 1, rateConfig);
       } else {
         // 定期质押：固定利率
         dailyRate = parseFloat(stake.daily_rate) || 0.006;
