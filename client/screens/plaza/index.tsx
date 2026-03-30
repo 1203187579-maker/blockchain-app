@@ -122,7 +122,10 @@ export default function PlazaScreen() {
   };
 
   const handleCreateGroup = async () => {
-    if (!newGroupName.trim()) return;
+    if (!newGroupName.trim()) {
+      alert('请输入群组名称');
+      return;
+    }
 
     setCreating(true);
     try {
@@ -148,9 +151,12 @@ export default function PlazaScreen() {
         setNewGroupDesc('');
         setActiveTab('my');
         fetchGroups();
+      } else {
+        alert(data.message || '创建失败，请重试');
       }
     } catch (error) {
       console.error('Create group error:', error);
+      alert('创建失败，请检查网络');
     } finally {
       setCreating(false);
     }
@@ -363,6 +369,7 @@ export default function PlazaScreen() {
               style={styles.submitButton}
               onPress={handleCreateGroup}
               disabled={creating}
+              activeOpacity={0.7}
             >
               {creating ? (
                 <ActivityIndicator size="small" color="#000000" />
