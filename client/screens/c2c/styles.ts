@@ -550,9 +550,9 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
     },
     qrcodeImageLarge: {
-      width: 80,
-      height: 80,
-      borderRadius: BorderRadius.md,
+      width: 60,
+      height: 60,
+      borderRadius: BorderRadius.sm,
       marginTop: Spacing.xs,
     },
     qrcodeHint: {
