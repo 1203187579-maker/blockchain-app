@@ -145,7 +145,7 @@ export default function TransactionsScreen() {
       >
         {/* 标题和筛选按钮 */}
         <View style={styles.header}>
-          <ThemedText variant="h2" style={{ color: '#FFFFFF' }}>交易记录</ThemedText>
+          <ThemedText variant="h2" style={{ color: '#FFFFFF' }}>资产明细</ThemedText>
           <TouchableOpacity 
             style={styles.filterToggle}
             onPress={() => setShowFilter(!showFilter)}

@@ -19,7 +19,7 @@ import { confirm, alert } from '@/utils/alert';
 const MENU_ITEMS = [
   { icon: 'wallet', label: '我的钱包', route: '/wallet' },
   { icon: 'book-open', label: 'ARA帮助中心', route: '/education' },
-  { icon: 'clock-rotate-left', label: '交易记录', route: '/transactions' },
+  { icon: 'clock-rotate-left', label: '资产明细', route: '/transactions' },
   { icon: 'users', label: '团队管理', route: '/team' },
   { icon: 'gift', label: '奖励中心', route: '/rewards' },
   { icon: 'gear', label: '设置', route: '/settings' },
