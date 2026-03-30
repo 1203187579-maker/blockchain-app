@@ -16,6 +16,48 @@ import { useAuth } from '@/contexts/AuthContext';
 import { assetApi, priceApi, stakeApi, walletApi, type Asset, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
 
+// 价格走势迷你图组件
+function PriceSparkline({ data, isUp }: { data: number[]; isUp: boolean }) {
+  if (!data || data.length < 2) return null;
+  
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 1;
+  const height = 32;
+  const width = 60;
+  const step = width / (data.length - 1);
+  
+  const points = data.map((val, i) => ({
+    x: i * step,
+    y: height - ((val - min) / range) * (height - 8) - 4,
+  }));
+
+  return (
+    <View style={{ width, height, justifyContent: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height }}>
+        {data.map((val, i) => {
+          const barHeight = ((val - min) / range) * (height - 4) + 4;
+          return (
+            <View
+              key={i}
+              style={{
+                width: width / data.length - 1,
+                height: barHeight,
+                backgroundColor: isUp ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)',
+                borderRadius: 1,
+                marginRight: 1,
+              }}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+// 行情Tab类型
+type MarketTab = 'hot' | 'new' | 'gainers' | 'losers' | 'volume';
+
 export default function HomeScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -29,6 +71,7 @@ export default function HomeScreen() {
   const [walletAddress, setWalletAddress] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeMarketTab, setActiveMarketTab] = useState<MarketTab>('hot');
 
   // 检查登录状态
   useEffect(() => {
@@ -86,6 +129,58 @@ export default function HomeScreen() {
   const totalBalance = useMemo(() => {
     return parseFloat(totalValueUsd);
   }, [totalValueUsd]);
+
+  // 行情Tab配置
+  const marketTabs: { key: MarketTab; label: string }[] = [
+    { key: 'hot', label: '热门' },
+    { key: 'new', label: '新币榜' },
+    { key: 'gainers', label: '涨幅榜' },
+    { key: 'losers', label: '跌幅榜' },
+    { key: 'volume', label: '成交额' },
+  ];
+
+  // 根据Tab筛选行情数据
+  const filteredPrices = useMemo(() => {
+    if (!prices.length) return [];
+    
+    // 生成模拟的价格走势数据
+    const pricesWithSparkline = prices.map(p => {
+      const basePrice = parseFloat(p.price_usd);
+      const change = parseFloat(p.change_24h || '0');
+      // 生成7个点的模拟走势数据
+      const sparkline = Array.from({ length: 7 }, (_, i) => {
+        const randomFactor = 1 + (Math.random() - 0.5) * 0.02 * (i + 1);
+        return basePrice * randomFactor * (1 - (change / 100) * ((6 - i) / 6));
+      });
+      return { ...p, sparkline };
+    });
+
+    switch (activeMarketTab) {
+      case 'hot':
+        // 热门：按默认顺序
+        return pricesWithSparkline;
+      case 'new':
+        // 新币榜：显示非主流币种（这里用ARA等）
+        return pricesWithSparkline.filter(p => !['BTC', 'ETH', 'USDT'].includes(p.token_symbol));
+      case 'gainers':
+        // 涨幅榜：按涨幅降序
+        return [...pricesWithSparkline].sort((a, b) => 
+          parseFloat(b.change_24h || '0') - parseFloat(a.change_24h || '0')
+        );
+      case 'losers':
+        // 跌幅榜：按涨幅升序（负数最小的在前）
+        return [...pricesWithSparkline].sort((a, b) => 
+          parseFloat(a.change_24h || '0') - parseFloat(b.change_24h || '0')
+        );
+      case 'volume':
+        // 成交额：按价格降序（简化处理）
+        return [...pricesWithSparkline].sort((a, b) => 
+          parseFloat(b.price_usd) - parseFloat(a.price_usd)
+        );
+      default:
+        return pricesWithSparkline;
+    }
+  }, [prices, activeMarketTab]);
 
   // 显示加载状态
   if (authLoading || loading) {
@@ -212,8 +307,37 @@ export default function HomeScreen() {
           </ThemedText>
         </View>
 
+        {/* Market Tabs */}
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          style={styles.marketTabsScroll}
+          contentContainerStyle={styles.marketTabsContainer}
+        >
+          {marketTabs.map((tab) => (
+            <TouchableOpacity
+              key={tab.key}
+              style={[
+                styles.marketTab,
+                activeMarketTab === tab.key && styles.marketTabActive,
+              ]}
+              onPress={() => setActiveMarketTab(tab.key)}
+            >
+              <ThemedText
+                variant="smallMedium"
+                style={[
+                  styles.marketTabText,
+                  activeMarketTab === tab.key && styles.marketTabTextActive,
+                ]}
+              >
+                {tab.label}
+              </ThemedText>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
         <View style={styles.marketSection}>
-          {prices.length > 0 ? prices.map((item) => {
+          {filteredPrices.length > 0 ? filteredPrices.map((item) => {
             const changeValue = parseFloat(item.change_24h || '0');
             const isUp = changeValue >= 0;
             
@@ -226,27 +350,23 @@ export default function HomeScreen() {
                         name={
                           item.token_symbol === 'BTC' ? 'bitcoin' : 
                           item.token_symbol === 'ETH' ? 'ethereum' : 
+                          item.token_symbol === 'ARA' ? 'gem' :
                           'coins'
                         } 
-                        size={22} 
+                        size={20} 
                         color="#F59E0B" 
                       />
                     </View>
-                    <View style={styles.marketInfo}>
-                      <ThemedText variant="bodyMedium" style={styles.marketSymbol}>
-                        {item.token_symbol}
-                      </ThemedText>
-                      <ThemedText variant="caption" style={styles.marketName}>
-                        {item.token_symbol === 'BTC' ? 'Bitcoin' : 
-                         item.token_symbol === 'ETH' ? 'Ethereum' : 
-                         item.token_symbol === 'USDT' ? 'Tether' :
-                         'Platform Token'}
-                      </ThemedText>
-                    </View>
                   </View>
+                  
+                  {/* 价格走势图 */}
+                  <View style={styles.marketSparkline}>
+                    <PriceSparkline data={(item as any).sparkline || []} isUp={isUp} />
+                  </View>
+                  
                   <View style={styles.marketRight}>
                     <ThemedText variant="bodyMedium" style={styles.marketPrice}>
-                      ${parseFloat(item.price_usd).toLocaleString()}
+                      $ {parseFloat(item.price_usd).toLocaleString()}
                     </ThemedText>
                     <ThemedText 
                       variant="smallMedium" 

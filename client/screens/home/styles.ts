@@ -228,6 +228,35 @@ export const createStyles = (theme: Theme) => {
     marketSection: {
       marginBottom: Spacing.xl,
     },
+    
+    // Market Tabs
+    marketTabsScroll: {
+      marginBottom: Spacing.lg,
+    },
+    marketTabsContainer: {
+      flexDirection: 'row',
+      gap: Spacing.sm,
+    },
+    marketTab: {
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.sm,
+      borderRadius: BorderRadius.full,
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.2)',
+    },
+    marketTabActive: {
+      backgroundColor: '#FFFFFF',
+      borderColor: '#FFFFFF',
+    },
+    marketTabText: {
+      color: 'rgba(255,255,255,0.7)',
+      fontSize: 13,
+    },
+    marketTabTextActive: {
+      color: '#000000',
+    },
+    
     marketCard: {
       backgroundColor: '#111827',
       borderRadius: BorderRadius.lg,
@@ -242,36 +271,27 @@ export const createStyles = (theme: Theme) => {
     marketLeft: {
       flexDirection: 'row',
       alignItems: 'center',
-      flex: 1,
     },
     marketIcon: {
-      width: 44,
-      height: 44,
+      width: 40,
+      height: 40,
       borderRadius: BorderRadius.full,
       backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: Spacing.md,
     },
-    marketInfo: {
+    marketSparkline: {
       flex: 1,
-    },
-    marketSymbol: {
-      color: '#FFFFFF',
-      fontSize: 16,
-      fontWeight: '600',
-      marginBottom: 2,
-    },
-    marketName: {
-      color: '#6B7280',
-      fontSize: 12,
+      marginHorizontal: Spacing.md,
+      alignItems: 'center',
     },
     marketRight: {
       alignItems: 'flex-end',
+      minWidth: 80,
     },
     marketPrice: {
       color: '#FFFFFF',
-      fontSize: 16,
+      fontSize: 14,
       fontWeight: '600',
       marginBottom: 2,
     },
