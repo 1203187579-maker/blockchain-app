@@ -16,8 +16,8 @@ import { assetApi, Transaction } from '@/services/api';
 
 // 交易类型映射
 const TYPE_CONFIG: Record<string, { label: string; icon: string; color: string; isPositive: boolean }> = {
-  deposit: { label: '充值', icon: 'arrow-down', color: '#22C55E', isPositive: true },
-  withdraw: { label: '提现', icon: 'arrow-up', color: '#EF4444', isPositive: false },
+  deposit: { label: '转入', icon: 'arrow-down', color: '#22C55E', isPositive: true },
+  withdraw: { label: '转出', icon: 'arrow-up', color: '#EF4444', isPositive: false },
   transfer: { label: '转账', icon: 'arrow-right-arrow-left', color: '#3B82F6', isPositive: false },
   stake: { label: '质押', icon: 'lock', color: '#A855F7', isPositive: false },
   redeem: { label: '赎回', icon: 'unlock', color: '#22C55E', isPositive: true },
@@ -25,7 +25,7 @@ const TYPE_CONFIG: Record<string, { label: string; icon: string; color: string; 
   c2c_buy: { label: '买入', icon: 'cart-shopping', color: '#22C55E', isPositive: true },
   c2c_sell: { label: '卖出', icon: 'tag', color: '#EF4444', isPositive: false },
   airdrop: { label: '空投', icon: 'parachute-box', color: '#22C55E', isPositive: true },
-  admin_deposit: { label: '充值', icon: 'arrow-down', color: '#22C55E', isPositive: true },
+  admin_deposit: { label: '转入', icon: 'arrow-down', color: '#22C55E', isPositive: true },
   admin_deduct: { label: '扣减', icon: 'arrow-up', color: '#EF4444', isPositive: false },
 };
 
@@ -34,8 +34,8 @@ const FILTER_OPTIONS = [
   { key: 'stake', label: '质押' },
   { key: 'reward', label: '奖励' },
   { key: 'transfer', label: '转账' },
-  { key: 'deposit', label: '充值', types: ['deposit', 'admin_deposit'] },
-  { key: 'withdraw', label: '提现', types: ['withdraw', 'admin_deduct'] },
+  { key: 'deposit', label: '转入', types: ['deposit', 'admin_deposit'] },
+  { key: 'withdraw', label: '转出', types: ['withdraw', 'admin_deduct'] },
 ];
 
 export default function TransactionsScreen() {
