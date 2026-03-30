@@ -247,7 +247,7 @@ router.post('/submit', async (req: Request, res: Response) => {
           // 如果已达上限，拒绝
           if (boundAccountCount >= maxAccountsPerFace) {
             return res.status(400).json(errorResponse(
-              `系统检测到此人脸已绑定${boundAccountCount}个其他账号，达到上限。每人脸最多可认证${maxAccountsPerFace}个账号`
+              `检测到此人脸已在其他账号完成认证，每人脸仅限认证${maxAccountsPerFace}个账号`
             ));
           }
         }
