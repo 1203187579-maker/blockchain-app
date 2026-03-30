@@ -173,10 +173,24 @@ router.get('/users', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 转换数据格式以匹配前端期望
+    const formattedList = (data || []).map((user: any) => ({
+      id: user.id,
+      username: user.nickname || user.phone || 'Unknown',
+      email: user.email || '',
+      phone: user.phone || '',
+      avatar: user.avatar_url,
+      referralCode: user.referral_code,
+      referrer: user.referred_by,
+      status: user.is_active ? 'active' : 'disabled',
+      kycStatus: user.is_kyc_verified ? 'approved' : 'none',
+      createdAt: user.created_at,
+    }));
+    
     res.json({
       success: true,
       data: {
-        list: data || [],
+        list: formattedList,
         total: count || 0,
       }
     });
