@@ -427,6 +427,13 @@ export const chatGroups = pgTable("chat_groups", {
 	avatar_url: varchar("avatar_url", { length: 500 }),
 	owner_id: varchar("owner_id", { length: 36 }).notNull().references(() => users.id),
 	// 群设置
+	announcement: text("announcement"), // 群公告
+	join_setting: varchar("join_setting", { length: 20 }).default("admin_approval"), // free: 自由加入, admin_approval: 管理员审核, invite_only: 仅邀请
+	message_frequency: varchar("message_frequency", { length: 20 }).default("unlimited"), // unlimited: 不限制, limited: 限制
+	message_frequency_limit: integer("message_frequency_limit").default(10), // 每分钟发言限制数
+	auto_delete: boolean("auto_delete").default(false), // 自动删除开关
+	auto_delete_days: integer("auto_delete_days").default(7), // 自动删除天数
+	capacity: integer("capacity").default(50000), // 群容量
 	settings: jsonb("settings").default({
 		allowImage: true,           // 允许发图片
 		allowVideo: true,           // 允许发视频
@@ -452,6 +459,8 @@ export const chatGroupMembers = pgTable("chat_group_members", {
 	role: varchar("role", { length: 20 }).default("member").notNull(), // owner, admin, member
 	nickname: varchar("nickname", { length: 50 }), // 群昵称
 	muted: boolean("muted").default(false).notNull(), // 是否禁言
+	is_pinned: boolean("is_pinned").default(false).notNull(), // 是否置顶
+	is_muted: boolean("is_muted").default(false).notNull(), // 消息免打扰
 	joined_at: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
 	index("chat_group_members_group_id_idx").on(table.group_id),

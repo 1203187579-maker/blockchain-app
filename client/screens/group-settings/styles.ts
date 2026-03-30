@@ -330,5 +330,36 @@ export const createStyles = (theme: Theme) => {
       backgroundColor: '#F59E0B',
       borderColor: '#F59E0B',
     },
+
+    // Option items
+    optionItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.md,
+      marginBottom: Spacing.xs,
+      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    },
+    optionItemSelected: {
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      borderWidth: 1,
+      borderColor: 'rgba(245, 158, 11, 0.3)',
+    },
+    optionText: {
+      color: '#FFFFFF',
+    },
+    optionTextSelected: {
+      color: '#F59E0B',
+      fontWeight: '600',
+    },
+
+    // Section label
+    sectionLabel: {
+      color: '#6B7280',
+      marginBottom: Spacing.sm,
+      marginTop: Spacing.md,
+    },
   });
 };

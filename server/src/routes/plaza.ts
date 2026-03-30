@@ -1483,7 +1483,7 @@ router.get('/groups/:groupId/settings', async (req: Request, res: Response) => {
     // 获取成员列表
     const { data: members, error: membersError } = await client
       .from('chat_group_members')
-      .select('id, user_id, role, joined_at')
+      .select('id, user_id, role, joined_at, nickname, is_pinned, is_muted')
       .eq('group_id', groupId)
       .order('joined_at', { ascending: true });
 
@@ -1508,6 +1508,9 @@ router.get('/groups/:groupId/settings', async (req: Request, res: Response) => {
       userName: userMap[m.user_id]?.nickname || userMap[m.user_id]?.phone || '未知用户',
       role: m.role,
       joinedAt: m.joined_at,
+      nickname: m.nickname,
+      isPinned: m.is_pinned,
+      isMuted: m.is_muted,
     }));
 
     res.json({
@@ -1520,6 +1523,13 @@ router.get('/groups/:groupId/settings', async (req: Request, res: Response) => {
           avatarUrl: group.avatar_url,
           ownerId: group.owner_id,
           memberCount: group.member_count,
+          announcement: group.announcement,
+          joinSetting: group.join_setting,
+          messageFrequency: group.message_frequency,
+          messageFrequencyLimit: group.message_frequency_limit,
+          autoDelete: group.auto_delete,
+          autoDeleteDays: group.auto_delete_days,
+          capacity: group.capacity,
           createdAt: group.created_at,
         },
         members: membersList,
@@ -2149,6 +2159,180 @@ router.post('/groups/:groupId/leave', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Leave group error:', error);
     res.status(500).json({ success: false, message: '退出群组失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/plaza/groups/:groupId/settings
+ * 更新群设置（群主和管理员）
+ */
+router.put('/groups/:groupId/settings', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const {
+      name,
+      description,
+      announcement,
+      joinSetting,
+      messageFrequency,
+      messageFrequencyLimit,
+      autoDelete,
+      autoDeleteDays,
+      capacity,
+    } = req.body;
+
+    const client = getSupabaseClient();
+
+    // 检查是否是群主或管理员
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .single();
+
+    if (!membership || !['owner', 'admin'].includes(membership.role)) {
+      return res.status(403).json({ success: false, message: '只有群主或管理员可以修改群设置' });
+    }
+
+    // 构建更新对象
+    const updateData: any = { updated_at: new Date().toISOString() };
+
+    // 只有群主可以修改基本信息
+    if (membership.role === 'owner') {
+      if (name !== undefined) updateData.name = name;
+      if (description !== undefined) updateData.description = description;
+      if (capacity !== undefined) updateData.capacity = capacity;
+    }
+
+    // 群主和管理员都可以修改的设置
+    if (announcement !== undefined) updateData.announcement = announcement;
+    if (joinSetting !== undefined) updateData.join_setting = joinSetting;
+    if (messageFrequency !== undefined) updateData.message_frequency = messageFrequency;
+    if (messageFrequencyLimit !== undefined) updateData.message_frequency_limit = messageFrequencyLimit;
+    if (autoDelete !== undefined) updateData.auto_delete = autoDelete;
+    if (autoDeleteDays !== undefined) updateData.auto_delete_days = autoDeleteDays;
+
+    // 更新群设置
+    const { error } = await client
+      .from('chat_groups')
+      .update(updateData)
+      .eq('id', groupId);
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '群设置已更新' });
+  } catch (error) {
+    console.error('Update group settings error:', error);
+    res.status(500).json({ success: false, message: '更新群设置失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/plaza/groups/:groupId/member-settings
+ * 更新当前用户的群成员设置（置顶、免打扰、群昵称）
+ */
+router.put('/groups/:groupId/member-settings', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { isPinned, isMuted, nickname } = req.body;
+
+    const client = getSupabaseClient();
+
+    // 检查是否是群成员
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('id')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .single();
+
+    if (!membership) {
+      return res.status(403).json({ success: false, message: '您不是该群成员' });
+    }
+
+    // 构建更新对象
+    const updateData: any = {};
+    if (isPinned !== undefined) updateData.is_pinned = isPinned;
+    if (isMuted !== undefined) updateData.is_muted = isMuted;
+    if (nickname !== undefined) updateData.nickname = nickname;
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({ success: false, message: '没有要更新的设置' });
+    }
+
+    // 更新成员设置
+    const { error } = await client
+      .from('chat_group_members')
+      .update(updateData)
+      .eq('group_id', groupId)
+      .eq('user_id', userId);
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '设置已更新' });
+  } catch (error) {
+    console.error('Update member settings error:', error);
+    res.status(500).json({ success: false, message: '更新设置失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/plaza/groups/:groupId/messages
+ * 清除群聊天记录（仅群主）
+ */
+router.delete('/groups/:groupId/messages', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查是否是群主
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('owner_id')
+      .eq('id', groupId)
+      .single();
+
+    if (!group || group.owner_id !== userId) {
+      return res.status(403).json({ success: false, message: '只有群主可以清除聊天记录' });
+    }
+
+    // 删除所有消息
+    const { error } = await client
+      .from('chat_group_messages')
+      .delete()
+      .eq('group_id', groupId);
+
+    if (error) throw error;
+
+    // 发送系统消息
+    await client.from('chat_group_messages').insert({
+      group_id: groupId,
+      sender_id: 'system',
+      sender_type: 'system',
+      message: '群主已清空所有聊天记录',
+      message_type: 'system',
+    });
+
+    res.json({ success: true, message: '聊天记录已清除' });
+  } catch (error) {
+    console.error('Clear messages error:', error);
+    res.status(500).json({ success: false, message: '清除聊天记录失败' });
   }
 });
 
