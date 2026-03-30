@@ -64,12 +64,13 @@ export default function Users() {
     { 
       title: 'ID', 
       dataIndex: 'id', 
-      width: 80 
+      width: 80,
+      render: (id) => id.slice(0, 8) + '...'
     },
     { 
       title: '头像', 
       dataIndex: 'avatar', 
-      width: 80,
+      width: 60,
       render: (avatar, record) => (
         <Avatar style={{ backgroundColor: '#F59E0B' }}>
           {(record.username || 'U')[0].toUpperCase()}
@@ -82,12 +83,14 @@ export default function Users() {
       render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>
     },
     { 
-      title: '邮箱', 
-      dataIndex: 'email' 
-    },
-    { 
-      title: '手机', 
-      dataIndex: 'phone' 
+      title: '钱包地址', 
+      dataIndex: 'walletAddress',
+      width: 180,
+      render: (address) => address ? (
+        <code style={{ fontSize: 11, color: '#666' }}>
+          {address.slice(0, 6)}...{address.slice(-4)}
+        </code>
+      ) : '-'
     },
     { 
       title: '推荐码', 
@@ -120,12 +123,13 @@ export default function Users() {
     { 
       title: '注册时间', 
       dataIndex: 'createdAt',
-      width: 180
+      width: 160,
+      render: (time) => time ? new Date(time).toLocaleString('zh-CN') : '-'
     },
     {
       title: '操作',
       key: 'action',
-      width: 200,
+      width: 150,
       render: (_, record) => (
         <Space size="small">
           <Button 

@@ -173,10 +173,22 @@ router.get('/users', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 获取所有用户的钱包地址
+    const userIds = (data || []).map((u: any) => u.id);
+    const { data: wallets } = await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds);
+    
+    const walletMap = (wallets || []).reduce((acc: any, w: any) => {
+      acc[w.user_id] = w.address;
+      return acc;
+    }, {});
+    
     // 转换数据格式以匹配前端期望
     const formattedList = (data || []).map((user: any) => ({
       id: user.id,
-      username: user.nickname || user.phone || 'Unknown',
+      username: user.nickname || 'User',
       email: user.email || '',
       phone: user.phone || '',
       avatar: user.avatar_url,
@@ -184,6 +196,7 @@ router.get('/users', async (req: Request, res: Response) => {
       referrer: user.referred_by,
       status: user.is_active ? 'active' : 'disabled',
       kycStatus: user.is_kyc_verified ? 'approved' : 'none',
+      walletAddress: walletMap[user.id] || '',
       createdAt: user.created_at,
     }));
     
