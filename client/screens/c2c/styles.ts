@@ -303,6 +303,19 @@ export const createStyles = (theme: Theme) => {
       color: '#6B7280',
       fontSize: 14,
     },
+    switchTabHint: {
+      marginTop: Spacing.lg,
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.lg,
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(245, 158, 11, 0.3)',
+    },
+    switchTabHintText: {
+      color: '#F59E0B',
+      fontSize: 14,
+    },
     emptyMessages: {
       alignItems: 'center',
       paddingVertical: Spacing['3xl'],

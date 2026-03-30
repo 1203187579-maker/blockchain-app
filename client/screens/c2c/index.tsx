@@ -515,6 +515,10 @@ export default function C2CScreen() {
     }
     return myOrders.filter(order => order.status === orderFilter);
   };
+  
+  // 检查是否有已完成的订单
+  const hasCompletedOrders = myOrders.some(order => order.status === 'completed');
+  const hasCancelledOrders = myOrders.some(order => order.status === 'cancelled');
 
   // 显示加载状态
   if (authLoading || loading) {
@@ -853,78 +857,104 @@ export default function C2CScreen() {
             <ScrollView style={styles.orderList} showsVerticalScrollIndicator={false}>
               {/* 求购单列表 */}
               {orderFilter === 'buying' ? renderMyBuyOrders() : (
-                getFilteredOrders().length > 0 ? getFilteredOrders().map((order) => {
-                  const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.completed;
-                  const isOrderSeller = order.seller_id === user?.id;
+                <>
+                  {/* 进行中标签下的提示 */}
+                  {orderFilter === 'ongoing' && getFilteredOrders().length === 0 && (hasCompletedOrders || hasCancelledOrders) && (
+                    <View style={styles.emptyContainer}>
+                      <View style={styles.emptyIcon}>
+                        <FontAwesome6 name="check-circle" size={32} color="#22C55E" />
+                      </View>
+                      <ThemedText variant="small" style={styles.emptyText}>
+                        当前没有进行中的订单
+                      </ThemedText>
+                      {hasCompletedOrders && (
+                        <TouchableOpacity 
+                          style={styles.switchTabHint}
+                          onPress={() => setOrderFilter('completed')}
+                        >
+                          <ThemedText variant="caption" style={styles.switchTabHintText}>
+                            点击查看已完成的订单 →
+                          </ThemedText>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )}
                   
-                  return (
-                    <TouchableOpacity 
-                      key={order.id} 
-                      style={styles.orderCard}
-                      onPress={() => openOrderChat(order)}
-                    >
-                      <View style={styles.orderHeader}>
-                        <View style={styles.userInfo}>
-                          <View style={styles.avatar}>
-                            <FontAwesome6 name="arrow-right-arrow-left" size={14} color="#F59E0B" />
+                  {getFilteredOrders().length > 0 ? getFilteredOrders().map((order) => {
+                    const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.completed;
+                    const isOrderSeller = order.seller_id === user?.id;
+                    
+                    return (
+                      <TouchableOpacity 
+                        key={order.id} 
+                        style={styles.orderCard}
+                        onPress={() => openOrderChat(order)}
+                      >
+                        <View style={styles.orderHeader}>
+                          <View style={styles.userInfo}>
+                            <View style={styles.avatar}>
+                              <FontAwesome6 name="arrow-right-arrow-left" size={14} color="#F59E0B" />
+                            </View>
+                            <View>
+                              <ThemedText variant="smallMedium" style={styles.userName}>
+                                交易订单
+                              </ThemedText>
+                              <ThemedText variant="caption" style={styles.orderTime}>
+                                {new Date(order.created_at).toLocaleDateString()}
+                              </ThemedText>
+                            </View>
                           </View>
-                          <View>
-                            <ThemedText variant="smallMedium" style={styles.userName}>
-                              交易订单
-                            </ThemedText>
-                            <ThemedText variant="caption" style={styles.orderTime}>
-                              {new Date(order.created_at).toLocaleDateString()}
+                          <View style={[styles.statusBadge, { backgroundColor: statusInfo.bgColor }]}>
+                            <ThemedText variant="captionMedium" style={{ color: statusInfo.color }}>
+                              {statusInfo.label}
                             </ThemedText>
                           </View>
                         </View>
-                        <View style={[styles.statusBadge, { backgroundColor: statusInfo.bgColor }]}>
-                          <ThemedText variant="captionMedium" style={{ color: statusInfo.color }}>
-                            {statusInfo.label}
+
+                        <View style={styles.orderDivider} />
+
+                        <View style={styles.orderDetails}>
+                          <View style={styles.orderDetailRow}>
+                            <ThemedText variant="small" style={styles.detailLabel}>数量</ThemedText>
+                            <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+                          </View>
+                          <View style={styles.orderDetailRow}>
+                            <ThemedText variant="small" style={styles.detailLabel}>单价</ThemedText>
+                            <ThemedText variant="smallMedium" style={styles.detailValue}>¥{order.price}</ThemedText>
+                          </View>
+                          <View style={styles.orderDetailRow}>
+                            <ThemedText variant="small" style={styles.detailLabel}>总价</ThemedText>
+                            <ThemedText variant="smallMedium" style={styles.detailValueHighlight}>¥{order.total_price}</ThemedText>
+                          </View>
+                          <View style={styles.orderDetailRow}>
+                            <ThemedText variant="small" style={styles.detailLabel}>身份</ThemedText>
+                            <ThemedText variant="smallMedium" style={[styles.detailValue, { color: isOrderSeller ? '#F59E0B' : '#3B82F6' }]}>
+                              {isOrderSeller ? '卖家' : '买家'}
+                            </ThemedText>
+                          </View>
+                        </View>
+
+                        <View style={styles.orderActionHint}>
+                          <FontAwesome6 name="comment" size={12} color="#F59E0B" />
+                          <ThemedText variant="caption" style={styles.actionHintText}>
+                            点击进入聊天
                           </ThemedText>
                         </View>
-                      </View>
-
-                      <View style={styles.orderDivider} />
-
-                      <View style={styles.orderDetails}>
-                        <View style={styles.orderDetailRow}>
-                          <ThemedText variant="small" style={styles.detailLabel}>数量</ThemedText>
-                          <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+                      </TouchableOpacity>
+                    );
+                  }) : (
+                    orderFilter !== 'ongoing' && (
+                      <View style={styles.emptyContainer}>
+                        <View style={styles.emptyIcon}>
+                          <FontAwesome6 name="receipt" size={32} color="#4B5563" />
                         </View>
-                        <View style={styles.orderDetailRow}>
-                          <ThemedText variant="small" style={styles.detailLabel}>单价</ThemedText>
-                          <ThemedText variant="smallMedium" style={styles.detailValue}>¥{order.price}</ThemedText>
-                        </View>
-                        <View style={styles.orderDetailRow}>
-                          <ThemedText variant="small" style={styles.detailLabel}>总价</ThemedText>
-                          <ThemedText variant="smallMedium" style={styles.detailValueHighlight}>¥{order.total_price}</ThemedText>
-                        </View>
-                        <View style={styles.orderDetailRow}>
-                          <ThemedText variant="small" style={styles.detailLabel}>身份</ThemedText>
-                          <ThemedText variant="smallMedium" style={[styles.detailValue, { color: isOrderSeller ? '#F59E0B' : '#3B82F6' }]}>
-                            {isOrderSeller ? '卖家' : '买家'}
-                          </ThemedText>
-                        </View>
-                      </View>
-
-                      <View style={styles.orderActionHint}>
-                        <FontAwesome6 name="comment" size={12} color="#F59E0B" />
-                        <ThemedText variant="caption" style={styles.actionHintText}>
-                          点击进入聊天
+                        <ThemedText variant="small" style={styles.emptyText}>
+                          暂无订单
                         </ThemedText>
                       </View>
-                    </TouchableOpacity>
-                  );
-                }) : (
-                  <View style={styles.emptyContainer}>
-                    <View style={styles.emptyIcon}>
-                      <FontAwesome6 name="receipt" size={32} color="#4B5563" />
-                    </View>
-                    <ThemedText variant="small" style={styles.emptyText}>
-                      暂无订单
-                    </ThemedText>
-                  </View>
-                )
+                    )
+                  )}
+                </>
               )}
             </ScrollView>
           </View>
@@ -1116,7 +1146,7 @@ export default function C2CScreen() {
                   color={selectedC2COrder.status === 'completed' ? '#22C55E' : '#EF4444'} 
                 />
                 <ThemedText variant="caption" style={styles.orderClosedText}>
-                  交易已{selectedC2COrder.status === 'completed' ? '完成' : '取消'}，对话窗口已关闭
+                  交易已{selectedC2COrder.status === 'completed' ? '完成' : '取消'}，可查看历史记录
                 </ThemedText>
               </View>
             )}
