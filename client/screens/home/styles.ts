@@ -258,10 +258,8 @@ export const createStyles = (theme: Theme) => {
     },
     
     marketCard: {
-      backgroundColor: '#111827',
-      borderRadius: BorderRadius.lg,
-      padding: Spacing.lg,
-      marginBottom: Spacing.md,
+      paddingVertical: Spacing.md,
+      marginBottom: 0,
     },
     marketRow: {
       flexDirection: 'row',
