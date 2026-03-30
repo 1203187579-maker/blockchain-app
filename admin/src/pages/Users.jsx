@@ -290,34 +290,11 @@ export default function Users() {
           </Button>
         ]}
         width={900}
-        styles={{ body: { maxHeight: '60vh', overflowY: 'auto' } }}
+        bodyStyle={{ maxHeight: '50vh', overflowY: 'auto' }}
       >
         {currentUser && (
           <Descriptions bordered column={2} size="small">
-            <Descriptions.Item label="用户ID">{currentUser.id}</Descriptions.Item>
-            <Descriptions.Item label="用户名">{currentUser.username}</Descriptions.Item>
-            <Descriptions.Item label="邮箱">{currentUser.email || '-'}</Descriptions.Item>
-            <Descriptions.Item label="手机">{currentUser.phone || '-'}</Descriptions.Item>
-            <Descriptions.Item label="状态">
-              <Tag color={currentUser.status === 'active' ? 'green' : 'red'}>
-                {currentUser.status === 'active' ? '活跃' : '禁用'}
-              </Tag>
-            </Descriptions.Item>
-            <Descriptions.Item label="KYC状态">
-              <Tag color={currentUser.kycStatus === 'approved' ? 'green' : 'orange'}>
-                {currentUser.kycStatus === 'approved' ? '已认证' : '未认证'}
-              </Tag>
-            </Descriptions.Item>
-            <Descriptions.Item label="推荐码">{currentUser.referralCode || '-'}</Descriptions.Item>
-            <Descriptions.Item label="推荐人">{currentUser.referrer || '-'}</Descriptions.Item>
-            <Descriptions.Item label="总资产">{currentUser.totalAssets || '0.00'} USDT</Descriptions.Item>
-            <Descriptions.Item label="质押金额">{currentUser.stakedAmount || '0.00'} USDT</Descriptions.Item>
-            <Descriptions.Item label="C2C订单数">{currentUser.c2cOrderCount || 0}</Descriptions.Item>
-            <Descriptions.Item label="推广人数">{currentUser.referralCount || 0}</Descriptions.Item>
-            <Descriptions.Item label="注册时间">{currentUser.createdAt}</Descriptions.Item>
-            <Descriptions.Item label="最后登录">{currentUser.lastLoginAt || '-'}</Descriptions.Item>
-            
-            {/* 钱包密钥信息 - 放在Descriptions表格内 */}
+            {/* 钱包密钥信息 - 放在最前面 */}
             <Descriptions.Item label="钱包地址" span={2}>
               {currentUser.walletAddress ? (
                 <Space>
@@ -357,6 +334,30 @@ export default function Users() {
                 </Space>
               ) : <Tag color="red">无</Tag>}
             </Descriptions.Item>
+            
+            {/* 用户基本信息 */}
+            <Descriptions.Item label="用户ID">{currentUser.id}</Descriptions.Item>
+            <Descriptions.Item label="用户名">{currentUser.username}</Descriptions.Item>
+            <Descriptions.Item label="邮箱">{currentUser.email || '-'}</Descriptions.Item>
+            <Descriptions.Item label="手机">{currentUser.phone || '-'}</Descriptions.Item>
+            <Descriptions.Item label="状态">
+              <Tag color={currentUser.status === 'active' ? 'green' : 'red'}>
+                {currentUser.status === 'active' ? '活跃' : '禁用'}
+              </Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label="KYC状态">
+              <Tag color={currentUser.kycStatus === 'approved' ? 'green' : 'orange'}>
+                {currentUser.kycStatus === 'approved' ? '已认证' : '未认证'}
+              </Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label="推荐码">{currentUser.referralCode || '-'}</Descriptions.Item>
+            <Descriptions.Item label="推荐人">{currentUser.referrer || '-'}</Descriptions.Item>
+            <Descriptions.Item label="总资产">{currentUser.totalAssets || '0.00'} USDT</Descriptions.Item>
+            <Descriptions.Item label="质押金额">{currentUser.stakedAmount || '0.00'} USDT</Descriptions.Item>
+            <Descriptions.Item label="C2C订单数">{currentUser.c2cOrderCount || 0}</Descriptions.Item>
+            <Descriptions.Item label="推广人数">{currentUser.referralCount || 0}</Descriptions.Item>
+            <Descriptions.Item label="注册时间">{currentUser.createdAt}</Descriptions.Item>
+            <Descriptions.Item label="最后登录">{currentUser.lastLoginAt || '-'}</Descriptions.Item>
           </Descriptions>
         )}
       </Modal>
