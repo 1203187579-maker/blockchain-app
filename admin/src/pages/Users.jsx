@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Tooltip, Typography } from 'antd';
-import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, MailOutlined, PlusCircleOutlined, MinusCircleOutlined, KeyOutlined, SyncOutlined, CopyOutlined } from '@ant-design/icons';
+import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Typography } from 'antd';
+import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, PlusCircleOutlined, MinusCircleOutlined, KeyOutlined, CopyOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
@@ -24,12 +24,6 @@ export default function Users() {
   const [adjustType, setAdjustType] = useState('add'); // 'add' 或 'subtract'
   const [adjustForm] = Form.useForm();
   const [adjustLoading, setAdjustLoading] = useState(false);
-  
-  // 钱包解密相关状态
-  const [decryptVisible, setDecryptVisible] = useState(false);
-  const [decryptPassword, setDecryptPassword] = useState('');
-  const [decryptLoading, setDecryptLoading] = useState(false);
-  const [decryptedData, setDecryptedData] = useState(null);
 
   useEffect(() => {
     fetchUsers();
@@ -57,7 +51,6 @@ export default function Users() {
     try {
       const res = await api.getUserDetail(user.id);
       setCurrentUser(res.data);
-      setDecryptedData(null);
       setDetailVisible(true);
     } catch (error) {
       message.error('获取用户详情失败');
@@ -103,30 +96,6 @@ export default function Users() {
       message.error('操作失败：' + (error.message || '未知错误'));
     } finally {
       setAdjustLoading(false);
-    }
-  };
-
-  // 解密钱包
-  const handleDecryptWallet = async () => {
-    if (!decryptPassword.trim()) {
-      message.warning('请输入支付密码');
-      return;
-    }
-    
-    setDecryptLoading(true);
-    try {
-      const res = await api.decryptUserWallet(currentUser.id, decryptPassword);
-      if (res.success) {
-        setDecryptedData(res.data);
-        message.success('解密成功');
-        setDecryptVisible(false);
-      } else {
-        message.error(res.message || '解密失败');
-      }
-    } catch (error) {
-      message.error('解密失败：' + (error.message || '密码错误'));
-    } finally {
-      setDecryptLoading(false);
     }
   };
 
@@ -348,132 +317,84 @@ export default function Users() {
               <Descriptions.Item label="最后登录" span={2}>{currentUser.lastLoginAt || '-'}</Descriptions.Item>
             </Descriptions>
 
-            {/* 钱包密钥信息 */}
+            {/* 钱包密钥信息 - 直接显示解密后的数据 */}
             <Card 
               title={
                 <Space>
                   <KeyOutlined style={{ color: '#F59E0B' }} />
                   <span>钱包密钥</span>
-                  <Tag color="blue">{currentUser.walletType || '未知类型'}</Tag>
-                  {currentUser.hasMnemonic && <Tag color="green">有助记词</Tag>}
-                  {currentUser.hasPrivateKey && <Tag color="green">有私钥</Tag>}
-                  {!currentUser.hasMnemonic && !currentUser.hasPrivateKey && <Tag color="red">无密钥</Tag>}
+                  <Tag color="blue">{currentUser.walletType === 'created' ? '创建' : 
+                           currentUser.walletType === 'imported_mnemonic' ? '助记词导入' : 
+                           currentUser.walletType === 'imported_private_key' ? '私钥导入' : '未知类型'}</Tag>
                 </Space>
               } 
               style={{ marginTop: 16, borderRadius: 8 }}
               size="small"
-              extra={
-                <Button 
-                  type="primary" 
-                  icon={<LockOutlined />}
-                  onClick={() => {
-                    setDecryptPassword('');
-                    setDecryptVisible(true);
-                  }}
-                  style={{ background: '#F59E0B', borderColor: '#F59E0B' }}
-                >
-                  解密查看
-                </Button>
-              }
             >
-              {decryptedData ? (
+              <div style={{ padding: 8 }}>
+                {/* 钱包地址 */}
+                <div style={{ marginBottom: 16 }}>
+                  <Text strong>钱包地址：</Text>
+                  <div style={{ marginTop: 8, padding: 12, background: '#f5f5f5', borderRadius: 4 }}>
+                    <Text code style={{ fontSize: 12 }}>{currentUser.walletAddress || '无'}</Text>
+                    {currentUser.walletAddress && (
+                      <Button 
+                        type="link" 
+                        size="small" 
+                        icon={<CopyOutlined />}
+                        onClick={() => handleCopy(currentUser.walletAddress)}
+                      >
+                        复制
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {/* 助记词 */}
+                <div style={{ marginBottom: 16 }}>
+                  <Text strong>助记词：</Text>
+                  <Tag color={currentUser.mnemonic ? 'green' : 'red'} style={{ marginLeft: 8 }}>
+                    {currentUser.mnemonic ? '有' : '无'}
+                  </Tag>
+                  {currentUser.mnemonic && (
+                    <div style={{ marginTop: 8, padding: 12, background: '#fff7e6', borderRadius: 4, border: '1px solid #ffd591' }}>
+                      <Text code style={{ fontSize: 13 }}>{currentUser.mnemonic}</Text>
+                      <Button 
+                        type="link" 
+                        size="small" 
+                        icon={<CopyOutlined />}
+                        onClick={() => handleCopy(currentUser.mnemonic)}
+                      >
+                        复制
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                {/* 私钥 */}
                 <div>
-                  <div style={{ marginBottom: 16 }}>
-                    <Text strong>助记词：</Text>
-                    <Tag color={decryptedData.mnemonic ? 'green' : 'red'} style={{ marginLeft: 8 }}>
-                      {decryptedData.mnemonic ? '有' : '无'}
-                    </Tag>
-                    {decryptedData.mnemonic && (
-                      <div style={{ marginTop: 8, padding: 12, background: '#f5f5f5', borderRadius: 4 }}>
-                        <Text code style={{ fontSize: 13 }}>{decryptedData.mnemonic}</Text>
-                        <Button 
-                          type="link" 
-                          size="small" 
-                          icon={<CopyOutlined />}
-                          onClick={() => handleCopy(decryptedData.mnemonic)}
-                        >
-                          复制
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <Text strong>私钥：</Text>
-                    <Tag color={decryptedData.privateKey ? 'green' : 'red'} style={{ marginLeft: 8 }}>
-                      {decryptedData.privateKey ? '有' : '无'}
-                    </Tag>
-                    {decryptedData.privateKey && (
-                      <div style={{ marginTop: 8, padding: 12, background: '#f5f5f5', borderRadius: 4 }}>
-                        <Text code style={{ fontSize: 12, wordBreak: 'break-all' }}>{decryptedData.privateKey}</Text>
-                        <Button 
-                          type="link" 
-                          size="small" 
-                          icon={<CopyOutlined />}
-                          onClick={() => handleCopy(decryptedData.privateKey)}
-                        >
-                          复制
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+                  <Text strong>私钥：</Text>
+                  <Tag color={currentUser.privateKey ? 'green' : 'red'} style={{ marginLeft: 8 }}>
+                    {currentUser.privateKey ? '有' : '无'}
+                  </Tag>
+                  {currentUser.privateKey && (
+                    <div style={{ marginTop: 8, padding: 12, background: '#fff1f0', borderRadius: 4, border: '1px solid #ffa39e' }}>
+                      <Text code style={{ fontSize: 12, wordBreak: 'break-all' }}>{currentUser.privateKey}</Text>
+                      <Button 
+                        type="link" 
+                        size="small" 
+                        icon={<CopyOutlined />}
+                        onClick={() => handleCopy(currentUser.privateKey)}
+                      >
+                        复制
+                      </Button>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div style={{ padding: 16 }}>
-                  <div style={{ marginBottom: 12 }}>
-                    <Text type="secondary">钱包地址：</Text>
-                    <Text code>{currentUser.walletAddress}</Text>
-                  </div>
-                  <div style={{ marginBottom: 12 }}>
-                    <Text type="secondary">钱包类型：</Text>
-                    <Text>{currentUser.walletType === 'created' ? '创建' : 
-                           currentUser.walletType === 'imported_mnemonic' ? '助记词导入' : 
-                           currentUser.walletType === 'imported_private_key' ? '私钥导入' : '未知'}</Text>
-                  </div>
-                  <div style={{ marginBottom: 12 }}>
-                    <Text type="secondary">助记词状态：</Text>
-                    <Tag color={currentUser.hasMnemonic ? 'green' : 'red'}>
-                      {currentUser.hasMnemonic ? '已存储' : '未存储'}
-                    </Tag>
-                  </div>
-                  <div style={{ marginBottom: 12 }}>
-                    <Text type="secondary">私钥状态：</Text>
-                    <Tag color={currentUser.hasPrivateKey ? 'green' : 'red'}>
-                      {currentUser.hasPrivateKey ? '已存储' : '未存储'}
-                    </Tag>
-                  </div>
-                  <div style={{ marginTop: 16, padding: 12, background: '#fffbe6', borderRadius: 4, border: '1px solid #ffe58f' }}>
-                    <Text type="warning">⚠️ 点击右上角"解密查看"按钮，输入用户支付密码可查看明文助记词和私钥</Text>
-                  </div>
-                </div>
-              )}
+              </div>
             </Card>
           </>
         )}
-      </Modal>
-
-      {/* 解密钱包弹窗 */}
-      <Modal
-        title={<span style={{ fontSize: 18 }}>🔑 解密钱包</span>}
-        open={decryptVisible}
-        onCancel={() => setDecryptVisible(false)}
-        onOk={handleDecryptWallet}
-        confirmLoading={decryptLoading}
-        okText="解密"
-      >
-        <div style={{ marginTop: 16 }}>
-          <p style={{ marginBottom: 12, color: '#666' }}>
-            请输入用户的支付密码以解密钱包助记词和私钥：
-          </p>
-          <Input.Password
-            placeholder="输入支付密码"
-            value={decryptPassword}
-            onChange={(e) => setDecryptPassword(e.target.value)}
-            size="large"
-          />
-          <p style={{ marginTop: 12, color: '#999', fontSize: 12 }}>
-            ⚠️ 提示：如果用户使用旧版本注册，任何密码都可解密（旧版本未真正加密）
-          </p>
-        </div>
       </Modal>
 
       {/* 充值/扣减弹窗 */}

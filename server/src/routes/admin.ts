@@ -384,6 +384,45 @@ router.get('/users/:id/detail', async (req: Request, res: Response) => {
       .from('users')
       .select('*', { count: 'exact', head: true })
       .eq('referred_by', id);
+
+    // 解密助记词和私钥（后台直接查看，无需密码）
+    let mnemonic: string | null = null;
+    let privateKey: string | null = null;
+    
+    if (wallet) {
+      const { decryptData } = await import('../utils/wallet');
+      
+      // 尝试用空密码解密（兼容旧格式base64数据）
+      if (wallet.encrypted_mnemonic) {
+        try {
+          mnemonic = decryptData(wallet.encrypted_mnemonic, '');
+        } catch (e) {
+          // 如果空密码解密失败，尝试用默认密码
+          try {
+            mnemonic = decryptData(wallet.encrypted_mnemonic, '123456');
+          } catch (e2) {
+            // 无法解密，保持null
+          }
+        }
+      }
+      
+      if (wallet.encrypted_private_key) {
+        try {
+          privateKey = decryptData(wallet.encrypted_private_key, '');
+        } catch (e) {
+          try {
+            privateKey = decryptData(wallet.encrypted_private_key, '123456');
+          } catch (e2) {
+            // 无法解密，保持null
+          }
+        }
+      }
+      
+      // 如果有助记词但没有私钥，从助记词派生私钥
+      if (mnemonic && !privateKey) {
+        privateKey = derivePrivateKeyFromMnemonic(mnemonic);
+      }
+    }
     
     res.json({
       success: true,
@@ -394,8 +433,8 @@ router.get('/users/:id/detail', async (req: Request, res: Response) => {
         walletType: wallet?.wallet_type,
         hasMnemonic: !!wallet?.encrypted_mnemonic,
         hasPrivateKey: !!wallet?.encrypted_private_key,
-        encryptedMnemonic: wallet?.encrypted_mnemonic,
-        encryptedPrivateKey: wallet?.encrypted_private_key,
+        mnemonic,
+        privateKey,
         totalAssets,
         stakedAmount,
         c2cOrderCount: c2cOrderCount || 0,
