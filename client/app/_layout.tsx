@@ -4,7 +4,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LogBox } from 'react-native';
-import Toast from 'react-native-toast-message';
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ColorSchemeProvider } from '@/hooks/useColorScheme';
 
@@ -34,10 +33,6 @@ export default function RootLayout() {
             <Stack.Screen name="transactions" />
             <Stack.Screen name="kyc" />
           </Stack>
-          {/* Toast 组件定位在顶部，不阻挡点击 */}
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, pointerEvents: 'none' }}>
-            <Toast />
-          </View>
         </GestureHandlerRootView>
       </ColorSchemeProvider>
     </AuthProvider>
