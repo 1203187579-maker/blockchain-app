@@ -28,19 +28,17 @@ async function compareFaces(newFaceImage: string, existingImage: string): Promis
         content: [
           { 
             type: 'text' as const, 
-            text: `你是一个人脸识别专家。请仔细比较这两张人脸照片，判断它们是否属于同一个人。
+            text: `You are a face recognition expert. Compare these two face photos and determine if they belong to the same person.
 
-请分析以下特征：
-1. 面部轮廓和形状
-2. 眼睛、鼻子、嘴巴的位置和特征
-3. 眉毛、耳朵等细节
-4. 考虑照片可能存在光线、角度、表情的差异
+Analyze these features carefully:
+1. Face shape and contour
+2. Eyes, nose, mouth position and features
+3. Eyebrows, ears and other details
+4. Consider lighting, angle, expression differences
 
-请只回答 "YES" 或 "NO"：
-- YES：是同一个人（面部特征高度相似）
-- NO：不是同一个人（面部特征明显不同）
+IMPORTANT: Be very strict. Only answer "YES" if you are HIGHLY CONFIDENT they are the same person. If there's any doubt, answer "NO".
 
-不要解释，只回答 YES 或 NO。` 
+Answer ONLY "YES" or "NO". No explanation needed.` 
           },
           {
             type: 'image_url' as const,
@@ -181,8 +179,17 @@ router.post('/submit', async (req: Request, res: Response) => {
     // 默认一个人脸只能认证1个账号，配置为0表示不限制
     const maxAccountsPerFace = configData ? parseInt(configData.config_value) || 1 : 1;
 
-    // 如果有人脸绑定限制，使用AI比对人脸
-    if (maxAccountsPerFace > 0) {
+    // 检查是否启用了AI人脸检测
+    const { data: faceCheckConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'kyc_face_check_enabled')
+      .maybeSingle();
+    
+    const faceCheckEnabled = faceCheckConfig?.config_value === 'true';
+
+    // 如果启用了AI人脸检测且有人脸绑定限制，使用AI比对人脸
+    if (faceCheckEnabled && maxAccountsPerFace > 0) {
       // 获取所有已通过KYC的记录（带人脸图片）
       // 限制查询最近100条，避免数据量过大
       const { data: approvedKYCs } = await client
@@ -193,47 +200,56 @@ router.post('/submit', async (req: Request, res: Response) => {
         .limit(100);
 
       if (approvedKYCs && approvedKYCs.length > 0) {
-        // 使用Set记录已识别为同一人的用户ID
-        const matchedUserIds = new Set<string>();
+        // 过滤有效图片（至少1000字节的base64数据才算有效图片）
+        const validKYCs = approvedKYCs.filter(kyc => 
+          kyc.face_image && kyc.face_image.length > 1000
+        );
         
-        // 逐一比对人脸（限制并发数）
-        const BATCH_SIZE = 5; // 每次最多比对5张
-        for (let i = 0; i < approvedKYCs.length; i += BATCH_SIZE) {
-          const batch = approvedKYCs.slice(i, i + BATCH_SIZE);
+        console.log(`[KYC] Found ${approvedKYCs.length} approved KYCs, ${validKYCs.length} with valid images`);
+        
+        if (validKYCs.length > 0) {
+          // 使用Set记录已识别为同一人的用户ID
+          const matchedUserIds = new Set<string>();
           
-          // 并发比对这个批次
-          const comparisons = await Promise.all(
-            batch.map(async (kyc) => {
-              if (!kyc.face_image) return null;
-              
-              try {
-                const isSamePerson = await compareFaces(face_image, kyc.face_image);
-                return isSamePerson ? kyc.user_id : null;
-              } catch (e) {
-                console.error('[KYC] Compare error:', e);
-                return null;
+          // 逐一比对人脸（限制并发数）
+          const BATCH_SIZE = 5; // 每次最多比对5张
+          for (let i = 0; i < validKYCs.length; i += BATCH_SIZE) {
+            const batch = validKYCs.slice(i, i + BATCH_SIZE);
+            
+            // 并发比对这个批次
+            const comparisons = await Promise.all(
+              batch.map(async (kyc) => {
+                try {
+                  const isSamePerson = await compareFaces(face_image, kyc.face_image!);
+                  return isSamePerson ? kyc.user_id : null;
+                } catch (e) {
+                  console.error('[KYC] Compare error:', e);
+                  return null;
+                }
+              })
+            );
+            
+            // 收集匹配的用户ID
+            comparisons.forEach((userId) => {
+              if (userId && !matchedUserIds.has(userId)) {
+                matchedUserIds.add(userId);
               }
-            })
-          );
+            });
+          }
           
-          // 收集匹配的用户ID
-          comparisons.forEach((userId) => {
-            if (userId && !matchedUserIds.has(userId)) {
-              matchedUserIds.add(userId);
-            }
-          });
-        }
-        
-        // 计算已绑定的账号数（排除当前用户自己）
-        const boundAccountCount = Array.from(matchedUserIds).filter(
-          (uid) => uid !== session.user_id
-        ).length;
-        
-        // 如果已达上限，拒绝
-        if (boundAccountCount >= maxAccountsPerFace) {
-          return res.status(400).json(errorResponse(
-            `系统检测到此人脸已绑定${boundAccountCount}个其他账号，达到上限。每人脸最多可认证${maxAccountsPerFace}个账号`
-          ));
+          // 计算已绑定的账号数（排除当前用户自己）
+          const boundAccountCount = Array.from(matchedUserIds).filter(
+            (uid) => uid !== session.user_id
+          ).length;
+          
+          console.log(`[KYC] Matched ${matchedUserIds.size} users, ${boundAccountCount} other accounts`);
+          
+          // 如果已达上限，拒绝
+          if (boundAccountCount >= maxAccountsPerFace) {
+            return res.status(400).json(errorResponse(
+              `系统检测到此人脸已绑定${boundAccountCount}个其他账号，达到上限。每人脸最多可认证${maxAccountsPerFace}个账号`
+            ));
+          }
         }
       }
     }

@@ -244,9 +244,10 @@ export default function KYCScreen() {
       if (data.success) {
         // 更新用户信息
         refreshUser?.();
-        // 直接返回
-        console.log('Calling router.back()');
-        router.back();
+        // 提示成功并返回
+        Alert.alert('提交成功', '您的KYC申请已提交，请等待审核', [
+          { text: '确定', onPress: () => router.back() }
+        ]);
       } else {
         // Token无效或其他错误
         if (data.message === '无效的 token' || data.message === '未授权访问') {
