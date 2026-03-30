@@ -274,6 +274,13 @@ export default function KYCScreen() {
             ]);
           }
         } else {
+          // 检查是否是人脸重复错误
+          const isFaceDuplicate = data.message && (
+            data.message.includes('人脸') || 
+            data.message.includes('认证') ||
+            data.message.includes('账号')
+          );
+          
           // Token无效或其他错误
           if (data.message === '无效的 token' || data.message === '未授权访问') {
             if (Platform.OS === 'web') {
@@ -284,8 +291,18 @@ export default function KYCScreen() {
                 { text: '确定', onPress: () => router.replace('/login') }
               ]);
             }
+          } else if (isFaceDuplicate) {
+            // 人脸重复错误，显示提示后返回主页
+            if (Platform.OS === 'web') {
+              window.alert(data.message);
+              router.back();
+            } else {
+              Alert.alert('认证失败', data.message, [
+                { text: '确定', onPress: () => router.back() }
+              ]);
+            }
           } else {
-            // 显示错误信息
+            // 其他错误，返回拍照页面重试
             if (Platform.OS === 'web') {
               window.alert(data.message || '提交失败，请稍后重试');
             } else {
