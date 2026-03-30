@@ -880,19 +880,10 @@ router.get('/c2c/orders', async (req: Request, res: Response) => {
     
     const client = getSupabaseClient();
     
+    // 简单查询，不使用JOIN
     let query = client
       .from('c2c_orders')
-      .select(`
-        id,
-        seller_id,
-        token_symbol,
-        amount,
-        price,
-        total_price,
-        status,
-        created_at,
-        users!c2c_orders_seller_id_fkey(nickname)
-      `, { count: 'exact' });
+      .select('*', { count: 'exact' });
     
     if (status) {
       query = query.eq('status', status);
@@ -904,13 +895,23 @@ router.get('/c2c/orders', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 获取卖家信息
+    const sellerIds = [...new Set(data?.map((o: any) => o.seller_id).filter(Boolean) || [])];
+    const { data: sellers } = sellerIds.length > 0 ? await client
+      .from('users')
+      .select('id, nickname, phone')
+      .in('id', sellerIds) : { data: [] };
+    
+    const sellerMap = new Map((sellers || []).map((s: any) => [s.id, s]));
+    
     res.json({
       success: true,
       data: {
         list: data?.map((o: any) => ({
           id: o.id,
           sellerId: o.seller_id,
-          sellerName: o.users?.nickname,
+          buyerId: o.buyer_id,
+          sellerName: sellerMap.get(o.seller_id)?.nickname || sellerMap.get(o.seller_id)?.phone || 'Unknown',
           token: o.token_symbol,
           amount: o.amount,
           price: o.price,
@@ -935,33 +936,38 @@ router.get('/c2c/buy-orders', async (req: Request, res: Response) => {
     
     const client = getSupabaseClient();
     
+    // 简单查询，不使用JOIN
     const { data, count, error } = await client
       .from('buy_orders')
-      .select(`
-        id,
-        user_id,
-        amount,
-        token_symbol,
-        price,
-        total_price,
-        status,
-        created_at,
-        users!buy_orders_user_id_fkey(nickname)
-      `, { count: 'exact' })
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(offset, offset + Number(pageSize) - 1);
     
     if (error) throw error;
+    
+    // 获取用户信息
+    const userIds = [...new Set(data?.map((o: any) => o.user_id).filter(Boolean) || [])];
+    const { data: users } = userIds.length > 0 ? await client
+      .from('users')
+      .select('id, nickname, phone')
+      .in('id', userIds) : { data: [] };
+    
+    const userMap = new Map((users || []).map((u: any) => [u.id, u]));
     
     res.json({
       success: true,
       data: {
         list: data?.map((o: any) => ({
           id: o.id,
-          buyerName: o.users?.nickname,
+          userId: o.user_id,
+          userName: userMap.get(o.user_id)?.nickname || userMap.get(o.user_id)?.phone || 'Unknown',
           amount: o.amount,
+          tokenSymbol: o.token_symbol,
+          price: o.price,
           totalPrice: o.total_price,
+          orderType: o.order_type,
           status: o.status,
+          expiredAt: o.expired_at,
           createdAt: o.created_at,
         })) || [],
         total: count || 0,
