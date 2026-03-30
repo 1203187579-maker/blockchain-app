@@ -515,10 +515,6 @@ export default function C2CScreen() {
     }
     return myOrders.filter(order => order.status === orderFilter);
   };
-  
-  // 检查是否有已完成的订单
-  const hasCompletedOrders = myOrders.some(order => order.status === 'completed');
-  const hasCancelledOrders = myOrders.some(order => order.status === 'cancelled');
 
   // 显示加载状态
   if (authLoading || loading) {
@@ -858,37 +854,15 @@ export default function C2CScreen() {
               {/* 求购单列表 */}
               {orderFilter === 'buying' ? renderMyBuyOrders() : (
                 <>
-                  {/* 进行中标签下的提示 */}
-                  {orderFilter === 'ongoing' && getFilteredOrders().length === 0 && (hasCompletedOrders || hasCancelledOrders) && (
-                    <View style={styles.emptyContainer}>
-                      <View style={styles.emptyIcon}>
-                        <FontAwesome6 name="check-circle" size={32} color="#22C55E" />
-                      </View>
-                      <ThemedText variant="small" style={styles.emptyText}>
-                        当前没有进行中的订单
-                      </ThemedText>
-                      {hasCompletedOrders && (
-                        <TouchableOpacity 
-                          style={styles.switchTabHint}
-                          onPress={() => setOrderFilter('completed')}
-                        >
-                          <ThemedText variant="caption" style={styles.switchTabHintText}>
-                            点击查看已完成的订单 →
-                          </ThemedText>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  )}
-                  
                   {getFilteredOrders().length > 0 ? getFilteredOrders().map((order) => {
                     const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.completed;
                     const isOrderSeller = order.seller_id === user?.id;
+                    const isOrderClosed = order.status === 'completed' || order.status === 'cancelled';
                     
                     return (
-                      <TouchableOpacity 
+                      <View 
                         key={order.id} 
                         style={styles.orderCard}
-                        onPress={() => openOrderChat(order)}
                       >
                         <View style={styles.orderHeader}>
                           <View style={styles.userInfo}>
@@ -934,13 +908,25 @@ export default function C2CScreen() {
                           </View>
                         </View>
 
-                        <View style={styles.orderActionHint}>
-                          <FontAwesome6 name="comment" size={12} color="#F59E0B" />
-                          <ThemedText variant="caption" style={styles.actionHintText}>
-                            点击进入聊天
-                          </ThemedText>
-                        </View>
-                      </TouchableOpacity>
+                        {isOrderClosed ? (
+                          <View style={styles.orderClosedHint}>
+                            <FontAwesome6 name="lock" size={12} color="#6B7280" />
+                            <ThemedText variant="caption" style={styles.orderClosedHintText}>
+                              订单已结束
+                            </ThemedText>
+                          </View>
+                        ) : (
+                          <TouchableOpacity 
+                            style={styles.orderActionHint}
+                            onPress={() => openOrderChat(order)}
+                          >
+                            <FontAwesome6 name="comment" size={12} color="#F59E0B" />
+                            <ThemedText variant="caption" style={styles.actionHintText}>
+                              点击进入聊天
+                            </ThemedText>
+                          </TouchableOpacity>
+                        )}
+                      </View>
                     );
                   }) : (
                     orderFilter !== 'ongoing' && (

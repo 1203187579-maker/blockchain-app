@@ -284,6 +284,20 @@ export const createStyles = (theme: Theme) => {
       color: '#F59E0B',
       fontSize: 13,
     },
+    orderClosedHint: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: Spacing.xs,
+      marginTop: Spacing.md,
+      paddingTop: Spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: '#2A2A2A',
+    },
+    orderClosedHintText: {
+      color: '#6B7280',
+      fontSize: 13,
+    },
     
     // Empty State
     emptyContainer: {
@@ -301,19 +315,6 @@ export const createStyles = (theme: Theme) => {
     },
     emptyText: {
       color: '#6B7280',
-      fontSize: 14,
-    },
-    switchTabHint: {
-      marginTop: Spacing.lg,
-      paddingVertical: Spacing.sm,
-      paddingHorizontal: Spacing.lg,
-      backgroundColor: 'rgba(245, 158, 11, 0.1)',
-      borderRadius: BorderRadius.lg,
-      borderWidth: 1,
-      borderColor: 'rgba(245, 158, 11, 0.3)',
-    },
-    switchTabHintText: {
-      color: '#F59E0B',
       fontSize: 14,
     },
     emptyMessages: {
