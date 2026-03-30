@@ -15,40 +15,28 @@ import { createStyles } from './styles';
 import { assetApi, Transaction } from '@/services/api';
 
 // 交易类型映射
-const TYPE_CONFIG: Record<string, { label: string; icon: string; color: 'green' | 'red' | 'purple' | 'blue'; isPositive: boolean }> = {
-  deposit: { label: '充值', icon: 'arrow-down', color: 'green', isPositive: true },
-  withdraw: { label: '提现', icon: 'arrow-up', color: 'red', isPositive: false },
-  transfer: { label: '转账', icon: 'arrow-right-arrow-left', color: 'blue', isPositive: false },
-  stake: { label: '质押', icon: 'lock', color: 'purple', isPositive: false },
-  redeem: { label: '赎回', icon: 'unlock', color: 'green', isPositive: true },
-  reward: { label: '奖励', icon: 'gift', color: 'green', isPositive: true },
-  c2c_buy: { label: '买入', icon: 'cart-shopping', color: 'green', isPositive: true },
-  c2c_sell: { label: '卖出', icon: 'tag', color: 'red', isPositive: false },
-  airdrop: { label: '空投', icon: 'parachute-box', color: 'green', isPositive: true },
-  admin_deposit: { label: '充值', icon: 'plus-circle', color: 'green', isPositive: true },
-  admin_deduct: { label: '扣减', icon: 'minus-circle', color: 'red', isPositive: false },
+const TYPE_CONFIG: Record<string, { label: string; icon: string; color: string; isPositive: boolean }> = {
+  deposit: { label: '充值', icon: 'arrow-down', color: '#22C55E', isPositive: true },
+  withdraw: { label: '提现', icon: 'arrow-up', color: '#EF4444', isPositive: false },
+  transfer: { label: '转账', icon: 'arrow-right-arrow-left', color: '#3B82F6', isPositive: false },
+  stake: { label: '质押', icon: 'lock', color: '#A855F7', isPositive: false },
+  redeem: { label: '赎回', icon: 'unlock', color: '#22C55E', isPositive: true },
+  reward: { label: '奖励', icon: 'gift', color: '#22C55E', isPositive: true },
+  c2c_buy: { label: '买入', icon: 'cart-shopping', color: '#22C55E', isPositive: true },
+  c2c_sell: { label: '卖出', icon: 'tag', color: '#EF4444', isPositive: false },
+  airdrop: { label: '空投', icon: 'parachute-box', color: '#22C55E', isPositive: true },
+  admin_deposit: { label: '充值', icon: 'plus-circle', color: '#22C55E', isPositive: true },
+  admin_deduct: { label: '扣减', icon: 'minus-circle', color: '#EF4444', isPositive: false },
 };
 
-// 筛选选项
 const FILTER_OPTIONS = [
   { key: 'all', label: '全部' },
   { key: 'stake', label: '质押' },
-  { key: 'redeem', label: '赎回' },
   { key: 'reward', label: '奖励' },
   { key: 'transfer', label: '转账' },
   { key: 'deposit', label: '充值' },
   { key: 'withdraw', label: '提现' },
-  { key: 'c2c_buy', label: '买入' },
-  { key: 'c2c_sell', label: '卖出' },
-  { key: 'airdrop', label: '空投' },
 ];
-
-const ICON_COLORS = {
-  green: '#22C55E',
-  red: '#EF4444',
-  purple: '#A855F7',
-  blue: '#3B82F6',
-};
 
 export default function TransactionsScreen() {
   const styles = useMemo(() => createStyles({} as any), []);
@@ -91,9 +79,37 @@ export default function TransactionsScreen() {
     setShowFilter(false);
   };
 
-  const formatDate = (dateStr: string) => {
+  // 按日期分组
+  const groupedTransactions = useMemo(() => {
+    const groups: { [key: string]: Transaction[] } = {};
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    transactions.forEach((tx) => {
+      const txDate = new Date(tx.created_at);
+      let groupKey: string;
+
+      if (txDate.toDateString() === today.toDateString()) {
+        groupKey = '今天';
+      } else if (txDate.toDateString() === yesterday.toDateString()) {
+        groupKey = '昨天';
+      } else {
+        groupKey = txDate.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });
+      }
+
+      if (!groups[groupKey]) {
+        groups[groupKey] = [];
+      }
+      groups[groupKey].push(tx);
+    });
+
+    return groups;
+  }, [transactions]);
+
+  const formatTime = (dateStr: string) => {
     const date = new Date(dateStr);
-    return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   };
 
   const formatAmount = (amount: string) => {
@@ -101,20 +117,6 @@ export default function TransactionsScreen() {
     if (num >= 1000000) return `${(num / 1000000).toFixed(2)}M`;
     if (num >= 1000) return `${(num / 1000).toFixed(2)}K`;
     return num.toFixed(4);
-  };
-
-  const getIconStyle = (color: string) => {
-    const map: Record<string, any> = {
-      green: styles.iconGreen,
-      red: styles.iconRed,
-      purple: styles.iconPurple,
-      blue: styles.iconBlue,
-    };
-    return map[color] || styles.iconGreen;
-  };
-
-  const getAmountStyle = (isPositive: boolean) => {
-    return isPositive ? styles.amountGreen : styles.amountRed;
   };
 
   const getCurrentFilterLabel = () => {
@@ -159,7 +161,7 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* 筛选选项 - 可展开/收缩 */}
+        {/* 筛选选项 */}
         {showFilter && (
           <View style={styles.filterWrap}>
             <View style={styles.filterRow}>
@@ -189,35 +191,53 @@ export default function TransactionsScreen() {
             <Text style={styles.emptyText}>暂无记录</Text>
           </View>
         ) : (
-          <View style={styles.listContainer}>
-            {transactions.map((tx) => {
-              const config = TYPE_CONFIG[tx.type] || { label: tx.type, icon: 'circle', color: 'blue' as const, isPositive: false };
-              const iconColor = ICON_COLORS[config.color];
-              
-              return (
-                <View key={tx.id} style={styles.transactionCard}>
-                  {/* 图标 */}
-                  <View style={[styles.iconWrap, getIconStyle(config.color)]}>
-                    <FontAwesome6 name={config.icon as any} size={20} color={iconColor} />
-                  </View>
+          Object.entries(groupedTransactions).map(([date, txs]) => (
+            <View key={date} style={styles.dateGroup}>
+              {/* 日期标题 */}
+              <View style={styles.dateHeader}>
+                <View style={styles.dateLine} />
+                <Text style={styles.dateText}>{date}</Text>
+                <View style={styles.dateLine} />
+              </View>
 
-                  {/* 内容 */}
-                  <View style={styles.contentSection}>
-                    <View style={styles.topRow}>
-                      <Text style={styles.typeText}>{config.label}</Text>
-                      <Text style={[styles.amountText, getAmountStyle(config.isPositive)]}>
-                        {config.isPositive ? '+' : '-'}{formatAmount(tx.amount)} {tx.token_symbol}
-                      </Text>
+              {/* 时间线 */}
+              {txs.map((tx, index) => {
+                const config = TYPE_CONFIG[tx.type] || { label: tx.type, icon: 'circle', color: '#6B7280', isPositive: false };
+                const isLast = index === txs.length - 1;
+
+                return (
+                  <View key={tx.id} style={styles.timelineRow}>
+                    {/* 左侧时间线 */}
+                    <View style={styles.timelineLeft}>
+                      <Text style={styles.timeText}>{formatTime(tx.created_at)}</Text>
+                      <View style={styles.timelineDotWrap}>
+                        <View style={[styles.timelineDot, { backgroundColor: config.color }]} />
+                        {!isLast && <View style={styles.timelineLine} />}
+                      </View>
                     </View>
-                    <View style={styles.bottomRow}>
-                      <Text style={styles.dateText}>{formatDate(tx.created_at)}</Text>
-                      <Text style={styles.tokenText}>{tx.status === 'completed' ? '已完成' : '处理中'}</Text>
+
+                    {/* 右侧卡片 */}
+                    <View style={styles.timelineCard}>
+                      <View style={styles.cardTop}>
+                        <View style={styles.cardLeft}>
+                          <View style={[styles.typeIcon, { backgroundColor: config.color + '20' }]}>
+                            <FontAwesome6 name={config.icon as any} size={16} color={config.color} />
+                          </View>
+                          <Text style={styles.typeText}>{config.label}</Text>
+                        </View>
+                        <Text style={[styles.amountText, { color: config.isPositive ? '#22C55E' : '#EF4444' }]}>
+                          {config.isPositive ? '+' : '-'}{formatAmount(tx.amount)} {tx.token_symbol}
+                        </Text>
+                      </View>
+                      {tx.note && (
+                        <Text style={styles.noteText}>{tx.note}</Text>
+                      )}
                     </View>
                   </View>
-                </View>
-              );
-            })}
-          </View>
+                );
+              })}
+            </View>
+          ))
         )}
       </ScrollView>
     </Screen>
