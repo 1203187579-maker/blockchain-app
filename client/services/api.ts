@@ -335,23 +335,23 @@ export const stakeApi = {
   /**
    * 质押
    * POST /api/v1/stake/create
-   * Body: amount, stake_type
+   * Body: amount, stake_type, password
    */
   stake: (data: { amount: string; stake_type: 'flexible' | 'fixed_180' | 'fixed_360'; password: string }) =>
     request<{ stake: StakeRecord }>('/stake/create', {
       method: 'POST',
-      body: { stake_type: data.stake_type, amount: data.amount },
+      body: { stake_type: data.stake_type, amount: data.amount, password: data.password },
     }),
 
   /**
    * 赎回
    * POST /api/v1/stake/redeem
-   * Body: stake_id
+   * Body: stake_id, password
    */
   redeem: (stakeId: string, password: string) =>
     request<{ redeemed_amount: string }>('/stake/redeem', {
       method: 'POST',
-      body: { stake_id: stakeId },
+      body: { stake_id: stakeId, password },
     }),
 
   /**
