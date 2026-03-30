@@ -150,6 +150,9 @@ export const createStyles = (theme: Theme) => {
     kycBadgePending: {
       backgroundColor: 'rgba(245,158,11,0.15)',
     },
+    kycBadgeRejected: {
+      backgroundColor: 'rgba(239,68,68,0.15)',
+    },
     kycBadgeText: {
       color: '#22C55E',
       fontSize: 12,

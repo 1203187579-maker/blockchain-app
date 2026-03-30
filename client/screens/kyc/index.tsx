@@ -185,12 +185,14 @@ export default function KYCScreen() {
 
   // 提交审核
   const submitKYC = async () => {
-    console.log('submitKYC called, capturedBase64:', capturedBase64 ? `${capturedBase64.substring(0, 50)}...` : 'none');
-    console.log('current step:', step);
+    console.log('=== submitKYC called ===');
+    console.log('capturedBase64:', capturedBase64 ? `exists (${capturedBase64.length} chars)` : 'NULL');
+    console.log('capturedPhoto:', capturedPhoto ? 'exists' : 'NULL');
     
     if (!capturedBase64) {
       Alert.alert('错误', '照片数据丢失，请重新拍摄');
       setCapturedPhoto(null);
+      setStep('capture');
       return;
     }
 
@@ -201,8 +203,8 @@ export default function KYCScreen() {
       const token = await AsyncStorage.getItem('authToken');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
       
-      console.log('Submitting KYC to:', `${baseUrl}/api/v1/kyc/submit`);
-      console.log('Token exists:', !!token);
+      console.log('Submitting to:', `${baseUrl}/api/v1/kyc/submit`);
+      console.log('Token:', token ? 'exists' : 'NULL');
 
       const apiResponse = await fetch(`${baseUrl}/api/v1/kyc/submit`, {
         method: 'POST',
@@ -217,12 +219,16 @@ export default function KYCScreen() {
       });
 
       const data = await apiResponse.json();
-      console.log('KYC submit response:', data);
+      console.log('=== Response ===');
+      console.log('success:', data.success);
+      console.log('message:', data.message);
+      console.log('data:', data.data);
 
       if (data.success) {
-        setKycStatus({ status: 'pending', submitted_at: new Date().toISOString() });
+        // 更新用户信息
         refreshUser?.();
-        // 提交成功后直接返回上一页
+        // 直接返回
+        console.log('Calling router.back()');
         router.back();
       } else {
         Alert.alert('提交失败', data.message || '请稍后重试');

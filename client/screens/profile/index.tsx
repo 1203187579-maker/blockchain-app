@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
@@ -26,12 +27,15 @@ const MENU_ITEMS = [
   { icon: 'headset', label: '帮助中心', route: '/help' },
 ];
 
+type KYCStatusType = 'none' | 'pending' | 'approved' | 'rejected';
+
 export default function ProfileScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { user, referralStats, isLoading: authLoading, logout, refreshUser } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
+  const [kycStatus, setKycStatus] = useState<KYCStatusType>('none');
 
   // 如果未登录，跳转到登录页
   useEffect(() => {
@@ -40,9 +44,40 @@ export default function ProfileScreen() {
     }
   }, [authLoading, user]);
 
+  // 获取KYC状态
+  const fetchKYCStatus = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      const token = await AsyncStorage.getItem('authToken');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      
+      const response = await fetch(`${baseUrl}/api/v1/kyc/status`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      
+      const data = await response.json();
+      if (data.success && data.data) {
+        setKycStatus(data.data.status || 'none');
+      }
+    } catch (error) {
+      console.error('Fetch KYC status error:', error);
+    }
+  }, [user]);
+
+  // 页面聚焦时刷新KYC状态
+  useFocusEffect(
+    useCallback(() => {
+      fetchKYCStatus();
+    }, [fetchKYCStatus])
+  );
+
   const onRefresh = async () => {
     setRefreshing(true);
-    await refreshUser();
+    await Promise.all([
+      refreshUser(),
+      fetchKYCStatus(),
+    ]);
     setRefreshing(false);
   };
 
@@ -53,12 +88,28 @@ export default function ProfileScreen() {
   };
 
   const handleKYC = () => {
-    if (user?.is_kyc_verified) {
-      alert('提示', '您已完成KYC认证');
+    if (kycStatus === 'pending') {
+      alert('提示', '您的KYC申请正在审核中，请耐心等待');
     } else {
       router.push('/kyc');
     }
   };
+
+  // 获取KYC状态显示信息
+  const getKYCStatusInfo = () => {
+    switch (kycStatus) {
+      case 'approved':
+        return { icon: 'shield-check', color: '#22C55E', text: '已认证' };
+      case 'pending':
+        return { icon: 'clock', color: '#F59E0B', text: '认证中' };
+      case 'rejected':
+        return { icon: 'shield-xmark', color: '#EF4444', text: '已拒绝' };
+      default:
+        return { icon: 'shield-halved', color: '#F59E0B', text: '未认证' };
+    }
+  };
+
+  const kycInfo = getKYCStatusInfo();
 
   const handleLogout = () => {
     confirm(
@@ -172,25 +223,25 @@ export default function ProfileScreen() {
           <TouchableOpacity style={styles.menuItem} onPress={handleKYC}>
             <View style={styles.menuIcon}>
               <FontAwesome6 
-                name={user.is_kyc_verified ? 'shield-check' : 'shield-halved'} 
+                name={kycInfo.icon as any} 
                 size={18} 
-                color={user.is_kyc_verified ? '#22C55E' : '#F59E0B'} 
+                color={kycInfo.color} 
               />
             </View>
             <ThemedText variant="smallMedium" style={styles.menuText}>
               KYC认证
             </ThemedText>
-            <View style={[styles.kycBadge, !user.is_kyc_verified && styles.kycBadgePending]}>
+            <View style={[styles.kycBadge, kycStatus === 'pending' && styles.kycBadgePending, kycStatus === 'rejected' && styles.kycBadgeRejected]}>
               <FontAwesome6 
-                name={user.is_kyc_verified ? 'check' : 'clock'} 
+                name={kycInfo.icon as any}
                 size={10} 
-                color={user.is_kyc_verified ? '#22C55E' : '#F59E0B'} 
+                color={kycInfo.color} 
               />
               <ThemedText 
                 variant="tiny" 
-                style={[styles.kycBadgeText, !user.is_kyc_verified && styles.kycBadgeTextPending]}
+                style={[styles.kycBadgeText, kycStatus === 'pending' && styles.kycBadgeTextPending]}
               >
-                {user.is_kyc_verified ? '已认证' : '未认证'}
+                {kycInfo.text}
               </ThemedText>
             </View>
           </TouchableOpacity>
