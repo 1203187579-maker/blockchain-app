@@ -92,6 +92,15 @@ export interface BuyOrder {
   created_at: string;
 }
 
+export interface ChatMessage {
+  id: string;
+  order_id: string;
+  sender_id: string;
+  message: string;
+  message_type: 'text' | 'image' | 'system';
+  created_at: string;
+}
+
 export interface TokenPrice {
   token_symbol: string;
   price_usd: string;
@@ -428,6 +437,35 @@ export const c2cApi = {
    */
   cancel: (orderId: string, reason?: string) =>
     request('/c2c/cancel', {
+      method: 'POST',
+      body: { order_id: orderId, reason },
+    }),
+
+  /**
+   * 获取聊天消息
+   * GET /api/v1/c2c/chat/:order_id
+   */
+  getChatMessages: (orderId: string) =>
+    request<{ messages: ChatMessage[] }>(`/c2c/chat/${orderId}`),
+
+  /**
+   * 发送消息
+   * POST /api/v1/c2c/chat
+   * Body: order_id, message, message_type?
+   */
+  sendMessage: (orderId: string, message: string, messageType: string = 'text') =>
+    request<{ message_id: string }>('/c2c/chat', {
+      method: 'POST',
+      body: { order_id: orderId, message, message_type: messageType },
+    }),
+
+  /**
+   * 申诉
+   * POST /api/v1/c2c/appeal
+   * Body: order_id, reason
+   */
+  appeal: (orderId: string, reason: string) =>
+    request('/c2c/appeal', {
       method: 'POST',
       body: { order_id: orderId, reason },
     }),

@@ -650,4 +650,71 @@ router.post('/chat', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * 发起申诉
+ * POST /api/v1/c2c/appeal
+ * Headers: Authorization: Bearer <token>
+ * Body: { order_id, reason }
+ */
+router.post('/appeal', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { order_id, reason } = req.body;
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 验证订单权限
+    const { data: order } = await client
+      .from('c2c_orders')
+      .select('buyer_id, seller_id, status')
+      .eq('id', order_id)
+      .maybeSingle();
+
+    if (!order || (order.buyer_id !== session.user_id && order.seller_id !== session.user_id)) {
+      return res.status(403).json(errorResponse('无权操作'));
+    }
+
+    // 更新订单状态为申诉中
+    const { error: updateError } = await client
+      .from('c2c_orders')
+      .update({ status: 'appealing' })
+      .eq('id', order_id);
+
+    if (updateError) throw updateError;
+
+    // 发送系统消息
+    const messageId = generateId();
+    await client
+      .from('c2c_chats')
+      .insert({
+        id: messageId,
+        order_id,
+        sender_id: session.user_id,
+        message: `用户发起申诉: ${reason || '无原因'}`,
+        message_type: 'system',
+      });
+
+    res.json(successResponse({}, '申诉已提交'));
+  } catch (error: any) {
+    console.error('Appeal order error:', error);
+    res.status(500).json(errorResponse(error.message || '申诉失败'));
+  }
+});
+
 export default router;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { 
   ScrollView, 
   View, 
@@ -8,6 +8,9 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -16,27 +19,31 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { c2cApi, type BuyOrder, type C2COrder } from '@/services/api';
+import { c2cApi, type BuyOrder, type C2COrder, type ChatMessage } from '@/services/api';
 import { createStyles } from './styles';
 
-const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  pending_payment: { label: '待付款', color: '#F59E0B' },
-  paid: { label: '已付款', color: '#22C55E' },
-  completed: { label: '已完成', color: '#22C55E' },
-  cancelled: { label: '已取消', color: '#EF4444' },
-  appealing: { label: '申诉中', color: '#EF4444' },
+const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
+  pending_payment: { label: '待付款', color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
+  paid: { label: '已付款', color: '#22C55E', bgColor: 'rgba(34,197,94,0.15)' },
+  completed: { label: '已完成', color: '#22C55E', bgColor: 'rgba(34,197,94,0.15)' },
+  cancelled: { label: '已取消', color: '#EF4444', bgColor: 'rgba(239,68,68,0.15)' },
+  appealing: { label: '申诉中', color: '#EF4444', bgColor: 'rgba(239,68,68,0.15)' },
 };
 
-type MainTab = 'buy' | 'completed';
+const ORDER_STATUS_FILTERS = [
+  { key: 'all', label: '全部' },
+  { key: 'pending_payment', label: '待付款' },
+  { key: 'paid', label: '进行中' },
+  { key: 'completed', label: '已完成' },
+  { key: 'cancelled', label: '已取消' },
+  { key: 'appealing', label: '申诉' },
+];
 
 export default function C2CScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  
-  // 主Tab: 新人区求购/大单区求购/已完成
-  const [activeMainTab, setActiveMainTab] = useState<MainTab>('buy');
+  const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   
   // 分区选择: 新人区/大单区
   const [zoneType, setZoneType] = useState<'newbie' | 'big'>('newbie');
@@ -48,15 +55,29 @@ export default function C2CScreen() {
   const [buyOrders, setBuyOrders] = useState<BuyOrder[]>([]);
   const [myOrders, setMyOrders] = useState<C2COrder[]>([]);
   
-  // 发布求购弹窗
+  // 弹窗状态
   const [showBuyModal, setShowBuyModal] = useState(false);
+  const [showSellModal, setShowSellModal] = useState(false);
+  const [showOrderDetail, setShowOrderDetail] = useState(false);
+  const [showChatModal, setShowChatModal] = useState(false);
+  
+  // 选中的订单
+  const [selectedOrder, setSelectedOrder] = useState<BuyOrder | null>(null);
+  const [selectedC2COrder, setSelectedC2COrder] = useState<C2COrder | null>(null);
+  
+  // 订单筛选
+  const [orderFilter, setOrderFilter] = useState('all');
+  
+  // 表单状态
   const [buyAmount, setBuyAmount] = useState('');
   const [buyPrice, setBuyPrice] = useState('7.25');
   const [submitting, setSubmitting] = useState(false);
   
-  // 出售弹窗
-  const [showSellModal, setShowSellModal] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState<BuyOrder | null>(null);
+  // 聊天相关
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [inputMessage, setInputMessage] = useState('');
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const scrollViewRef = useRef<ScrollView>(null);
 
   // 检查登录状态
   useEffect(() => {
@@ -101,6 +122,49 @@ export default function C2CScreen() {
     setRefreshing(false);
   };
 
+  // 加载聊天消息
+  const loadMessages = async (orderId: string) => {
+    setLoadingMessages(true);
+    try {
+      const result = await c2cApi.getChatMessages(orderId);
+      if (result.success && result.data) {
+        setMessages(result.data.messages);
+      }
+    } catch (error) {
+      console.error('Load messages error:', error);
+    } finally {
+      setLoadingMessages(false);
+    }
+  };
+
+  // 发送消息
+  const handleSendMessage = async () => {
+    if (!inputMessage.trim() || !selectedC2COrder) return;
+    
+    const messageText = inputMessage.trim();
+    setInputMessage('');
+    
+    try {
+      const result = await c2cApi.sendMessage(selectedC2COrder.id, messageText);
+      if (result.success) {
+        // 重新加载消息
+        await loadMessages(selectedC2COrder.id);
+      }
+    } catch (error) {
+      console.error('Send message error:', error);
+      Alert.alert('发送失败', '消息发送失败，请重试');
+    }
+  };
+
+  // 打开订单聊天
+  const openOrderChat = (order: C2COrder) => {
+    setSelectedC2COrder(order);
+    setShowOrderDetail(false);
+    setShowChatModal(true);
+    loadMessages(order.id);
+  };
+
+  // 出售操作
   const handleSell = async () => {
     if (!selectedOrder) return;
     
@@ -122,6 +186,7 @@ export default function C2CScreen() {
     }
   };
 
+  // 放币操作
   const handleRelease = async (orderId: string) => {
     Alert.alert(
       '放币确认',
@@ -135,6 +200,8 @@ export default function C2CScreen() {
               const result = await c2cApi.release(orderId);
               if (result.success) {
                 Alert.alert('成功', '已放币，交易完成');
+                setShowChatModal(false);
+                setShowOrderDetail(false);
                 loadData();
               } else {
                 Alert.alert('放币失败', result.error || '请稍后重试');
@@ -148,6 +215,95 @@ export default function C2CScreen() {
     );
   };
 
+  // 确认付款
+  const handleConfirmPayment = async (orderId: string) => {
+    Alert.alert(
+      '确认付款',
+      '确定已收到付款吗？',
+      [
+        { text: '取消', style: 'cancel' },
+        { 
+          text: '确定', 
+          onPress: async () => {
+            try {
+              const result = await c2cApi.confirmPayment(orderId);
+              if (result.success) {
+                Alert.alert('成功', '已确认付款');
+                loadData();
+                if (selectedC2COrder) {
+                  loadMessages(selectedC2COrder.id);
+                }
+              } else {
+                Alert.alert('确认失败', result.error || '请稍后重试');
+              }
+            } catch (error: any) {
+              Alert.alert('确认失败', error.message || '网络错误');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  // 取消订单
+  const handleCancelOrder = async (orderId: string) => {
+    Alert.alert(
+      '取消订单',
+      '确定要取消此订单吗？',
+      [
+        { text: '返回', style: 'cancel' },
+        { 
+          text: '确定取消', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await c2cApi.cancel(orderId);
+              if (result.success) {
+                Alert.alert('成功', '订单已取消');
+                setShowChatModal(false);
+                setShowOrderDetail(false);
+                loadData();
+              } else {
+                Alert.alert('取消失败', result.error || '请稍后重试');
+              }
+            } catch (error: any) {
+              Alert.alert('取消失败', error.message || '网络错误');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  // 申诉
+  const handleAppeal = async (orderId: string) => {
+    Alert.alert(
+      '发起申诉',
+      '确定要对此订单发起申诉吗？客服将介入处理。',
+      [
+        { text: '取消', style: 'cancel' },
+        { 
+          text: '确定申诉', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await c2cApi.appeal(orderId, '用户发起申诉');
+              if (result.success) {
+                Alert.alert('成功', '申诉已提交，请等待处理');
+                loadData();
+              } else {
+                Alert.alert('申诉失败', result.error || '请稍后重试');
+              }
+            } catch (error: any) {
+              Alert.alert('申诉失败', error.message || '网络错误');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  // 发布买单
   const handleCreateBuyOrder = async () => {
     if (!buyAmount || parseFloat(buyAmount) <= 0) {
       Alert.alert('错误', '请输入有效数量');
@@ -175,6 +331,12 @@ export default function C2CScreen() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // 筛选订单
+  const getFilteredOrders = () => {
+    if (orderFilter === 'all') return myOrders;
+    return myOrders.filter(order => order.status === orderFilter);
   };
 
   // 显示加载状态
@@ -268,73 +430,34 @@ export default function C2CScreen() {
     ));
   };
 
-  // 渲染已完成订单
-  const renderCompletedOrders = () => {
-    if (myOrders.length === 0) {
+  // 渲染聊天消息
+  const renderChatMessage = (message: ChatMessage) => {
+    const isMine = message.sender_id === user?.id;
+    const isSystem = message.message_type === 'system';
+    
+    if (isSystem) {
       return (
-        <View style={styles.emptyContainer}>
-          <View style={styles.emptyIcon}>
-            <FontAwesome6 name="clipboard-list" size={32} color="#4B5563" />
-          </View>
-          <ThemedText variant="small" style={styles.emptyText}>
-            暂无订单记录
+        <View key={message.id} style={styles.systemMessage}>
+          <ThemedText variant="caption" style={styles.systemMessageText}>
+            {message.message}
           </ThemedText>
         </View>
       );
     }
-
-    return myOrders.map((order) => {
-      const statusInfo = STATUS_MAP[order.status] || STATUS_MAP.completed;
-      
-      return (
-        <View key={order.id} style={styles.orderCard}>
-          <View style={styles.orderHeader}>
-            <View style={styles.userInfo}>
-              <View style={styles.avatar}>
-                <FontAwesome6 name="arrow-right-arrow-left" size={14} color="#F59E0B" />
-              </View>
-              <View>
-                <ThemedText variant="smallMedium" style={styles.userName}>
-                  交易订单
-                </ThemedText>
-                <ThemedText variant="caption" style={styles.orderTime}>
-                  {order.amount} ARA
-                </ThemedText>
-              </View>
-            </View>
-            <View style={[styles.statusBadge, { backgroundColor: statusInfo.color + '20' }]}>
-              <ThemedText variant="captionMedium" style={{ color: statusInfo.color }}>
-                {statusInfo.label}
-              </ThemedText>
-            </View>
-          </View>
-
-          <View style={styles.orderDivider} />
-
-          <View style={styles.orderDetails}>
-            <View style={styles.orderDetailRow}>
-              <ThemedText variant="caption" style={styles.detailLabel}>数量</ThemedText>
-              <ThemedText variant="small" style={styles.detailValue}>{order.amount} ARA</ThemedText>
-            </View>
-            <View style={styles.orderDetailRow}>
-              <ThemedText variant="caption" style={styles.detailLabel}>单价</ThemedText>
-              <ThemedText variant="small" style={styles.detailValue}>¥{order.price}</ThemedText>
-            </View>
-          </View>
-
-          {order.status === 'paid' && (
-            <TouchableOpacity 
-              style={styles.releaseButton}
-              onPress={() => handleRelease(order.id)}
-            >
-              <ThemedText variant="smallMedium" style={styles.releaseButtonText}>
-                放币
-              </ThemedText>
-            </TouchableOpacity>
-          )}
-        </View>
-      );
-    });
+    
+    return (
+      <View 
+        key={message.id} 
+        style={[styles.messageBubble, isMine ? styles.messageBubbleMine : styles.messageBubbleOther]}
+      >
+        <ThemedText variant="small" style={isMine ? styles.messageTextMine : styles.messageTextOther}>
+          {message.message}
+        </ThemedText>
+        <ThemedText variant="caption" style={styles.messageTime}>
+          {new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </ThemedText>
+      </View>
+    );
   };
 
   return (
@@ -360,28 +483,11 @@ export default function C2CScreen() {
               安全便捷的场外交易
             </ThemedText>
           </View>
-          <TouchableOpacity style={styles.headerRight} onPress={() => setActiveMainTab('completed')}>
-            <FontAwesome6 name="list" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Main Tabs */}
-        <View style={styles.mainTabs}>
           <TouchableOpacity 
-            style={[styles.mainTab, activeMainTab === 'buy' && styles.mainTabActive]}
-            onPress={() => setActiveMainTab('buy')}
+            style={styles.headerRight} 
+            onPress={() => setShowOrderDetail(true)}
           >
-            <ThemedText style={activeMainTab === 'buy' ? styles.mainTabTextActive : styles.mainTabText}>
-              {zoneType === 'newbie' ? '新人区求购' : '大单区求购'}
-            </ThemedText>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.mainTab, activeMainTab === 'completed' && styles.mainTabActive]}
-            onPress={() => setActiveMainTab('completed')}
-          >
-            <ThemedText style={activeMainTab === 'completed' ? styles.mainTabTextActive : styles.mainTabText}>
-              已完成
-            </ThemedText>
+            <FontAwesome6 name="clipboard-list" size={20} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
 
@@ -425,60 +531,301 @@ export default function C2CScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Zone Toggle (only show in buy tab) */}
-        {activeMainTab === 'buy' && (
-          <>
-            <View style={styles.zoneToggle}>
-              <TouchableOpacity 
-                style={[styles.zoneBtn, zoneType === 'newbie' && styles.zoneBtnActive]}
-                onPress={() => setZoneType('newbie')}
-              >
-                <ThemedText style={zoneType === 'newbie' ? styles.zoneTextActive : styles.zoneText}>
-                  新人区
-                </ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.zoneBtn, zoneType === 'big' && styles.zoneBtnActive]}
-                onPress={() => setZoneType('big')}
-              >
-                <ThemedText style={zoneType === 'big' ? styles.zoneTextActive : styles.zoneText}>
-                  大单区
-                </ThemedText>
+        {/* Zone Toggle */}
+        <View style={styles.zoneToggle}>
+          <TouchableOpacity 
+            style={[styles.zoneBtn, zoneType === 'newbie' && styles.zoneBtnActive]}
+            onPress={() => setZoneType('newbie')}
+          >
+            <ThemedText style={zoneType === 'newbie' ? styles.zoneTextActive : styles.zoneText}>
+              新人区
+            </ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.zoneBtn, zoneType === 'big' && styles.zoneBtnActive]}
+            onPress={() => setZoneType('big')}
+          >
+            <ThemedText style={zoneType === 'big' ? styles.zoneTextActive : styles.zoneText}>
+              大单区
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
+
+        {/* Zone Content */}
+        <View style={styles.zoneContent}>
+          <View style={styles.zoneHeader}>
+            <ThemedText variant="title" style={styles.zoneTitle}>
+              {zoneType === 'newbie' ? '新人区' : '大单区'}
+            </ThemedText>
+            <ThemedText variant="caption" style={styles.zoneDesc}>
+              单笔 {zoneType === 'newbie' ? '< 100' : '≥ 100'} BERA
+            </ThemedText>
+          </View>
+          
+          {renderBuyOrders()}
+        </View>
+      </ScrollView>
+
+      {/* 订单详情弹窗 */}
+      <Modal
+        visible={showOrderDetail}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowOrderDetail(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.orderDetailModal}>
+            <View style={styles.modalHeader}>
+              <ThemedText variant="title" style={styles.modalTitle}>订单详情</ThemedText>
+              <TouchableOpacity onPress={() => setShowOrderDetail(false)}>
+                <FontAwesome6 name="xmark" size={20} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
 
-            {/* Zone Content */}
-            <View style={styles.zoneContent}>
-              <View style={styles.zoneHeader}>
-                <ThemedText variant="title" style={styles.zoneTitle}>
-                  {zoneType === 'newbie' ? '新人区' : '大单区'}
+            {/* 状态筛选 */}
+            <ScrollView 
+              horizontal 
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterScroll}
+              contentContainerStyle={styles.filterContainer}
+            >
+              {ORDER_STATUS_FILTERS.map(filter => (
+                <TouchableOpacity
+                  key={filter.key}
+                  style={[styles.filterBtn, orderFilter === filter.key && styles.filterBtnActive]}
+                  onPress={() => setOrderFilter(filter.key)}
+                >
+                  <ThemedText style={orderFilter === filter.key ? styles.filterTextActive : styles.filterText}>
+                    {filter.label}
+                  </ThemedText>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {/* 订单列表 */}
+            <ScrollView style={styles.orderList}>
+              {getFilteredOrders().length > 0 ? getFilteredOrders().map((order) => {
+                const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.completed;
+                
+                return (
+                  <TouchableOpacity 
+                    key={order.id} 
+                    style={styles.orderCard}
+                    onPress={() => openOrderChat(order)}
+                  >
+                    <View style={styles.orderHeader}>
+                      <View style={styles.userInfo}>
+                        <View style={styles.avatar}>
+                          <FontAwesome6 name="arrow-right-arrow-left" size={14} color="#F59E0B" />
+                        </View>
+                        <View>
+                          <ThemedText variant="smallMedium" style={styles.userName}>
+                            交易订单
+                          </ThemedText>
+                          <ThemedText variant="caption" style={styles.orderTime}>
+                            {order.amount} ARA
+                          </ThemedText>
+                        </View>
+                      </View>
+                      <View style={[styles.statusBadge, { backgroundColor: statusInfo.bgColor }]}>
+                        <ThemedText variant="captionMedium" style={{ color: statusInfo.color }}>
+                          {statusInfo.label}
+                        </ThemedText>
+                      </View>
+                    </View>
+
+                    <View style={styles.orderDivider} />
+
+                    <View style={styles.orderDetails}>
+                      <View style={styles.orderDetailRow}>
+                        <ThemedText variant="caption" style={styles.detailLabel}>数量</ThemedText>
+                        <ThemedText variant="small" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+                      </View>
+                      <View style={styles.orderDetailRow}>
+                        <ThemedText variant="caption" style={styles.detailLabel}>单价</ThemedText>
+                        <ThemedText variant="small" style={styles.detailValue}>¥{order.price}</ThemedText>
+                      </View>
+                      <View style={styles.orderDetailRow}>
+                        <ThemedText variant="caption" style={styles.detailLabel}>总价</ThemedText>
+                        <ThemedText variant="smallMedium" style={styles.orderTotal}>¥{order.total_price}</ThemedText>
+                      </View>
+                    </View>
+
+                    <View style={styles.orderActionHint}>
+                      <ThemedText variant="caption" style={styles.actionHintText}>
+                        点击进入聊天 →
+                      </ThemedText>
+                    </View>
+                  </TouchableOpacity>
+                );
+              }) : (
+                <View style={styles.emptyContainer}>
+                  <FontAwesome6 name="receipt" size={40} color="#4B5563" />
+                  <ThemedText variant="small" style={styles.emptyText}>
+                    暂无订单
+                  </ThemedText>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* 聊天弹窗 */}
+      <Modal
+        visible={showChatModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowChatModal(false)}
+      >
+        <KeyboardAvoidingView 
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={styles.chatModal}>
+            {/* 聊天头部 */}
+            <View style={styles.chatHeader}>
+              <TouchableOpacity onPress={() => setShowChatModal(false)}>
+                <FontAwesome6 name="arrow-left" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+              <View style={styles.chatHeaderInfo}>
+                <ThemedText variant="smallMedium" style={styles.chatHeaderTitle}>
+                  订单聊天
                 </ThemedText>
-                <ThemedText variant="caption" style={styles.zoneDesc}>
-                  单笔 {zoneType === 'newbie' ? '< 100' : '≥ 100'} BERA
+                {selectedC2COrder && (
+                  <ThemedText variant="caption" style={styles.chatHeaderSubtitle}>
+                    {selectedC2COrder.amount} ARA · ¥{selectedC2COrder.total_price}
+                  </ThemedText>
+                )}
+              </View>
+              {selectedC2COrder && (
+                <View style={[styles.statusBadgeSmall, { 
+                  backgroundColor: STATUS_CONFIG[selectedC2COrder.status]?.bgColor || 'rgba(34,197,94,0.15)' 
+                }]}>
+                  <ThemedText variant="caption" style={{ 
+                    color: STATUS_CONFIG[selectedC2COrder.status]?.color || '#22C55E' 
+                  }}>
+                    {STATUS_CONFIG[selectedC2COrder.status]?.label || '已完成'}
+                  </ThemedText>
+                </View>
+              )}
+            </View>
+
+            {/* 订单操作按钮 */}
+            {selectedC2COrder && selectedC2COrder.status !== 'completed' && selectedC2COrder.status !== 'cancelled' && (
+              <View style={styles.chatActions}>
+                {selectedC2COrder.status === 'pending_payment' && (
+                  <>
+                    <TouchableOpacity 
+                      style={styles.chatActionBtn}
+                      onPress={() => handleConfirmPayment(selectedC2COrder.id)}
+                    >
+                      <FontAwesome6 name="check-circle" size={16} color="#22C55E" />
+                      <ThemedText variant="caption" style={styles.chatActionTextGreen}>确认付款</ThemedText>
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                      style={styles.chatActionBtn}
+                      onPress={() => handleCancelOrder(selectedC2COrder.id)}
+                    >
+                      <FontAwesome6 name="times-circle" size={16} color="#EF4444" />
+                      <ThemedText variant="caption" style={styles.chatActionTextRed}>取消订单</ThemedText>
+                    </TouchableOpacity>
+                  </>
+                )}
+                {selectedC2COrder.status === 'paid' && (
+                  <>
+                    <TouchableOpacity 
+                      style={[styles.chatActionBtn, styles.releaseBtn]}
+                      onPress={() => handleRelease(selectedC2COrder.id)}
+                    >
+                      <FontAwesome6 name="paper-plane" size={16} color="#FFFFFF" />
+                      <ThemedText variant="captionMedium" style={styles.chatActionTextWhite}>放币</ThemedText>
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                      style={styles.chatActionBtn}
+                      onPress={() => handleAppeal(selectedC2COrder.id)}
+                    >
+                      <FontAwesome6 name="exclamation-triangle" size={16} color="#F59E0B" />
+                      <ThemedText variant="caption" style={styles.chatActionTextYellow}>申诉</ThemedText>
+                    </TouchableOpacity>
+                  </>
+                )}
+                {selectedC2COrder.status === 'appealing' && (
+                  <View style={styles.appealingNotice}>
+                    <FontAwesome6 name="info-circle" size={14} color="#F59E0B" />
+                    <ThemedText variant="caption" style={styles.appealingText}>
+                      订单正在申诉中，请等待客服处理
+                    </ThemedText>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {/* 交易完成提示 */}
+            {selectedC2COrder && (selectedC2COrder.status === 'completed' || selectedC2COrder.status === 'cancelled') && (
+              <View style={styles.orderClosedNotice}>
+                <FontAwesome6 
+                  name={selectedC2COrder.status === 'completed' ? 'check-circle' : 'times-circle'} 
+                  size={16} 
+                  color={selectedC2COrder.status === 'completed' ? '#22C55E' : '#EF4444'} 
+                />
+                <ThemedText variant="caption" style={styles.orderClosedText}>
+                  交易已{selectedC2COrder.status === 'completed' ? '完成' : '取消'}，对话窗口已关闭
                 </ThemedText>
               </View>
-              
-              {renderBuyOrders()}
-            </View>
-          </>
-        )}
+            )}
 
-        {/* Completed Orders */}
-        {activeMainTab === 'completed' && (
-          <View style={styles.zoneContent}>
-            <View style={styles.zoneHeader}>
-              <ThemedText variant="title" style={styles.zoneTitle}>
-                订单记录
-              </ThemedText>
-              <ThemedText variant="caption" style={styles.zoneDesc}>
-                查看所有交易记录
-              </ThemedText>
-            </View>
-            
-            {renderCompletedOrders()}
+            {/* 消息列表 */}
+            <ScrollView 
+              ref={scrollViewRef}
+              style={styles.messageList}
+              contentContainerStyle={styles.messageListContent}
+              onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+            >
+              {loadingMessages ? (
+                <ActivityIndicator size="large" color="#F59E0B" style={{ marginTop: 20 }} />
+              ) : (
+                messages.map(renderChatMessage)
+              )}
+              {messages.length === 0 && !loadingMessages && (
+                <View style={styles.emptyMessages}>
+                  <ThemedText variant="caption" style={styles.emptyText}>
+                    暂无聊天记录
+                  </ThemedText>
+                </View>
+              )}
+            </ScrollView>
+
+            {/* 输入框 - 交易结束后禁用 */}
+            {selectedC2COrder && selectedC2COrder.status !== 'completed' && selectedC2COrder.status !== 'cancelled' ? (
+              <View style={styles.inputBar}>
+                <TextInput
+                  style={styles.messageInput}
+                  value={inputMessage}
+                  onChangeText={setInputMessage}
+                  placeholder="输入消息..."
+                  placeholderTextColor="#6B7280"
+                  multiline
+                  maxLength={500}
+                />
+                <TouchableOpacity 
+                  style={[styles.sendBtn, !inputMessage.trim() && styles.sendBtnDisabled]}
+                  onPress={handleSendMessage}
+                  disabled={!inputMessage.trim()}
+                >
+                  <FontAwesome6 name="paper-plane" size={18} color={inputMessage.trim() ? "#000000" : "#6B7280"} />
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.inputBarDisabled}>
+                <ThemedText variant="caption" style={styles.inputDisabledText}>
+                  交易已结束，无法发送消息
+                </ThemedText>
+              </View>
+            )}
           </View>
-        )}
-      </ScrollView>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* 发布求购弹窗 */}
       <Modal
@@ -488,7 +835,7 @@ export default function C2CScreen() {
         onRequestClose={() => setShowBuyModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={styles.formModal}>
             <View style={styles.modalHeader}>
               <ThemedText variant="title" style={styles.modalTitle}>发布求购</ThemedText>
               <TouchableOpacity onPress={() => setShowBuyModal(false)}>
@@ -553,7 +900,7 @@ export default function C2CScreen() {
         onRequestClose={() => setShowSellModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={styles.formModal}>
             <View style={styles.modalHeader}>
               <ThemedText variant="title" style={styles.modalTitle}>确认出售</ThemedText>
               <TouchableOpacity onPress={() => setShowSellModal(false)}>

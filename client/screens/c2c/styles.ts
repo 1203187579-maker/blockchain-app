@@ -44,26 +44,6 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
     },
     
-    // Main Tabs
-    mainTabs: {
-      flexDirection: 'row',
-      marginBottom: Spacing.lg,
-    },
-    mainTab: {
-      marginRight: Spacing.lg,
-    },
-    mainTabActive: {},
-    mainTabText: {
-      color: '#6B7280',
-      fontSize: 15,
-      fontWeight: '500',
-    },
-    mainTabTextActive: {
-      color: '#F59E0B',
-      fontSize: 15,
-      fontWeight: '600',
-    },
-    
     // Action Buttons
     actionButtons: {
       flexDirection: 'row',
@@ -241,6 +221,11 @@ export const createStyles = (theme: Theme) => {
       paddingVertical: 4,
       borderRadius: BorderRadius.md,
     },
+    statusBadgeSmall: {
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 2,
+      borderRadius: 6,
+    },
     
     // Sell Button in Card
     sellButton: {
@@ -256,18 +241,14 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
     },
     
-    // Release Button
-    releaseButton: {
-      backgroundColor: '#22C55E',
-      paddingVertical: Spacing.md,
-      borderRadius: BorderRadius.lg,
+    // Order Action Hint
+    orderActionHint: {
       alignItems: 'center',
       marginTop: Spacing.md,
     },
-    releaseButtonText: {
-      color: '#FFFFFF',
-      fontSize: 14,
-      fontWeight: '600',
+    actionHintText: {
+      color: '#F59E0B',
+      fontSize: 12,
     },
     
     // Empty State
@@ -288,30 +269,266 @@ export const createStyles = (theme: Theme) => {
       color: '#6B7280',
       fontSize: 14,
     },
+    emptyMessages: {
+      alignItems: 'center',
+      paddingVertical: Spacing['3xl'],
+    },
     
     // Modal
     modalOverlay: {
       flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.8)',
+      backgroundColor: 'rgba(0, 0, 0, 0.85)',
       justifyContent: 'flex-end',
     },
-    modalContent: {
+    
+    // Form Modal
+    formModal: {
       backgroundColor: '#1A1A1A',
       borderTopLeftRadius: BorderRadius.xl,
       borderTopRightRadius: BorderRadius.xl,
       padding: Spacing.xl,
       paddingBottom: Spacing['2xl'],
     },
+    
+    // Order Detail Modal
+    orderDetailModal: {
+      backgroundColor: '#1A1A1A',
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      maxHeight: '85%',
+    },
     modalHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: Spacing.xl,
+      padding: Spacing.xl,
+      borderBottomWidth: 1,
+      borderBottomColor: '#2A2A2A',
     },
     modalTitle: {
       color: '#FFFFFF',
       fontSize: 18,
       fontWeight: '600',
+    },
+    
+    // Filter
+    filterScroll: {
+      maxHeight: 50,
+    },
+    filterContainer: {
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      gap: Spacing.sm,
+    },
+    filterBtn: {
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.sm,
+      borderRadius: BorderRadius.lg,
+      backgroundColor: '#0D0D0D',
+    },
+    filterBtnActive: {
+      backgroundColor: '#F59E0B',
+    },
+    filterText: {
+      color: '#6B7280',
+      fontSize: 13,
+      fontWeight: '500',
+    },
+    filterTextActive: {
+      color: '#000000',
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    
+    // Order List
+    orderList: {
+      padding: Spacing.lg,
+    },
+    
+    // Chat Modal
+    chatModal: {
+      backgroundColor: '#0D0D0D',
+      borderTopLeftRadius: BorderRadius.xl,
+      borderTopRightRadius: BorderRadius.xl,
+      flex: 1,
+      maxHeight: '90%',
+    },
+    
+    // Chat Header
+    chatHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: Spacing.lg,
+      borderBottomWidth: 1,
+      borderBottomColor: '#1A1A1A',
+      gap: Spacing.md,
+    },
+    chatHeaderInfo: {
+      flex: 1,
+    },
+    chatHeaderTitle: {
+      color: '#FFFFFF',
+      fontSize: 16,
+    },
+    chatHeaderSubtitle: {
+      color: '#6B7280',
+      fontSize: 12,
+      marginTop: 2,
+    },
+    
+    // Chat Actions
+    chatActions: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      gap: Spacing.lg,
+      padding: Spacing.md,
+      backgroundColor: '#1A1A1A',
+    },
+    chatActionBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.sm,
+      borderRadius: BorderRadius.lg,
+      backgroundColor: '#0D0D0D',
+    },
+    releaseBtn: {
+      backgroundColor: '#22C55E',
+    },
+    chatActionTextGreen: {
+      color: '#22C55E',
+    },
+    chatActionTextRed: {
+      color: '#EF4444',
+    },
+    chatActionTextYellow: {
+      color: '#F59E0B',
+    },
+    chatActionTextWhite: {
+      color: '#FFFFFF',
+    },
+    
+    // Appealing Notice
+    appealingNotice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.lg,
+    },
+    appealingText: {
+      color: '#F59E0B',
+    },
+    
+    // Order Closed Notice
+    orderClosedNotice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: Spacing.sm,
+      padding: Spacing.md,
+      backgroundColor: '#1A1A1A',
+    },
+    orderClosedText: {
+      color: '#6B7280',
+    },
+    
+    // Message List
+    messageList: {
+      flex: 1,
+      backgroundColor: '#0D0D0D',
+    },
+    messageListContent: {
+      padding: Spacing.lg,
+      gap: Spacing.md,
+    },
+    
+    // System Message
+    systemMessage: {
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+    },
+    systemMessageText: {
+      color: '#6B7280',
+      fontSize: 12,
+      backgroundColor: '#1A1A1A',
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.md,
+    },
+    
+    // Message Bubble
+    messageBubble: {
+      maxWidth: '75%',
+      padding: Spacing.md,
+      borderRadius: BorderRadius.lg,
+    },
+    messageBubbleMine: {
+      alignSelf: 'flex-end',
+      backgroundColor: '#F59E0B',
+      borderBottomRightRadius: 4,
+    },
+    messageBubbleOther: {
+      alignSelf: 'flex-start',
+      backgroundColor: '#2A2A2A',
+      borderBottomLeftRadius: 4,
+    },
+    messageTextMine: {
+      color: '#000000',
+      fontSize: 14,
+    },
+    messageTextOther: {
+      color: '#FFFFFF',
+      fontSize: 14,
+    },
+    messageTime: {
+      color: 'rgba(255, 255, 255, 0.5)',
+      fontSize: 10,
+      marginTop: 4,
+      textAlign: 'right',
+    },
+    
+    // Input Bar
+    inputBar: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: Spacing.sm,
+      padding: Spacing.md,
+      backgroundColor: '#1A1A1A',
+    },
+    messageInput: {
+      flex: 1,
+      backgroundColor: '#0D0D0D',
+      borderRadius: BorderRadius.lg,
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      color: '#FFFFFF',
+      fontSize: 14,
+      maxHeight: 100,
+    },
+    sendBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: '#F59E0B',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    sendBtnDisabled: {
+      backgroundColor: '#2A2A2A',
+    },
+    
+    // Input Bar Disabled
+    inputBarDisabled: {
+      padding: Spacing.lg,
+      backgroundColor: '#1A1A1A',
+      alignItems: 'center',
+    },
+    inputDisabledText: {
+      color: '#6B7280',
     },
     
     // Form
