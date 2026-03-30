@@ -33,13 +33,11 @@ const TRANSACTION_TYPE_MAP: Record<string, { label: string; icon: string; isPosi
 // 筛选选项
 const FILTER_OPTIONS = [
   { key: 'all', label: '全部' },
-  { key: 'deposit', label: '充值' },
-  { key: 'withdraw', label: '提现' },
-  { key: 'transfer', label: '转账' },
   { key: 'stake', label: '质押' },
   { key: 'reward', label: '奖励' },
-  { key: 'c2c_buy', label: 'C2C买入' },
-  { key: 'c2c_sell', label: 'C2C卖出' },
+  { key: 'transfer', label: '转账' },
+  { key: 'deposit', label: '充值' },
+  { key: 'withdraw', label: '提现' },
 ];
 
 export default function TransactionsScreen() {
@@ -101,25 +99,40 @@ export default function TransactionsScreen() {
 
   const formatAmount = (amount: string, type: string) => {
     const config = getTypeConfig(type);
-    const prefix = config.isPositive ? '+' : '-';
-    return `${prefix}${Math.abs(parseFloat(amount)).toFixed(4)}`;
+    const num = Math.abs(parseFloat(amount));
+    if (num >= 1000000) {
+      return `${(num / 1000000).toFixed(2)}M`;
+    } else if (num >= 1000) {
+      return `${(num / 1000).toFixed(2)}K`;
+    }
+    return num.toFixed(4);
   };
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
-    return date.toLocaleString('zh-CN', {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) {
+      return `今天 ${date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
+    } else if (date.toDateString() === yesterday.toDateString()) {
+      return `昨天 ${date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+    return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) + 
+           ' ' + date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const getIconColor = (type: string) => {
+    const config = getTypeConfig(type);
+    return config.isPositive ? '#22C55E' : '#EF4444';
   };
 
   if (!isAuthenticated) {
     return (
-      <Screen backgroundColor={theme.backgroundRoot} statusBarStyle={isDark ? 'light' : 'dark'}>
+      <Screen backgroundColor="#000000" statusBarStyle="light">
         <View style={styles.emptyContainer}>
-          <FontAwesome6 name="lock" size={48} color={theme.textMuted} />
+          <FontAwesome6 name="lock" size={48} color="#6B7280" />
           <Text style={styles.emptyText}>请先登录</Text>
         </View>
       </Screen>
@@ -127,7 +140,7 @@ export default function TransactionsScreen() {
   }
 
   return (
-    <Screen backgroundColor={theme.backgroundRoot} statusBarStyle={isDark ? 'light' : 'dark'}>
+    <Screen backgroundColor="#000000" statusBarStyle="light">
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.scrollContent}
@@ -135,13 +148,13 @@ export default function TransactionsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={theme.primary}
+            tintColor="#F59E0B"
           />
         }
       >
         {/* 标题 */}
         <View style={styles.header}>
-          <ThemedText variant="h2" color={theme.textPrimary}>
+          <ThemedText variant="h2" style={{ color: '#FFFFFF' }}>
             交易记录
           </ThemedText>
         </View>
@@ -150,8 +163,8 @@ export default function TransactionsScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={styles.filterContainer}
-          contentContainerStyle={styles.filterContainer}
+          style={styles.filterScroll}
+          contentContainerStyle={styles.filterContent}
         >
           {FILTER_OPTIONS.map((option) => (
             <TouchableOpacity
@@ -177,11 +190,11 @@ export default function TransactionsScreen() {
         {/* 交易列表 */}
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={theme.primary} />
+            <ActivityIndicator size="large" color="#F59E0B" />
           </View>
         ) : transactions.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <FontAwesome6 name="receipt" size={48} color={theme.textMuted} style={styles.emptyIcon} />
+            <FontAwesome6 name="receipt" size={48} color="#6B7280" style={styles.emptyIcon} />
             <Text style={styles.emptyText}>暂无交易记录</Text>
           </View>
         ) : (
@@ -192,44 +205,38 @@ export default function TransactionsScreen() {
                 <View key={tx.id} style={styles.transactionCard}>
                   <View style={styles.transactionHeader}>
                     <View style={styles.typeContainer}>
-                      <View style={[styles.typeIcon, getTypeIconStyle(tx.type)]}>
+                      <View style={[styles.typeIconWrap, getTypeIconStyle(tx.type)]}>
                         <FontAwesome6
                           name={typeConfig.icon as any}
-                          size={16}
-                          color={typeConfig.isPositive ? theme.success : theme.error}
+                          size={18}
+                          color={getIconColor(tx.type)}
                         />
                       </View>
-                      <Text style={styles.typeText}>{typeConfig.label}</Text>
+                      <View style={styles.typeInfo}>
+                        <Text style={styles.typeText}>{typeConfig.label}</Text>
+                        <Text style={styles.dateText}>{formatDate(tx.created_at)}</Text>
+                      </View>
                     </View>
-                    <Text
-                      style={[
-                        styles.amountText,
-                        typeConfig.isPositive ? styles.amountPositive : styles.amountNegative,
-                      ]}
-                    >
-                      {formatAmount(tx.amount, tx.type)} {tx.token_symbol}
-                    </Text>
+                    <View style={styles.amountSection}>
+                      <Text
+                        style={[
+                          styles.amountText,
+                          typeConfig.isPositive ? styles.amountPositive : styles.amountNegative,
+                        ]}
+                      >
+                        {typeConfig.isPositive ? '+' : '-'}{formatAmount(tx.amount, tx.type)}
+                      </Text>
+                      <Text style={styles.tokenText}>{tx.token_symbol}</Text>
+                    </View>
                   </View>
 
-                  <View style={styles.transactionBody}>
-                    <View style={styles.detailRow}>
-                      <Text style={styles.detailLabel}>时间</Text>
-                      <Text style={styles.detailValue}>{formatDate(tx.created_at)}</Text>
-                    </View>
-                    {tx.note && (
-                      <View style={styles.detailRow}>
-                        <Text style={styles.detailLabel}>备注</Text>
-                        <Text style={styles.detailValue}>{tx.note}</Text>
-                      </View>
-                    )}
-                    <View style={styles.detailRow}>
-                      <Text style={styles.detailLabel}>状态</Text>
-                      <View style={styles.statusBadge}>
-                        <Text style={styles.statusText}>
-                          {tx.status === 'completed' ? '已完成' : tx.status === 'pending' ? '处理中' : '失败'}
-                        </Text>
-                      </View>
-                    </View>
+                  <View style={styles.statusBadge}>
+                    <Text style={styles.noteText}>
+                      {tx.note || '交易完成'}
+                    </Text>
+                    <Text style={styles.statusText}>
+                      {tx.status === 'completed' ? '已完成' : tx.status === 'pending' ? '处理中' : '失败'}
+                    </Text>
                   </View>
                 </View>
               );
