@@ -332,6 +332,7 @@ export const createStyles = (theme: Theme) => {
       borderTopLeftRadius: BorderRadius.xl,
       borderTopRightRadius: BorderRadius.xl,
       maxHeight: '85%',
+      flex: 1,
     },
     modalHeader: {
       flexDirection: 'row',
@@ -387,6 +388,7 @@ export const createStyles = (theme: Theme) => {
     
     // Order List
     orderList: {
+      flex: 1,
       paddingHorizontal: Spacing.lg,
       paddingBottom: Spacing.xl,
     },

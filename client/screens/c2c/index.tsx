@@ -424,16 +424,10 @@ export default function C2CScreen() {
   }
 
   // 渲染求购单列表
+  // 后端已根据 order_type (small/big) 筛选订单，前端无需额外过滤
   const renderBuyOrders = () => {
-    const filteredOrders = buyOrders.filter(order => {
-      const amount = parseFloat(order.amount) || 0;
-      if (zoneType === 'newbie') {
-        return amount < 100;
-      }
-      return amount >= 100;
-    });
-
-    if (filteredOrders.length === 0) {
+    // 直接使用后端返回的订单列表，无需再根据金额过滤
+    if (buyOrders.length === 0) {
       return (
         <View style={styles.emptyContainer}>
           <View style={styles.emptyIcon}>
@@ -446,7 +440,7 @@ export default function C2CScreen() {
       );
     }
 
-    return filteredOrders.map((order) => (
+    return buyOrders.map((order) => (
       <View key={order.id} style={styles.orderCard}>
         <View style={styles.orderHeader}>
           <View style={styles.userInfo}>
@@ -699,7 +693,7 @@ export default function C2CScreen() {
               {zoneType === 'newbie' ? '新人区' : '大单区'}
             </ThemedText>
             <ThemedText variant="caption" style={styles.zoneDesc}>
-              单笔 {zoneType === 'newbie' ? '< 100' : '≥ 100'} BERA
+              单笔 {zoneType === 'newbie' ? '< 10000' : '≥ 10000'} 元
             </ThemedText>
           </View>
           
