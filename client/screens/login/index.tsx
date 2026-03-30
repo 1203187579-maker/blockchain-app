@@ -7,7 +7,6 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
@@ -16,6 +15,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { createStyles } from './styles';
+import { showAlert, alert } from '@/utils/alert';
 
 type WalletMode = 'select' | 'create' | 'import' | 'backup';
 
@@ -60,7 +60,7 @@ export default function LoginScreen() {
 
   const handleBackupConfirm = () => {
     if (!backupConfirmChecked) {
-      Alert.alert('提示', '请确认已安全备份助记词');
+      showAlert('提示', '请确认已安全备份助记词');
       return;
     }
     // 备份确认后进入首页

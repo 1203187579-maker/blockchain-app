@@ -3,7 +3,6 @@ import {
   ScrollView, 
   View, 
   TouchableOpacity,
-  Alert,
   Modal,
   TextInput,
   ActivityIndicator,
@@ -17,6 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { walletApi, assetApi, priceApi, type Wallet, type Asset, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
+import { showAlert, alert, confirm } from '@/utils/alert';
 
 export default function WalletScreen() {
   const { theme } = useTheme();
@@ -71,7 +71,7 @@ export default function WalletScreen() {
 
   const handleCreateWallet = async () => {
     if (!modalPassword.trim()) {
-      Alert.alert('错误', '请输入支付密码');
+      showAlert('错误', '请输入支付密码');
       return;
     }
 
@@ -80,7 +80,7 @@ export default function WalletScreen() {
       const result = await walletApi.create(modalPassword);
       if (result.success && result.data) {
         setMnemonicBackup(result.data.wallet.mnemonic || null);
-        Alert.alert('成功', '钱包创建成功！请务必保存助记词', [
+        showAlert('成功', '钱包创建成功！请务必保存助记词', [
           { text: '确定', onPress: () => {
             setShowCreateModal(false);
             setModalPassword('');
@@ -88,10 +88,10 @@ export default function WalletScreen() {
           }}
         ]);
       } else {
-        Alert.alert('创建失败', result.error || '请稍后重试');
+        showAlert('创建失败', result.error || '请稍后重试');
       }
     } catch (error: any) {
-      Alert.alert('创建失败', error.message || '网络错误');
+      showAlert('创建失败', error.message || '网络错误');
     } finally {
       setSubmitting(false);
     }
@@ -99,11 +99,11 @@ export default function WalletScreen() {
 
   const handleImportWallet = async () => {
     if (!modalMnemonic.trim()) {
-      Alert.alert('错误', '请输入助记词');
+      showAlert('错误', '请输入助记词');
       return;
     }
     if (!modalPassword.trim()) {
-      Alert.alert('错误', '请输入支付密码');
+      showAlert('错误', '请输入支付密码');
       return;
     }
 
@@ -114,7 +114,7 @@ export default function WalletScreen() {
         password: modalPassword,
       });
       if (result.success) {
-        Alert.alert('成功', '钱包导入成功！', [
+        showAlert('成功', '钱包导入成功！', [
           { text: '确定', onPress: () => {
             setShowImportModal(false);
             setModalMnemonic('');
@@ -123,10 +123,10 @@ export default function WalletScreen() {
           }}
         ]);
       } else {
-        Alert.alert('导入失败', result.error || '请检查助记词是否正确');
+        showAlert('导入失败', result.error || '请检查助记词是否正确');
       }
     } catch (error: any) {
-      Alert.alert('导入失败', error.message || '网络错误');
+      showAlert('导入失败', error.message || '网络错误');
     } finally {
       setSubmitting(false);
     }
@@ -134,7 +134,7 @@ export default function WalletScreen() {
 
   const handleCopyAddress = () => {
     if (primaryWallet?.address) {
-      Alert.alert('复制成功', primaryWallet.address);
+      showAlert('复制成功', primaryWallet.address);
     }
   };
 

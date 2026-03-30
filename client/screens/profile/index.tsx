@@ -4,7 +4,6 @@ import {
   View, 
   TouchableOpacity, 
   RefreshControl,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -15,6 +14,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { createStyles } from './styles';
+import { confirm, alert } from '@/utils/alert';
 
 const MENU_ITEMS = [
   { icon: 'wallet', label: '我的钱包', route: '/wallet' },
@@ -48,33 +48,30 @@ export default function ProfileScreen() {
 
   const handleCopyReferralCode = () => {
     if (user?.referral_code) {
-      Alert.alert('复制成功', `推荐码: ${user.referral_code}`);
+      alert('复制成功', `推荐码: ${user.referral_code}`);
     }
   };
 
   const handleKYC = () => {
     if (user?.is_kyc_verified) {
-      Alert.alert('提示', '您已完成KYC认证');
+      alert('提示', '您已完成KYC认证');
     } else {
       router.push('/kyc');
     }
   };
 
   const handleLogout = () => {
-    Alert.alert(
+    confirm(
       '退出登录',
       '确定要退出登录吗？',
-      [
-        { text: '取消', style: 'cancel' },
-        { 
-          text: '确定', 
-          style: 'destructive',
-          onPress: async () => {
-            await logout();
-            router.replace('/login');
-          }
-        }
-      ]
+      async () => {
+        await logout();
+        router.replace('/login');
+      },
+      undefined,
+      '确定',
+      '取消',
+      true
     );
   };
 
@@ -82,7 +79,7 @@ export default function ProfileScreen() {
     if (route === '/education') {
       router.push('/education');
     } else {
-      Alert.alert('功能开发中', '该功能正在开发中，敬请期待');
+      alert('功能开发中', '该功能正在开发中，敬请期待');
     }
   };
 

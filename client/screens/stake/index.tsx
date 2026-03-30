@@ -7,7 +7,6 @@ import {
   Modal,
   TextInput,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -17,6 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { stakeApi, type StakeRecord } from '@/services/api';
+import { showAlert, alert, confirm } from '@/utils/alert';
 import { createStyles } from './styles';
 import MiningAnimation from '@/components/MiningAnimation';
 
@@ -104,11 +104,11 @@ export default function StakeScreen() {
 
   const handleStake = async () => {
     if (!stakeAmount || parseFloat(stakeAmount) <= 0) {
-      Alert.alert('错误', '请输入有效金额');
+      showAlert('错误', '请输入有效金额');
       return;
     }
     if (!stakePassword.trim()) {
-      Alert.alert('错误', '请输入支付密码');
+      showAlert('错误', '请输入支付密码');
       return;
     }
 
@@ -121,14 +121,14 @@ export default function StakeScreen() {
       });
 
       if (result.success) {
-        Alert.alert('成功', '质押成功！');
+        showAlert('成功', '质押成功！');
         setShowStakeModal(false);
         loadData();
       } else {
-        Alert.alert('质押失败', result.error || '请稍后重试');
+        showAlert('质押失败', result.error || '请稍后重试');
       }
     } catch (error: any) {
-      Alert.alert('质押失败', error.message || '网络错误');
+      showAlert('质押失败', error.message || '网络错误');
     } finally {
       setSubmitting(false);
     }
@@ -136,7 +136,7 @@ export default function StakeScreen() {
 
   const handleClaimRewards = async () => {
     if (parseFloat(pendingRewards) <= 0) {
-      Alert.alert('提示', '暂无可领取收益');
+      showAlert('提示', '暂无可领取收益');
       return;
     }
 
@@ -144,20 +144,20 @@ export default function StakeScreen() {
     try {
       const result = await stakeApi.claim();
       if (result.success) {
-        Alert.alert('成功', `已领取 ${result.data?.claimed_amount || pendingRewards} ARA`);
+        showAlert('成功', `已领取 ${result.data?.claimed_amount || pendingRewards} ARA`);
         loadData();
       } else {
-        Alert.alert('领取失败', result.error || '请稍后重试');
+        showAlert('领取失败', result.error || '请稍后重试');
       }
     } catch (error: any) {
-      Alert.alert('领取失败', error.message || '网络错误');
+      showAlert('领取失败', error.message || '网络错误');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleRedeem = async (recordId: string) => {
-    Alert.alert(
+    showAlert(
       '赎回确认',
       '确定要赎回该质押吗？',
       [
@@ -168,13 +168,13 @@ export default function StakeScreen() {
             try {
               const result = await stakeApi.redeem(recordId, '');
               if (result.success) {
-                Alert.alert('成功', '赎回成功！');
+                showAlert('成功', '赎回成功！');
                 loadData();
               } else {
-                Alert.alert('赎回失败', result.error || '请稍后重试');
+                showAlert('赎回失败', result.error || '请稍后重试');
               }
             } catch (error: any) {
-              Alert.alert('赎回失败', error.message || '网络错误');
+              showAlert('赎回失败', error.message || '网络错误');
             }
           }
         }

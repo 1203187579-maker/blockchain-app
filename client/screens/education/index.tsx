@@ -3,7 +3,6 @@ import {
   ScrollView, 
   View, 
   TouchableOpacity,
-  Alert,
 } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
@@ -11,6 +10,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { createStyles } from './styles';
+import { alert } from '@/utils/alert';
 
 interface ArticleItem {
   id: string;
@@ -158,7 +158,7 @@ export default function EducationScreen() {
   const handleArticlePress = (article: ArticleItem) => {
     // 可以跳转到详情页或显示Modal
     // 这里简化处理，直接显示内容
-    Alert.alert(article.title, article.content);
+    alert(article.title, article.content);
   };
 
   return (

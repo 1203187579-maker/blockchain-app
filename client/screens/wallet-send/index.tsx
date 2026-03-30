@@ -5,7 +5,6 @@ import {
   TextInput,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
@@ -13,6 +12,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { assetApi, priceApi, type Asset, type TokenPrice } from '@/services/api';
+import { showAlert, alert } from '@/utils/alert';
 import { createStyles } from './styles';
 
 const TOKENS = ['USDT', 'BTC', 'ETH', 'PLATFORM'];
@@ -63,19 +63,19 @@ export default function SendScreen() {
 
   const handleSend = async () => {
     if (!toAddress.trim()) {
-      Alert.alert('错误', '请输入收款地址');
+      showAlert('错误', '请输入收款地址');
       return;
     }
     if (!amount || parseFloat(amount) <= 0) {
-      Alert.alert('错误', '请输入有效金额');
+      showAlert('错误', '请输入有效金额');
       return;
     }
     if (parseFloat(amount) > balance) {
-      Alert.alert('错误', '余额不足');
+      showAlert('错误', '余额不足');
       return;
     }
     if (!password.trim()) {
-      Alert.alert('错误', '请输入支付密码');
+      showAlert('错误', '请输入支付密码');
       return;
     }
 
@@ -89,14 +89,14 @@ export default function SendScreen() {
       });
 
       if (result.success) {
-        Alert.alert('成功', '转账已提交', [
+        showAlert('成功', '转账已提交', [
           { text: '确定', onPress: () => router.back() }
         ]);
       } else {
-        Alert.alert('转账失败', result.error || '请稍后重试');
+        showAlert('转账失败', result.error || '请稍后重试');
       }
     } catch (error: any) {
-      Alert.alert('转账失败', error.message || '网络错误');
+      showAlert('转账失败', error.message || '网络错误');
     } finally {
       setSubmitting(false);
     }

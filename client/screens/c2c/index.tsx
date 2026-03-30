@@ -6,7 +6,6 @@ import {
   RefreshControl,
   TextInput,
   ActivityIndicator,
-  Alert,
   Modal,
   KeyboardAvoidingView,
   Platform,
@@ -18,6 +17,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
+import { showAlert, alert, confirm } from '@/utils/alert';
 import { c2cApi, type BuyOrder, type C2COrder, type ChatMessage } from '@/services/api';
 import { createStyles } from './styles';
 
@@ -162,7 +162,7 @@ export default function C2CScreen() {
       }
     } catch (error) {
       console.error('Send message error:', error);
-      Alert.alert('发送失败', '消息发送失败，请重试');
+      showAlert('发送失败', '消息发送失败，请重试');
     }
   };
 
@@ -182,15 +182,15 @@ export default function C2CScreen() {
       setSubmitting(true);
       const result = await c2cApi.sell(selectedOrder.id);
       if (result.success) {
-        Alert.alert('成功', '订单已创建，请等待买家付款');
+        showAlert('成功', '订单已创建，请等待买家付款');
         setShowSellModal(false);
         setSelectedOrder(null);
         loadData();
       } else {
-        Alert.alert('出售失败', result.error || '请稀后重试');
+        showAlert('出售失败', result.error || '请稀后重试');
       }
     } catch (error: any) {
-      Alert.alert('出售失败', error.message || '网络错误');
+      showAlert('出售失败', error.message || '网络错误');
     } finally {
       setSubmitting(false);
     }
@@ -198,7 +198,7 @@ export default function C2CScreen() {
 
   // 放币操作
   const handleRelease = async (orderId: string) => {
-    Alert.alert(
+    showAlert(
       '放币确认',
       '确定要放币吗？此操作不可撤销。',
       [
@@ -209,15 +209,15 @@ export default function C2CScreen() {
             try {
               const result = await c2cApi.release(orderId);
               if (result.success) {
-                Alert.alert('成功', '已放币，交易完成');
+                showAlert('成功', '已放币，交易完成');
                 setShowChatModal(false);
                 setShowOrderDetail(false);
                 loadData();
               } else {
-                Alert.alert('放币失败', result.error || '请稀后重试');
+                showAlert('放币失败', result.error || '请稀后重试');
               }
             } catch (error: any) {
-              Alert.alert('放币失败', error.message || '网络错误');
+              showAlert('放币失败', error.message || '网络错误');
             }
           }
         }
@@ -227,7 +227,7 @@ export default function C2CScreen() {
 
   // 确认付款
   const handleConfirmPayment = async (orderId: string) => {
-    Alert.alert(
+    showAlert(
       '确认付款',
       '确定已收到付款吗？',
       [
@@ -238,16 +238,16 @@ export default function C2CScreen() {
             try {
               const result = await c2cApi.confirmPayment(orderId);
               if (result.success) {
-                Alert.alert('成功', '已确认付款');
+                showAlert('成功', '已确认付款');
                 loadData();
                 if (selectedC2COrder) {
                   loadMessages(selectedC2COrder.id);
                 }
               } else {
-                Alert.alert('确认失败', result.error || '请稀后重试');
+                showAlert('确认失败', result.error || '请稀后重试');
               }
             } catch (error: any) {
-              Alert.alert('确认失败', error.message || '网络错误');
+              showAlert('确认失败', error.message || '网络错误');
             }
           }
         }
@@ -257,7 +257,7 @@ export default function C2CScreen() {
 
   // 取消订单
   const handleCancelOrder = async (orderId: string) => {
-    Alert.alert(
+    showAlert(
       '取消订单',
       '确定要取消此订单吗？',
       [
@@ -269,15 +269,15 @@ export default function C2CScreen() {
             try {
               const result = await c2cApi.cancel(orderId);
               if (result.success) {
-                Alert.alert('成功', '订单已取消');
+                showAlert('成功', '订单已取消');
                 setShowChatModal(false);
                 setShowOrderDetail(false);
                 loadData();
               } else {
-                Alert.alert('取消失败', result.error || '请稀后重试');
+                showAlert('取消失败', result.error || '请稀后重试');
               }
             } catch (error: any) {
-              Alert.alert('取消失败', error.message || '网络错误');
+              showAlert('取消失败', error.message || '网络错误');
             }
           }
         }
@@ -287,7 +287,7 @@ export default function C2CScreen() {
 
   // 卖家发起申诉
   const handleAppeal = async (orderId: string) => {
-    Alert.alert(
+    showAlert(
       '发起申诉',
       '确定要对此订单发起申诉吗？客服将介入处理。',
       [
@@ -299,13 +299,13 @@ export default function C2CScreen() {
             try {
               const result = await c2cApi.appeal(orderId, '卖家发起申诉');
               if (result.success) {
-                Alert.alert('成功', '申诉已提交，请等待处理');
+                showAlert('成功', '申诉已提交，请等待处理');
                 loadData();
               } else {
-                Alert.alert('申诉失败', result.error || '请稀后重试');
+                showAlert('申诉失败', result.error || '请稀后重试');
               }
             } catch (error: any) {
-              Alert.alert('申诉失败', error.message || '网络错误');
+              showAlert('申诉失败', error.message || '网络错误');
             }
           }
         }
@@ -315,7 +315,7 @@ export default function C2CScreen() {
 
   // 卖家取消申诉
   const handleCancelAppeal = async (orderId: string) => {
-    Alert.alert(
+    showAlert(
       '取消申诉',
       '确定要取消申诉吗？订单将恢复正常状态。',
       [
@@ -326,13 +326,13 @@ export default function C2CScreen() {
             try {
               const result = await c2cApi.cancelAppeal(orderId);
               if (result.success) {
-                Alert.alert('成功', '申诉已取消');
+                showAlert('成功', '申诉已取消');
                 loadData();
               } else {
-                Alert.alert('取消失败', result.error || '请稀后重试');
+                showAlert('取消失败', result.error || '请稀后重试');
               }
             } catch (error: any) {
-              Alert.alert('取消失败', error.message || '网络错误');
+              showAlert('取消失败', error.message || '网络错误');
             }
           }
         }
@@ -342,7 +342,7 @@ export default function C2CScreen() {
 
   // 取消求购单
   const handleCancelBuyOrder = async (orderId: string) => {
-    Alert.alert(
+    showAlert(
       '取消求购',
       '确定要取消此求购单吗？',
       [
@@ -354,13 +354,13 @@ export default function C2CScreen() {
             try {
               const result = await c2cApi.cancelBuyOrder(orderId);
               if (result.success) {
-                Alert.alert('成功', '求购单已取消');
+                showAlert('成功', '求购单已取消');
                 loadData();
               } else {
-                Alert.alert('取消失败', result.error || '请稀后重试');
+                showAlert('取消失败', result.error || '请稀后重试');
               }
             } catch (error: any) {
-              Alert.alert('取消失败', error.message || '网络错误');
+              showAlert('取消失败', error.message || '网络错误');
             }
           }
         }
@@ -371,7 +371,7 @@ export default function C2CScreen() {
   // 发布买单
   const handleCreateBuyOrder = async () => {
     if (!buyAmount || parseFloat(buyAmount) <= 0) {
-      Alert.alert('错误', '请输入有效数量');
+      showAlert('错误', '请输入有效数量');
       return;
     }
 
@@ -384,15 +384,15 @@ export default function C2CScreen() {
       });
 
       if (result.success) {
-        Alert.alert('成功', '买单发布成功！');
+        showAlert('成功', '买单发布成功！');
         setBuyAmount('');
         setShowBuyModal(false);
         loadData();
       } else {
-        Alert.alert('发布失败', result.error || '请稀后重试');
+        showAlert('发布失败', result.error || '请稀后重试');
       }
     } catch (error: any) {
-      Alert.alert('发布失败', error.message || '网络错误');
+      showAlert('发布失败', error.message || '网络错误');
     } finally {
       setSubmitting(false);
     }
@@ -656,7 +656,7 @@ export default function C2CScreen() {
                 setSelectedOrder(buyOrders[0]);
                 setShowSellModal(true);
               } else {
-                Alert.alert('提示', '当前没有可出售的求购单');
+                showAlert('提示', '当前没有可出售的求购单');
               }
             }}
           >

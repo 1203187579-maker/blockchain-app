@@ -1,16 +1,17 @@
 import React, { useMemo } from 'react';
-import { View, TouchableOpacity, Alert } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { Spacing, BorderRadius } from '@/constants/theme';
+import { alert } from '@/utils/alert';
 
 export default function KYCScreen() {
   const { theme } = useTheme();
 
   const handleStartKYC = () => {
-    Alert.alert('KYC认证', '即将开始人脸识别验证');
+    alert('KYC认证', '即将开始人脸识别验证');
   };
 
   return (

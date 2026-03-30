@@ -3,7 +3,6 @@ import {
   View, 
   TouchableOpacity, 
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
@@ -12,6 +11,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { walletApi, type Wallet } from '@/services/api';
 import { createStyles } from './styles';
+import { alert } from '@/utils/alert';
 
 export default function ReceiveScreen() {
   const { theme } = useTheme();
@@ -41,7 +41,7 @@ export default function ReceiveScreen() {
   const handleCopyAddress = () => {
     if (wallet?.address) {
       // 使用 Clipboard API 复制
-      Alert.alert('复制成功', `地址已复制: ${wallet.address}`);
+      alert('复制成功', `地址已复制: ${wallet.address}`);
     }
   };
 
