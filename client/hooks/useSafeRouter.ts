@@ -94,7 +94,19 @@ export function useSafeRouter() {
   const router = useExpoRouter();
   const rawParams = useExpoParams<Record<string, string | string[]>>();
 
+  /**
+   * push - 跳转到新页面
+   * @param pathname - 路由路径（可以是完整路径如 '/chat/123' 或路由名如 '/chat/[groupId]'）
+   * @param params - 可选参数（当 pathname 不包含动态参数值时使用）
+   */
   const push = (pathname: string, params: Record<string, unknown> = {}) => {
+    // 如果路径中不包含 [ 说明是完整路径，直接使用原生 router.push
+    // 这样可以正确处理动态路由如 /chat/123
+    if (!pathname.includes('[')) {
+      router.push(pathname as `/${string}`);
+      return;
+    }
+    // 否则使用 payload 模式传递参数
     const encodedPayload = serializeParams(params);
     router.push({
       pathname: pathname as `/${string}`,

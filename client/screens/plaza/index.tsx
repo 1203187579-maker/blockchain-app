@@ -213,7 +213,7 @@ export default function PlazaScreen() {
   const renderConversation = ({ item }: { item: Conversation }) => (
     <TouchableOpacity
       style={styles.conversationItem}
-      onPress={() => item.type === 'group' && router.push('/chat/[groupId]', { groupId: item.id })}
+      onPress={() => item.type === 'group' && router.push(`/chat/${item.id}` as `/${string}`)}
       activeOpacity={0.7}
     >
       {/* 头像 */}
