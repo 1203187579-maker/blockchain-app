@@ -24,6 +24,7 @@ export default function HomeScreen() {
   
   const [assets, setAssets] = useState<Asset[]>([]);
   const [prices, setPrices] = useState<TokenPrice[]>([]);
+  const [totalValueUsd, setTotalValueUsd] = useState<string>('0');
   const [stakeConfig, setStakeConfig] = useState<any[]>([]);
   const [walletAddress, setWalletAddress] = useState<string>('');
   const [loading, setLoading] = useState(true);
@@ -55,6 +56,7 @@ export default function HomeScreen() {
 
       if (assetsResult.success && assetsResult.data) {
         setAssets(assetsResult.data.assets);
+        setTotalValueUsd(assetsResult.data.total_value_usd || '0');
       }
       if (pricesResult.success && pricesResult.data) {
         setPrices(pricesResult.data.prices);
@@ -85,16 +87,10 @@ export default function HomeScreen() {
     setRefreshing(false);
   }, [loadData, refreshUser]);
 
-  // 计算总资产
+  // 计算总资产（使用后端返回的值）
   const totalBalance = useMemo(() => {
-    if (!prices.length || !assets.length) return 0;
-    
-    return assets.reduce((sum, asset) => {
-      const price = prices.find(p => p.token_symbol === asset.token_symbol);
-      const priceUsd = price ? parseFloat(price.price_usd) : 0;
-      return sum + parseFloat(asset.balance) * priceUsd;
-    }, 0);
-  }, [assets, prices]);
+    return parseFloat(totalValueUsd);
+  }, [totalValueUsd]);
 
   // 显示加载状态
   if (authLoading || loading) {
@@ -223,9 +219,8 @@ export default function HomeScreen() {
           {assets.length > 0 ? (
             <>
               {displayAssets.map((asset) => {
-                const price = prices.find(p => p.token_symbol === asset.token_symbol);
                 const balance = parseFloat(asset.balance);
-                const value = balance * (price ? parseFloat(price.price_usd) : 0);
+                const valueUsd = parseFloat((asset as any).value_usd || '0');
                 
                 return (
                   <View key={asset.id} style={styles.tokenItem}>
@@ -260,7 +255,7 @@ export default function HomeScreen() {
                         {balance.toFixed(4)}
                       </ThemedText>
                       <ThemedText variant="caption" style={styles.tokenValue}>
-                        ${value.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        ${valueUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </ThemedText>
                     </View>
                   </View>

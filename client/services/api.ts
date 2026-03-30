@@ -53,6 +53,9 @@ export interface Asset {
   token_symbol: string;
   balance: string;
   frozen_balance: string;
+  price_usd?: string;
+  value_usd?: string;
+  change_24h?: string;
 }
 
 export interface StakeRecord {
@@ -291,7 +294,7 @@ export const assetApi = {
    * GET /api/v1/assets
    */
   getList: () =>
-    request<{ assets: Asset[] }>('/assets'),
+    request<{ assets: Asset[]; total_value_usd: string }>('/assets'),
 
   /**
    * 获取指定代币资产
