@@ -319,14 +319,10 @@ router.get('/my-orders', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
-    // 构建查询
+    // 构建查询 - 简单查询，不使用JOIN
     let query = client
       .from('c2c_orders')
-      .select(`
-        *,
-        buyer:users!c2c_orders_buyer_id_fkey(id, phone, nickname, avatar_url),
-        seller:users!c2c_orders_seller_id_fkey(id, phone, nickname, avatar_url)
-      `, { count: 'exact' })
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
 
@@ -346,9 +342,29 @@ router.get('/my-orders', async (req: Request, res: Response) => {
     const { data: orders, count, error } = await query;
 
     if (error) throw error;
+    
+    // 手动获取用户信息
+    const userIds = [...new Set([
+      ...(orders?.map((o: any) => o.buyer_id).filter(Boolean) || []),
+      ...(orders?.map((o: any) => o.seller_id).filter(Boolean) || [])
+    ])];
+    
+    const { data: users } = userIds.length > 0 ? await client
+      .from('users')
+      .select('id, phone, nickname, avatar_url')
+      .in('id', userIds) : { data: [] };
+    
+    const userMap = new Map((users || []).map((u: any) => [u.id, u]));
+    
+    // 组装结果
+    const ordersWithUsers = (orders || []).map((o: any) => ({
+      ...o,
+      buyer: userMap.get(o.buyer_id) || null,
+      seller: userMap.get(o.seller_id) || null,
+    }));
 
     res.json(successResponse({
-      orders,
+      orders: ordersWithUsers,
       total: count,
       page: parseInt(req.query.page as string) || 1,
       limit,
