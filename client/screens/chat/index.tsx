@@ -10,6 +10,7 @@ import {
   FlatList,
 } from 'react-native';
 import { useSafeSearchParams } from '@/hooks/useSafeRouter';
+import { Link } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -299,12 +300,11 @@ export default function ChatScreen() {
             >
               <FontAwesome6 name="envelope" size={20} color="#F59E0B" />
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => router.push('/group-settings', { groupId })}
-            >
-              <FontAwesome6 name="ellipsis-vertical" size={20} color="#FFFFFF" />
-            </TouchableOpacity>
+            <Link href={`/group-settings/${groupId}`} asChild>
+              <TouchableOpacity style={styles.actionButton}>
+                <FontAwesome6 name="ellipsis-vertical" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+            </Link>
           </View>
         </View>
 

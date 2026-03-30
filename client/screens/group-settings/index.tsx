@@ -81,6 +81,8 @@ export default function GroupSettingsScreen() {
   const params = useSafeSearchParams<{ groupId: string }>();
   const { user } = useAuth();
 
+  const groupId = params.groupId;
+
   const [group, setGroup] = useState<GroupInfo | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [bots, setBots] = useState<GroupBot[]>([]);
@@ -118,8 +120,6 @@ export default function GroupSettingsScreen() {
 
   const [nicknameModalVisible, setNicknameModalVisible] = useState(false);
   const [nickname, setNickname] = useState('');
-
-  const groupId = params.groupId;
 
   const fetchData = useCallback(async () => {
     if (!groupId) {
