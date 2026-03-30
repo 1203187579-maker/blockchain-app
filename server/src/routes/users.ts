@@ -6,12 +6,16 @@ import {
   generateId, 
   generateReferralCode, 
   generateToken,
-  generateWalletAddress,
-  generateMnemonic,
-  encryptMnemonic,
   successResponse, 
   errorResponse 
 } from '../utils';
+import {
+  generateMnemonicPhrase,
+  validateMnemonic,
+  derivePrivateKeyFromMnemonic,
+  getAddressFromPrivateKey,
+  encryptData,
+} from '../utils/wallet';
 
 const router = Router();
 
@@ -31,10 +35,12 @@ router.post('/wallet-create', async (req: Request, res: Response) => {
 
     const client = getSupabaseClient();
 
-    // 生成钱包信息
-    const mnemonic = generateMnemonic();
-    const address = generateWalletAddress();
-    const encryptedMnemonic = encryptMnemonic(mnemonic, password);
+    // 生成钱包信息 - 使用真实的加密方法
+    const mnemonic = generateMnemonicPhrase();
+    const privateKey = derivePrivateKeyFromMnemonic(mnemonic);
+    const address = getAddressFromPrivateKey(privateKey);
+    const encryptedMnemonic = encryptData(mnemonic, password);
+    const encryptedPrivateKey = encryptData(privateKey, password);
 
     // 检查地址是否已存在
     const { data: existingWallet } = await client
@@ -86,6 +92,7 @@ router.post('/wallet-create', async (req: Request, res: Response) => {
         wallet_type: 'created',
         address,
         encrypted_mnemonic: encryptedMnemonic,
+        encrypted_private_key: encryptedPrivateKey,
         is_primary: true,
       });
 
@@ -164,10 +171,41 @@ router.post('/wallet-import', async (req: Request, res: Response) => {
 
     const client = getSupabaseClient();
 
-    // 根据助记词/私钥生成确定的钱包地址
-    // 实际应用中应该从助记词派生地址，这里简化处理
-    const address = generateWalletAddress();
-    const encryptedMnemonic = mnemonic ? encryptMnemonic(mnemonic, password) : null;
+    let address: string;
+    let derivedPrivateKey: string;
+    let derivedMnemonic: string | null = null;
+    let walletType: 'imported_mnemonic' | 'imported_private_key';
+
+    if (mnemonic) {
+      // 验证助记词
+      const trimmedMnemonic = mnemonic.trim().toLowerCase();
+      if (!validateMnemonic(trimmedMnemonic)) {
+        return res.status(400).json(errorResponse('助记词无效，请检查是否正确'));
+      }
+      
+      derivedMnemonic = trimmedMnemonic;
+      derivedPrivateKey = derivePrivateKeyFromMnemonic(trimmedMnemonic);
+      address = getAddressFromPrivateKey(derivedPrivateKey);
+      walletType = 'imported_mnemonic';
+    } else {
+      // 私钥导入
+      let pk = private_key.trim();
+      if (!pk.startsWith('0x')) {
+        pk = '0x' + pk;
+      }
+      
+      try {
+        address = getAddressFromPrivateKey(pk);
+        derivedPrivateKey = pk;
+      } catch (e) {
+        return res.status(400).json(errorResponse('私钥格式无效'));
+      }
+      walletType = 'imported_private_key';
+    }
+
+    // 加密存储
+    const encryptedMnemonic = derivedMnemonic ? encryptData(derivedMnemonic, password) : null;
+    const encryptedPrivateKey = encryptData(derivedPrivateKey, password);
 
     // 查找钱包是否已存在
     const { data: existingWallet } = await client
@@ -209,10 +247,10 @@ router.post('/wallet-import', async (req: Request, res: Response) => {
         .insert({
           id: walletId,
           user_id: userId,
-          wallet_type: 'imported',
+          wallet_type: walletType,
           address,
           encrypted_mnemonic: encryptedMnemonic,
-          encrypted_private_key: private_key ? encryptMnemonic(private_key, password) : null,
+          encrypted_private_key: encryptedPrivateKey,
           is_primary: true,
         });
 

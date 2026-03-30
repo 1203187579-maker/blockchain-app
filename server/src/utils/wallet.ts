@@ -90,11 +90,21 @@ export const encryptData = (data: string, password: string): string => {
 
 /**
  * 解密数据
+ * 支持两种格式：
+ * 1. 新格式（AES-256-GCM）：salt:iv:authTag:encrypted
+ * 2. 旧格式（base64）：直接 base64 编码
  */
 export const decryptData = (encryptedData: string, password: string): string => {
   const parts = encryptedData.split(':');
+  
+  // 如果不是 4 部分，可能是旧格式（base64 编码）
   if (parts.length !== 4) {
-    throw new Error('无效的加密数据格式');
+    try {
+      // 尝试作为 base64 解码（旧格式）
+      return Buffer.from(encryptedData, 'base64').toString('utf-8');
+    } catch (e) {
+      throw new Error('无效的加密数据格式');
+    }
   }
   
   const salt = Buffer.from(parts[0], 'hex');

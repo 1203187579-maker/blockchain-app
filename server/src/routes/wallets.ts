@@ -374,21 +374,39 @@ router.post('/export-private-key', async (req: Request, res: Response) => {
       return res.status(404).json(errorResponse('钱包不存在'));
     }
 
-    if (!wallet.encrypted_private_key) {
-      return res.status(400).json(errorResponse('私钥不存在'));
-    }
+    let privateKey: string;
 
-    // 解密私钥
-    try {
-      const privateKey = decryptData(wallet.encrypted_private_key, password);
-      
-      res.json(successResponse({
-        private_key: privateKey,
-        address: wallet.address,
-      }));
-    } catch (e) {
-      return res.status(400).json(errorResponse('支付密码错误'));
+    // 如果有加密的私钥，直接解密
+    if (wallet.encrypted_private_key) {
+      try {
+        privateKey = decryptData(wallet.encrypted_private_key, password);
+      } catch (e) {
+        return res.status(400).json(errorResponse('支付密码错误'));
+      }
+    } 
+    // 如果没有私钥但有助记词，从助记词派生私钥
+    else if (wallet.encrypted_mnemonic) {
+      try {
+        const mnemonic = decryptData(wallet.encrypted_mnemonic, password);
+        privateKey = derivePrivateKeyFromMnemonic(mnemonic);
+        
+        // 顺便存储私钥，方便下次使用
+        const encryptedPrivateKey = encryptData(privateKey, password);
+        await client
+          .from('wallets')
+          .update({ encrypted_private_key: encryptedPrivateKey })
+          .eq('id', wallet.id);
+      } catch (e) {
+        return res.status(400).json(errorResponse('支付密码错误'));
+      }
+    } else {
+      return res.status(400).json(errorResponse('该钱包无私钥和助记词，无法导出'));
     }
+    
+    res.json(successResponse({
+      private_key: privateKey,
+      address: wallet.address,
+    }));
   } catch (error: any) {
     console.error('Export private key error:', error);
     res.status(500).json(errorResponse(error.message || '导出失败'));
