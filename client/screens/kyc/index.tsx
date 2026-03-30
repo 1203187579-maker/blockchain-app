@@ -52,6 +52,51 @@ export default function KYCScreen() {
     fetchKYCStatus();
   }, []);
 
+  // 检查用户是否已通过KYC - 已通过的直接拒绝重新提交
+  useEffect(() => {
+    if (user?.is_kyc_verified && kycStatus.status !== 'approved') {
+      setKycStatus({ status: 'approved' });
+      setStep('result');
+    }
+  }, [user?.is_kyc_verified]);
+
+  const fetchKYCStatus = async () => {
+    // 如果用户已通过KYC，不需要再查询，直接显示已认证状态
+    if (user?.is_kyc_verified) {
+      setKycStatus({ status: 'approved' });
+      setStep('result');
+      setLoading(false);
+      return;
+    }
+    
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      
+      const response = await fetch(`${baseUrl}/api/v1/kyc/status`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      
+      const data = await response.json();
+      if (data.success && data.data) {
+        setKycStatus({
+          status: data.data.status || 'none',
+          reject_reason: data.data.reject_reason,
+          submitted_at: data.data.submitted_at,
+        });
+        
+        // 如果已通过或审核中，直接显示结果
+        if (data.data.status === 'approved' || data.data.status === 'pending') {
+          setStep('result');
+        }
+      }
+    } catch (error) {
+      console.error('Fetch KYC status error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // 活体检测自动倒计时
   useEffect(() => {
     if (step !== 'liveness') return;
@@ -88,35 +133,6 @@ export default function KYCScreen() {
     
     return () => clearInterval(timer);
   }, [step, currentActionIndex]);
-
-  const fetchKYCStatus = async () => {
-    try {
-      const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
-      
-      const response = await fetch(`${baseUrl}/api/v1/kyc/status`, {
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
-      
-      const data = await response.json();
-      if (data.success && data.data) {
-        setKycStatus({
-          status: data.data.status || 'none',
-          reject_reason: data.data.reject_reason,
-          submitted_at: data.data.submitted_at,
-        });
-        
-        // 如果已通过，直接显示结果
-        if (data.data.status === 'approved') {
-          setStep('result');
-        }
-      }
-    } catch (error) {
-      console.error('Fetch KYC status error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // 开始活体检测
   const startLiveness = async () => {
