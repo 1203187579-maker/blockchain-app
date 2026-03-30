@@ -113,6 +113,7 @@ export interface C2COrder {
   price: string;
   total_price: string;
   status: 'pending_payment' | 'paid' | 'completed' | 'cancelled' | 'appealing';
+  payment_proof?: string;
   created_at: string;
 }
 

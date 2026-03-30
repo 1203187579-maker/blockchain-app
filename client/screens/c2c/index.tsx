@@ -971,6 +971,44 @@ export default function C2CScreen() {
               )}
             </View>
 
+            {/* 订单详情区域 */}
+            {selectedC2COrder && (
+              <View style={styles.orderDetails}>
+                <View style={styles.orderDetailRow}>
+                  <ThemedText variant="caption" style={styles.detailLabel}>数量</ThemedText>
+                  <ThemedText variant="smallMedium" style={styles.detailValue}>{selectedC2COrder.amount} ARA</ThemedText>
+                </View>
+                <View style={styles.orderDetailRow}>
+                  <ThemedText variant="caption" style={styles.detailLabel}>单价</ThemedText>
+                  <ThemedText variant="smallMedium" style={styles.detailValue}>¥{selectedC2COrder.price}</ThemedText>
+                </View>
+                <View style={styles.orderDetailRow}>
+                  <ThemedText variant="caption" style={styles.detailLabel}>总价</ThemedText>
+                  <ThemedText variant="title" style={styles.detailValueHighlight}>¥{selectedC2COrder.total_price}</ThemedText>
+                </View>
+                <View style={styles.orderDetailRow}>
+                  <ThemedText variant="caption" style={styles.detailLabel}>身份</ThemedText>
+                  <ThemedText variant="smallMedium" style={[styles.detailValue, { color: isSeller ? '#F59E0B' : '#3B82F6' }]}>
+                    {isSeller ? '卖家' : '买家'}
+                  </ThemedText>
+                </View>
+                
+                {/* 卖家查看付款凭证 */}
+                {isSeller && selectedC2COrder.status === 'paid' && selectedC2COrder.payment_proof && (
+                  <View style={styles.paymentProofViewSection}>
+                    <ThemedText variant="caption" style={styles.detailLabel}>
+                      付款凭证
+                    </ThemedText>
+                    <Image 
+                      source={{ uri: selectedC2COrder.payment_proof }} 
+                      style={styles.paymentProofViewImage}
+                      resizeMode="contain"
+                    />
+                  </View>
+                )}
+              </View>
+            )}
+
             {/* 订单操作按钮 */}
             {selectedC2COrder && selectedC2COrder.status !== 'completed' && selectedC2COrder.status !== 'cancelled' && (
               <View style={styles.chatActions}>

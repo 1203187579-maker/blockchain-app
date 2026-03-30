@@ -424,6 +424,20 @@ export const createStyles = (theme: Theme) => {
       marginTop: 2,
     },
     
+    // Payment Proof View (for seller in chat)
+    paymentProofViewSection: {
+      marginTop: Spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: '#2A2A2A',
+      paddingTop: Spacing.md,
+    },
+    paymentProofViewImage: {
+      width: '100%',
+      height: 200,
+      borderRadius: BorderRadius.lg,
+      backgroundColor: '#0D0D0D',
+    },
+    
     // Chat Actions
     chatActions: {
       flexDirection: 'row',
