@@ -1192,7 +1192,7 @@ export default function C2CScreen() {
                           )}
                           
                           {selectedInfo.qrcode_url && (
-                            <View style={styles.paymentCardQrcode}>
+                            <View style={styles.paymentCardRow}>
                               <ThemedText variant="caption" style={styles.paymentCardLabel}>收款码</ThemedText>
                               <TouchableOpacity 
                                 style={styles.qrcodeTouch}
@@ -1206,7 +1206,7 @@ export default function C2CScreen() {
                                   style={styles.qrcodeImageLarge}
                                   resizeMode="contain"
                                 />
-                                <ThemedText variant="tiny" style={styles.qrcodeHint}>点击查看大图</ThemedText>
+                                <ThemedText variant="caption" style={styles.qrcodeHint}>点击查看</ThemedText>
                               </TouchableOpacity>
                             </View>
                           )}

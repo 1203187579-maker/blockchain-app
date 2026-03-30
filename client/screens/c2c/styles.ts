@@ -542,22 +542,20 @@ export const createStyles = (theme: Theme) => {
     paymentCardValue: {
       color: '#FFFFFF',
     },
-    paymentCardQrcode: {
-      marginTop: Spacing.md,
-      alignItems: 'center',
-    },
+    
+    // 收款码行
     qrcodeTouch: {
+      flexDirection: 'row',
       alignItems: 'center',
+      gap: Spacing.xs,
     },
     qrcodeImageLarge: {
-      width: 60,
-      height: 60,
-      borderRadius: BorderRadius.sm,
-      marginTop: Spacing.xs,
+      width: 24,
+      height: 24,
+      borderRadius: 4,
     },
     qrcodeHint: {
-      color: '#6B7280',
-      marginTop: Spacing.xs,
+      color: '#F59E0B',
     },
     
     sellerPaymentItem: {
