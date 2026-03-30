@@ -7,6 +7,7 @@ import {
   Modal,
   ActivityIndicator,
   RefreshControl,
+  FlatList,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -27,8 +28,25 @@ interface Group {
   ownerName?: string;
   memberCount: number;
   isJoined: boolean;
+  lastMessage?: string;
+  lastMessageTime?: string;
+  unreadCount?: number;
   createdAt: string;
 }
+
+interface Conversation {
+  id: string;
+  type: 'group' | 'private' | 'notification';
+  name: string;
+  avatar?: string;
+  lastMessage: string;
+  lastMessageTime: string;
+  unreadCount: number;
+  isOnline?: boolean;
+  members?: string[];
+}
+
+type TabType = 'all' | 'groups' | 'private' | 'notifications';
 
 export default function PlazaScreen() {
   const { theme } = useTheme();
@@ -36,11 +54,11 @@ export default function PlazaScreen() {
   const router = useSafeRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'all' | 'my'>('all');
+  const [activeTab, setActiveTab] = useState<TabType>('all');
   const [groups, setGroups] = useState<Group[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchText, setSearchText] = useState('');
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupDesc, setNewGroupDesc] = useState('');
@@ -53,72 +71,52 @@ export default function PlazaScreen() {
     }
   }, [authLoading, isAuthenticated]);
 
-  const fetchGroups = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     if (!isAuthenticated) return;
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
 
-      const endpoint = activeTab === 'my' ? 'my-groups' : 'groups';
-      const response = await fetch(`${baseUrl}/api/v1/plaza/${endpoint}`, {
+      // 获取群组列表
+      const groupsResponse = await fetch(`${baseUrl}/api/v1/plaza/my-groups`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
 
-      const data = await response.json();
-      if (data.success) {
-        let groupList = data.data || [];
-        
-        // 搜索过滤
-        if (searchText.trim()) {
-          const search = searchText.toLowerCase();
-          groupList = groupList.filter((g: Group) => 
-            g.name.toLowerCase().includes(search) ||
-            g.description?.toLowerCase().includes(search)
-          );
-        }
-        
+      const groupsData = await groupsResponse.json();
+      if (groupsData.success) {
+        const groupList = groupsData.data || [];
         setGroups(groupList);
+
+        // 转换为会话格式
+        const convList: Conversation[] = groupList.map((g: Group) => ({
+          id: g.id,
+          type: 'group' as const,
+          name: g.name,
+          lastMessage: g.description || '暂无消息',
+          lastMessageTime: g.createdAt,
+          unreadCount: g.unreadCount || 0,
+          members: [],
+        }));
+        setConversations(convList);
       }
     } catch (error) {
-      console.error('Fetch groups error:', error);
+      console.error('Fetch data error:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isAuthenticated, activeTab, searchText]);
+  }, [isAuthenticated]);
 
   useFocusEffect(
     useCallback(() => {
-      fetchGroups();
-    }, [fetchGroups])
+      fetchData();
+    }, [fetchData])
   );
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchGroups();
-  };
-
-  const handleJoinGroup = async (groupId: string) => {
-    try {
-      const token = await AsyncStorage.getItem('auth_token');
-      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
-
-      const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/join`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        fetchGroups();
-      }
-    } catch (error) {
-      console.error('Join group error:', error);
-    }
+    fetchData();
   };
 
   const handleCreateGroup = async () => {
@@ -149,8 +147,7 @@ export default function PlazaScreen() {
         setCreateModalVisible(false);
         setNewGroupName('');
         setNewGroupDesc('');
-        setActiveTab('my');
-        fetchGroups();
+        fetchData();
       } else {
         alert(data.message || '创建失败，请重试');
       }
@@ -162,9 +159,100 @@ export default function PlazaScreen() {
     }
   };
 
-  const getGroupInitial = (name: string) => {
-    return name.charAt(0).toUpperCase();
+  const getInitial = (name: string) => {
+    return name?.charAt(0).toUpperCase() || '?';
   };
+
+  const formatTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    
+    if (days === 0) {
+      return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    } else if (days < 7) {
+      return `${days}天前`;
+    } else if (date.getFullYear() === now.getFullYear()) {
+      return `${date.getMonth() + 1}/${date.getDate()}`;
+    } else {
+      return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+    }
+  };
+
+  // 根据Tab过滤会话
+  const filteredConversations = useMemo(() => {
+    switch (activeTab) {
+      case 'groups':
+        return conversations.filter(c => c.type === 'group');
+      case 'private':
+        return conversations.filter(c => c.type === 'private');
+      case 'notifications':
+        return conversations.filter(c => c.type === 'notification');
+      default:
+        return conversations;
+    }
+  }, [conversations, activeTab]);
+
+  // 计算各Tab的未读数
+  const tabUnreadCounts = useMemo(() => ({
+    all: conversations.reduce((sum, c) => sum + c.unreadCount, 0),
+    groups: conversations.filter(c => c.type === 'group').reduce((sum, c) => sum + c.unreadCount, 0),
+    private: conversations.filter(c => c.type === 'private').reduce((sum, c) => sum + c.unreadCount, 0),
+    notifications: conversations.filter(c => c.type === 'notification').reduce((sum, c) => sum + c.unreadCount, 0),
+  }), [conversations]);
+
+  const renderConversation = ({ item }: { item: Conversation }) => (
+    <TouchableOpacity
+      style={styles.conversationItem}
+      onPress={() => item.type === 'group' && router.push(`/chat/${item.id}`)}
+      activeOpacity={0.7}
+    >
+      {/* 头像 */}
+      <View style={styles.avatarContainer}>
+        {item.type === 'group' ? (
+          <View style={styles.groupAvatar}>
+            <ThemedText style={styles.groupAvatarText}>
+              {getInitial(item.name)}
+            </ThemedText>
+          </View>
+        ) : (
+          <View style={styles.singleAvatar}>
+            <FontAwesome6 
+              name={item.type === 'notification' ? 'bell' : 'user'} 
+              size={20} 
+              color="#F59E0B" 
+            />
+          </View>
+        )}
+        {item.unreadCount > 0 && (
+          <View style={styles.unreadBadge}>
+            <ThemedText style={styles.unreadText}>
+              {item.unreadCount > 99 ? '99+' : item.unreadCount}
+            </ThemedText>
+          </View>
+        )}
+      </View>
+
+      {/* 内容 */}
+      <View style={styles.conversationContent}>
+        <View style={styles.conversationHeader}>
+          <ThemedText variant="bodyMedium" style={styles.conversationName} numberOfLines={1}>
+            {item.name}
+          </ThemedText>
+          <ThemedText variant="caption" style={styles.conversationTime}>
+            {formatTime(item.lastMessageTime)}
+          </ThemedText>
+        </View>
+        <ThemedText variant="small" style={styles.conversationMessage} numberOfLines={1}>
+          {item.lastMessage}
+        </ThemedText>
+      </View>
+    </TouchableOpacity>
+  );
+
+  // 计算总未读数
+  const totalUnread = tabUnreadCounts.all;
 
   if (authLoading || loading) {
     return (
@@ -182,8 +270,62 @@ export default function PlazaScreen() {
 
   return (
     <Screen backgroundColor="#000000" statusBarStyle="light">
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
+      {/* Header */}
+      <View style={styles.header}>
+        <ThemedText variant="h3" style={styles.headerTitle}>
+          ARA广场
+        </ThemedText>
+        <View style={styles.headerActions}>
+          <TouchableOpacity 
+            style={styles.headerBtn}
+            onPress={() => router.push('/discover')}
+          >
+            <FontAwesome6 name="compass" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.headerBtn}
+            onPress={() => setCreateModalVisible(true)}
+          >
+            <FontAwesome6 name="plus" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Tab Navigation */}
+      <View style={styles.tabContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabScrollContent}>
+          {[
+            { key: 'all', label: '全部' },
+            { key: 'groups', label: '群组' },
+            { key: 'private', label: '私信' },
+            { key: 'notifications', label: '通知' },
+          ].map((tab) => {
+            const unread = tabUnreadCounts[tab.key as TabType];
+            const isActive = activeTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={[styles.tab, isActive ? styles.tabActive : styles.tabInactive]}
+                onPress={() => setActiveTab(tab.key as TabType)}
+              >
+                <ThemedText
+                  variant="smallMedium"
+                  style={[styles.tabText, isActive ? styles.tabTextActive : styles.tabTextInactive]}
+                >
+                  {tab.label}{unread > 0 ? ` ${unread}` : ''}
+                </ThemedText>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Conversation List */}
+      <FlatList
+        data={filteredConversations}
+        keyExtractor={(item) => item.id}
+        renderItem={renderConversation}
+        contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -191,141 +333,32 @@ export default function PlazaScreen() {
             tintColor="#F59E0B"
           />
         }
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerTop}>
-            <ThemedText variant="h2" style={styles.headerTitle}>
-              ARA广场
-            </ThemedText>
-            <View style={styles.headerActions}>
-              <TouchableOpacity
-                style={styles.actionButton}
-                onPress={() => router.push('/friends')}
-              >
-                <FontAwesome6 name="user-plus" size={18} color="#F59E0B" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.actionButton}
-                onPress={() => setCreateModalVisible(true)}
-              >
-                <FontAwesome6 name="plus" size={18} color="#F59E0B" />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Search */}
-          <View style={styles.searchContainer}>
-            <FontAwesome6 name="magnifying-glass" size={16} color="#6B7280" />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="搜索群组..."
-              placeholderTextColor="#6B7280"
-              value={searchText}
-              onChangeText={setSearchText}
-            />
-          </View>
-        </View>
-
-        {/* Tabs */}
-        <View style={styles.tabContainer}>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'all' ? styles.activeTab : styles.inactiveTab]}
-            onPress={() => setActiveTab('all')}
-          >
-            <ThemedText
-              variant="smallMedium"
-              style={[styles.tabText, activeTab === 'all' ? styles.activeTabText : styles.inactiveTabText]}
-            >
-              全部群组
-            </ThemedText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'my' ? styles.activeTab : styles.inactiveTab]}
-            onPress={() => setActiveTab('my')}
-          >
-            <ThemedText
-              variant="smallMedium"
-              style={[styles.tabText, activeTab === 'my' ? styles.activeTabText : styles.inactiveTabText]}
-            >
-              我的群组
-            </ThemedText>
-          </TouchableOpacity>
-        </View>
-
-        {/* Group List */}
-        {groups.length === 0 ? (
+        ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIcon}>
-              <FontAwesome6 name="users" size={36} color="#F59E0B" />
+              <FontAwesome6 name="comments" size={48} color="#F59E0B" />
             </View>
             <ThemedText variant="h4" style={styles.emptyTitle}>
-              {activeTab === 'my' ? '还没有加入群组' : '暂无公开群组'}
+              {activeTab === 'groups' ? '暂无群组' : 
+               activeTab === 'private' ? '暂无私信' :
+               activeTab === 'notifications' ? '暂无通知' : '暂无会话'}
             </ThemedText>
             <ThemedText variant="small" style={styles.emptyText}>
-              {activeTab === 'my' 
-                ? '快去创建或加入一个群组吧' 
-                : '成为第一个创建群组的人'}
+              {activeTab === 'groups' ? '创建或加入一个群组开始聊天吧' : '快去发现更多精彩内容'}
             </ThemedText>
-          </View>
-        ) : (
-          <View style={styles.groupList}>
-            {groups.map((group) => (
+            {activeTab === 'groups' && (
               <TouchableOpacity
-                key={group.id}
-                style={styles.groupCard}
-                onPress={() => group.isJoined && router.push(`/chat/${group.id}`)}
+                style={styles.emptyButton}
+                onPress={() => setCreateModalVisible(true)}
               >
-                <View style={styles.groupAvatar}>
-                  {group.avatarUrl ? (
-                    <ThemedText>🖼️</ThemedText>
-                  ) : (
-                    <ThemedText style={styles.groupAvatarText}>
-                      {getGroupInitial(group.name)}
-                    </ThemedText>
-                  )}
-                </View>
-                <View style={styles.groupInfo}>
-                  <ThemedText variant="bodyMedium" style={styles.groupName}>
-                    {group.name}
-                  </ThemedText>
-                  <ThemedText variant="small" style={styles.groupDesc}>
-                    {group.description || '暂无简介'}
-                  </ThemedText>
-                </View>
-                <View style={styles.groupMeta}>
-                  <ThemedText variant="caption" style={styles.memberCount}>
-                    {group.memberCount} 人
-                  </ThemedText>
-                  {group.isJoined ? (
-                    <View style={styles.joinedBadge}>
-                      <ThemedText variant="tiny" style={styles.joinedText}>已加入</ThemedText>
-                    </View>
-                  ) : (
-                    <TouchableOpacity
-                      style={styles.joinButton}
-                      onPress={() => handleJoinGroup(group.id)}
-                    >
-                      <ThemedText variant="tiny" style={styles.joinButtonText}>加入</ThemedText>
-                    </TouchableOpacity>
-                  )}
-                </View>
+                <ThemedText variant="bodyMedium" style={styles.emptyButtonText}>
+                  创建群组
+                </ThemedText>
               </TouchableOpacity>
-            ))}
+            )}
           </View>
-        )}
-
-        {/* Create Group Button */}
-        <TouchableOpacity
-          style={styles.createButton}
-          onPress={() => setCreateModalVisible(true)}
-        >
-          <FontAwesome6 name="plus" size={18} color="#000000" />
-          <ThemedText variant="bodyMedium" style={styles.createButtonText}>
-            创建群组
-          </ThemedText>
-        </TouchableOpacity>
-      </ScrollView>
+        }
+      />
 
       {/* Create Group Modal */}
       <Modal
@@ -365,20 +398,29 @@ export default function PlazaScreen() {
               maxLength={200}
             />
 
-            <TouchableOpacity
-              style={styles.submitButton}
-              onPress={handleCreateGroup}
-              disabled={creating}
-              activeOpacity={0.7}
-            >
-              {creating ? (
-                <ActivityIndicator size="small" color="#000000" />
-              ) : (
-                <ThemedText variant="bodyMedium" style={styles.submitButtonText}>
-                  创建
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cancelButton]}
+                onPress={() => setCreateModalVisible(false)}
+              >
+                <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>
+                  取消
                 </ThemedText>
-              )}
-            </TouchableOpacity>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.submitButton]}
+                onPress={handleCreateGroup}
+                disabled={creating}
+              >
+                {creating ? (
+                  <ActivityIndicator size="small" color="#000000" />
+                ) : (
+                  <ThemedText variant="bodyMedium" style={styles.submitButtonText}>
+                    创建
+                  </ThemedText>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
