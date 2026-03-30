@@ -783,5 +783,24 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'center',
       alignItems: 'center',
     },
+    
+    // Image Preview Modal
+    imagePreviewOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.95)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    imagePreviewClose: {
+      position: 'absolute',
+      top: Spacing['2xl'],
+      right: Spacing.lg,
+      zIndex: 10,
+      padding: Spacing.md,
+    },
+    imagePreviewContent: {
+      width: '90%',
+      height: '80%',
+    },
   });
 };

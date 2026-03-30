@@ -73,6 +73,7 @@ export default function C2CScreen() {
   const [showSellModal, setShowSellModal] = useState(false);
   const [showOrderDetail, setShowOrderDetail] = useState(false);
   const [showChatModal, setShowChatModal] = useState(false);
+  const [showImagePreview, setShowImagePreview] = useState(false);
   
   // 选中的订单
   const [selectedOrder, setSelectedOrder] = useState<BuyOrder | null>(null);
@@ -1009,17 +1010,19 @@ export default function C2CScreen() {
                   </ThemedText>
                 </View>
                 
-                {/* 卖家查看付款凭证 */}
-                {isSeller && selectedC2COrder.status === 'paid' && selectedC2COrder.payment_proof && (
+                {/* 查看付款凭证 - 买卖双方在paid状态都可查看 */}
+                {selectedC2COrder.status === 'paid' && selectedC2COrder.payment_proof && (
                   <View style={styles.paymentProofViewSection}>
                     <ThemedText variant="caption" style={styles.detailLabel}>
                       付款凭证
                     </ThemedText>
-                    <Image 
-                      source={{ uri: selectedC2COrder.payment_proof }} 
-                      style={styles.paymentProofViewImage}
-                      resizeMode="contain"
-                    />
+                    <TouchableOpacity onPress={() => setShowImagePreview(true)}>
+                      <Image 
+                        source={{ uri: selectedC2COrder.payment_proof }} 
+                        style={styles.paymentProofViewImage}
+                        resizeMode="contain"
+                      />
+                    </TouchableOpacity>
                   </View>
                 )}
               </View>
@@ -1322,6 +1325,30 @@ export default function C2CScreen() {
               </>
             )}
           </View>
+        </View>
+      </Modal>
+
+      {/* 图片预览弹窗 */}
+      <Modal
+        visible={showImagePreview}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowImagePreview(false)}
+      >
+        <View style={styles.imagePreviewOverlay}>
+          <TouchableOpacity 
+            style={styles.imagePreviewClose}
+            onPress={() => setShowImagePreview(false)}
+          >
+            <FontAwesome6 name="times" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+          {selectedC2COrder?.payment_proof && (
+            <Image 
+              source={{ uri: selectedC2COrder.payment_proof }}
+              style={styles.imagePreviewContent}
+              resizeMode="contain"
+            />
+          )}
         </View>
       </Modal>
     </Screen>
