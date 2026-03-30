@@ -314,12 +314,6 @@ export default function HomeScreen() {
         {/* Token Assets Section - 已隐藏（我的页面有钱包功能） */}
         
         {/* Market Section - 行情 */}
-        <View style={styles.sectionHeader}>
-          <ThemedText variant="title" style={styles.sectionTitle}>
-            行情
-          </ThemedText>
-        </View>
-
         {/* Market Tabs */}
         <ScrollView 
           horizontal 
