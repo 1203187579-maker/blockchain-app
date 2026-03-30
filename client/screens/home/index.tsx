@@ -16,7 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { assetApi, priceApi, stakeApi, walletApi, type Asset, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
 
-// 价格走势迷你折线图组件（使用View实现）
+// 价格走势迷你折线图组件（纯折线，无背景框）
 function PriceSparkline({ data, isUp }: { data: number[]; isUp: boolean }) {
   if (!data || data.length < 2) return null;
   
@@ -38,27 +38,9 @@ function PriceSparkline({ data, isUp }: { data: number[]; isUp: boolean }) {
   return (
     <View style={{ 
       width, 
-      height, 
-      backgroundColor: isUp ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)', 
-      borderRadius: 4, 
-      overflow: 'hidden',
+      height,
       position: 'relative',
     }}>
-      {/* 用多个小圆点模拟折线 */}
-      {points.map((p, i) => (
-        <View
-          key={i}
-          style={{
-            position: 'absolute',
-            left: p.x - 1.5,
-            top: p.y - 1.5,
-            width: 3,
-            height: 3,
-            borderRadius: 1.5,
-            backgroundColor: color,
-          }}
-        />
-      ))}
       {/* 连接线段 */}
       {points.slice(0, -1).map((p, i) => {
         const next = points[i + 1];
