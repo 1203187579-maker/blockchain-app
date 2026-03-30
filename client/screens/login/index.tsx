@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, TouchableOpacity, Text, StyleSheet, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, StatusBar, Pressable } from 'react-native';
 
 export default function LoginScreen() {
   const [count, setCount] = useState(0);
@@ -11,21 +11,26 @@ export default function LoginScreen() {
       <Text style={styles.title}>点击测试</Text>
       <Text style={styles.count}>点击次数: {count}</Text>
       
-      <TouchableOpacity 
-        style={styles.button}
+      <Pressable 
+        style={({ pressed }) => [
+          styles.button,
+          pressed && styles.buttonPressed
+        ]}
         onPress={() => setCount(c => c + 1)}
-        activeOpacity={0.7}
       >
         <Text style={styles.buttonText}>点击我</Text>
-      </TouchableOpacity>
+      </Pressable>
 
-      <TouchableOpacity 
-        style={[styles.button, { marginTop: 20, backgroundColor: '#F59E0B' }]}
+      <Pressable 
+        style={({ pressed }) => [
+          styles.button, 
+          styles.resetButton,
+          pressed && styles.buttonPressed
+        ]}
         onPress={() => setCount(0)}
-        activeOpacity={0.7}
       >
         <Text style={styles.buttonText}>重置</Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }
@@ -54,10 +59,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     paddingVertical: 16,
     borderRadius: 12,
+    cursor: 'pointer',
+  },
+  resetButton: {
+    marginTop: 20, 
+    backgroundColor: '#F59E0B',
+  },
+  buttonPressed: {
+    opacity: 0.7,
+    transform: [{ scale: 0.98 }],
   },
   buttonText: {
     color: '#000000',
     fontSize: 18,
     fontWeight: '600',
+    userSelect: 'none',
   },
 });
