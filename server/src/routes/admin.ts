@@ -237,6 +237,95 @@ router.put('/users/:id', async (req: Request, res: Response) => {
   }
 });
 
+// 用户管理 - 充值/扣减资产
+router.post('/users/:id/adjust-asset', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { symbol, amount, remark } = req.body;
+    
+    if (!symbol || amount === undefined || amount === null) {
+      return res.status(400).json({ success: false, message: '代币类型和数量不能为空' });
+    }
+    
+    const client = getSupabaseClient();
+    
+    // 查询用户当前资产
+    const { data: existingAsset, error: queryError } = await client
+      .from('assets')
+      .select('*')
+      .eq('user_id', id)
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+    
+    if (queryError) throw queryError;
+    
+    const adjustAmount = parseFloat(amount);
+    
+    if (existingAsset) {
+      // 更新现有资产
+      const currentBalance = parseFloat(existingAsset.balance || '0');
+      const newBalance = currentBalance + adjustAmount;
+      
+      if (newBalance < 0) {
+        return res.status(400).json({ success: false, message: '扣减后余额不能为负数' });
+      }
+      
+      await client
+        .from('assets')
+        .update({ 
+          balance: String(newBalance),
+          updated_at: new Date().toISOString() 
+        })
+        .eq('id', existingAsset.id);
+    } else {
+      // 创建新资产记录（仅充值）
+      if (adjustAmount < 0) {
+        return res.status(400).json({ success: false, message: '用户无该代币资产，无法扣减' });
+      }
+      
+      await client
+        .from('assets')
+        .insert({
+          id: `asset_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+          user_id: id,
+          token_symbol: symbol,
+          balance: String(adjustAmount),
+          frozen_balance: '0',
+        });
+    }
+    
+    // 记录交易日志
+    try {
+      await client
+        .from('transactions')
+        .insert({
+          id: `tx_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+          user_id: id,
+          type: adjustAmount > 0 ? 'admin_deposit' : 'admin_deduct',
+          token_symbol: symbol,
+          amount: String(Math.abs(adjustAmount)),
+          status: 'completed',
+          note: remark || (adjustAmount > 0 ? '后台充值' : '后台扣减'),
+        });
+    } catch (txError) {
+      console.log('Transaction log error (non-critical):', txError);
+    }
+    
+    res.json({ 
+      success: true, 
+      message: adjustAmount > 0 ? '充值成功' : '扣减成功',
+      data: {
+        symbol,
+        amount: adjustAmount,
+        newBalance: existingAsset ? parseFloat(existingAsset.balance || '0') + adjustAmount : adjustAmount
+      }
+    });
+  } catch (error) {
+    console.error('Failed to adjust asset:', error);
+    res.status(500).json({ success: false, message: '操作失败' });
+  }
+});
+
 // 用户管理 - 获取详情
 router.get('/users/:id/detail', async (req: Request, res: Response) => {
   try {

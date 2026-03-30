@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar } from 'antd';
-import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, MailOutlined } from '@ant-design/icons';
+import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber } from 'antd';
+import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, MailOutlined, PlusCircleOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
@@ -16,6 +16,13 @@ export default function Users() {
   const [statusFilter, setStatusFilter] = useState('');
   const [detailVisible, setDetailVisible] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  
+  // 充值/扣减相关状态
+  const [adjustVisible, setAdjustVisible] = useState(false);
+  const [adjustUser, setAdjustUser] = useState(null);
+  const [adjustType, setAdjustType] = useState('add'); // 'add' 或 'subtract'
+  const [adjustForm] = Form.useForm();
+  const [adjustLoading, setAdjustLoading] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -57,6 +64,37 @@ export default function Users() {
       fetchUsers();
     } catch (error) {
       message.error('操作失败');
+    }
+  };
+
+  // 打开充值弹窗
+  const handleOpenAdjust = (user, type) => {
+    setAdjustUser(user);
+    setAdjustType(type);
+    adjustForm.resetFields();
+    adjustForm.setFieldsValue({ symbol: 'USDT', amount: undefined, remark: '' });
+    setAdjustVisible(true);
+  };
+
+  // 执行充值/扣减
+  const handleAdjustSubmit = async () => {
+    try {
+      const values = await adjustForm.validateFields();
+      setAdjustLoading(true);
+      
+      await api.adjustUserAsset(adjustUser.id, {
+        symbol: values.symbol,
+        amount: adjustType === 'subtract' ? -values.amount : values.amount,
+        remark: values.remark || (adjustType === 'add' ? '后台充值' : '后台扣减'),
+      });
+      
+      message.success(adjustType === 'add' ? '充值成功' : '扣减成功');
+      setAdjustVisible(false);
+      fetchUsers();
+    } catch (error) {
+      message.error('操作失败：' + (error.message || '未知错误'));
+    } finally {
+      setAdjustLoading(false);
     }
   };
 
@@ -129,9 +167,9 @@ export default function Users() {
     {
       title: '操作',
       key: 'action',
-      width: 150,
+      width: 220,
       render: (_, record) => (
-        <Space size="small">
+        <Space size="small" wrap>
           <Button 
             type="link" 
             size="small" 
@@ -139,6 +177,24 @@ export default function Users() {
             onClick={() => handleViewDetail(record)}
           >
             详情
+          </Button>
+          <Button 
+            type="link" 
+            size="small" 
+            style={{ color: '#52c41a' }}
+            icon={<PlusCircleOutlined />}
+            onClick={() => handleOpenAdjust(record, 'add')}
+          >
+            充值
+          </Button>
+          <Button 
+            type="link" 
+            size="small" 
+            style={{ color: '#ff4d4f' }}
+            icon={<MinusCircleOutlined />}
+            onClick={() => handleOpenAdjust(record, 'subtract')}
+          >
+            扣减
           </Button>
           <Popconfirm
             title={record.status === 'active' ? '确定禁用该用户？' : '确定启用该用户？'}
@@ -253,6 +309,60 @@ export default function Users() {
             <Descriptions.Item label="最后登录" span={2}>{currentUser.lastLoginAt || '-'}</Descriptions.Item>
           </Descriptions>
         )}
+      </Modal>
+
+      {/* 充值/扣减弹窗 */}
+      <Modal
+        title={
+          <span style={{ fontSize: 18 }}>
+            {adjustType === 'add' ? '💰 充值代币' : '📉 扣减代币'}
+            {adjustUser && <span style={{ fontSize: 14, color: '#666', marginLeft: 8 }}>
+              ({adjustUser.walletAddress?.slice(0,6)}...{adjustUser.walletAddress?.slice(-4)})
+            </span>}
+          </span>
+        }
+        open={adjustVisible}
+        onCancel={() => setAdjustVisible(false)}
+        onOk={handleAdjustSubmit}
+        confirmLoading={adjustLoading}
+        okText={adjustType === 'add' ? '确认充值' : '确认扣减'}
+        okButtonProps={{ danger: adjustType === 'subtract' }}
+      >
+        <Form form={adjustForm} layout="vertical" style={{ marginTop: 16 }}>
+          <Form.Item 
+            name="symbol" 
+            label="代币类型" 
+            rules={[{ required: true, message: '请选择代币类型' }]}
+          >
+            <Select placeholder="选择代币">
+              <Option value="USDT">USDT</Option>
+              <Option value="ARA">ARA</Option>
+              <Option value="BTC">BTC</Option>
+              <Option value="ETH">ETH</Option>
+            </Select>
+          </Form.Item>
+          <Form.Item 
+            name="amount" 
+            label={adjustType === 'add' ? '充值数量' : '扣减数量'}
+            rules={[
+              { required: true, message: '请输入数量' },
+              { type: 'number', min: 0.0001, message: '数量必须大于0' }
+            ]}
+          >
+            <InputNumber 
+              style={{ width: '100%' }} 
+              placeholder="输入数量"
+              precision={4}
+              min={0}
+            />
+          </Form.Item>
+          <Form.Item name="remark" label="备注">
+            <Input.TextArea 
+              placeholder="输入备注信息（可选）" 
+              rows={2}
+            />
+          </Form.Item>
+        </Form>
       </Modal>
     </div>
   );

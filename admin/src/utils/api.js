@@ -40,6 +40,7 @@ export const getDashboardStats = () => api.get('/admin/stats');
 export const getUsers = (params) => api.get('/admin/users', { params });
 export const updateUser = (id, data) => api.put('/admin/users/' + id, data);
 export const getUserDetail = (id) => api.get('/admin/users/' + id + '/detail');
+export const adjustUserAsset = (userId, data) => api.post('/admin/users/' + userId + '/adjust-asset', data);
 
 // 钱包管理
 export const getWallets = (params) => api.get('/admin/wallets', { params });
