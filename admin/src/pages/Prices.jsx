@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Input } from 'antd';
-import { LineChartOutlined, EditOutlined, RiseOutlined, FallOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Input, Result } from 'antd';
+import { LineChartOutlined, EditOutlined, RiseOutlined, FallOutlined, ReloadOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 export default function Prices() {
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [prices, setPrices] = useState([]);
   const [editVisible, setEditVisible] = useState(false);
   const [currentPrice, setCurrentPrice] = useState(null);
@@ -16,15 +17,36 @@ export default function Prices() {
 
   const fetchPrices = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.getTokenPrices();
-      setPrices(res.data || []);
-    } catch (error) {
-      console.error('Failed to fetch prices:', error);
+      if (res && res.data) {
+        setPrices(res.data);
+      } else {
+        setPrices([]);
+      }
+    } catch (err) {
+      console.error('Failed to fetch prices:', err);
+      setError(err.message || '获取数据失败');
     } finally {
       setLoading(false);
     }
   };
+
+  if (error) {
+    return (
+      <Result
+        status="error"
+        title="加载失败"
+        subTitle={error}
+        extra={
+          <Button type="primary" icon={<ReloadOutlined />} onClick={fetchPrices}>
+            重试
+          </Button>
+        }
+      />
+    );
+  }
 
   const handleEdit = (record) => {
     setCurrentPrice(record);
