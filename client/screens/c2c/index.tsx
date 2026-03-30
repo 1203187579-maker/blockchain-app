@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
+  Animated,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -25,6 +26,36 @@ import { createFormDataFile } from '@/utils';
 import { createStyles } from './styles';
 
 const EXPO_PUBLIC_BACKEND_BASE_URL = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || '';
+
+// 排队购买动画组件
+function QueueAnimation() {
+  const [dots] = useState(() => new Animated.Value(0));
+  
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(dots, { toValue: 1, duration: 300, useNativeDriver: true }),
+        Animated.timing(dots, { toValue: 2, duration: 300, useNativeDriver: true }),
+        Animated.timing(dots, { toValue: 3, duration: 300, useNativeDriver: true }),
+        Animated.timing(dots, { toValue: 0, duration: 300, useNativeDriver: true }),
+      ])
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [dots]);
+  
+  const dotOpacity1 = dots.interpolate({ inputRange: [0, 1, 2, 3], outputRange: [0.3, 1, 1, 1] });
+  const dotOpacity2 = dots.interpolate({ inputRange: [0, 1, 2, 3], outputRange: [0.3, 0.3, 1, 1] });
+  const dotOpacity3 = dots.interpolate({ inputRange: [0, 1, 2, 3], outputRange: [0.3, 0.3, 0.3, 1] });
+  
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Animated.View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#F59E0B', marginHorizontal: 1, opacity: dotOpacity1 }} />
+      <Animated.View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#F59E0B', marginHorizontal: 1, opacity: dotOpacity2 }} />
+      <Animated.View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#F59E0B', marginHorizontal: 1, opacity: dotOpacity3 }} />
+    </View>
+  );
+}
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
   pending_payment: { label: '待付款', color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
@@ -638,17 +669,14 @@ export default function C2CScreen() {
           </View>
         </View>
 
-        <TouchableOpacity 
-          style={styles.sellButton}
-          onPress={() => {
-            setSelectedOrder(order);
-            setShowSellModal(true);
-          }}
-        >
-          <ThemedText variant="smallMedium" style={styles.sellButtonText}>
-            出售
+        {/* 排队购买提示 */}
+        <View style={styles.queueHint}>
+          <FontAwesome6 name="spinner" size={12} color="#F59E0B" />
+          <ThemedText variant="caption" style={styles.queueHintText}>
+            ARA正在排队购买
           </ThemedText>
-        </TouchableOpacity>
+          <QueueAnimation />
+        </View>
       </View>
     ));
   };

@@ -314,7 +314,7 @@ export const createStyles = (theme: Theme) => {
       borderRadius: 8,
     },
     
-    // Sell Button in Card
+    // Sell Button in Card (已移除，保留样式以备后用)
     sellButton: {
       backgroundColor: '#F59E0B',
       paddingVertical: Spacing.md,
@@ -326,6 +326,21 @@ export const createStyles = (theme: Theme) => {
       color: '#000000',
       fontSize: 14,
       fontWeight: '600',
+    },
+    
+    // 排队购买提示
+    queueHint: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: Spacing.md,
+      marginTop: Spacing.md,
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      borderRadius: BorderRadius.lg,
+      gap: Spacing.xs,
+    },
+    queueHintText: {
+      color: '#F59E0B',
     },
     
     // Cancel Button
