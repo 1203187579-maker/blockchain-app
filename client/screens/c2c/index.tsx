@@ -104,6 +104,13 @@ export default function C2CScreen() {
   const [buyerPhone, setBuyerPhone] = useState<string | null>(null);
   // 买家选择的支付方式
   const [selectedPaymentType, setSelectedPaymentType] = useState<string | null>(null);
+  // 收款信息弹窗
+  const [showPaymentInfoModal, setShowPaymentInfoModal] = useState(false);
+  // 展开的订单ID（用于手风琴效果）
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  
+  // 获取展开订单的收款信息
+  const expandedOrder = myOrders.find(o => o.id === expandedOrderId);
 
   // 检查登录状态
   useEffect(() => {
@@ -878,24 +885,26 @@ export default function C2CScreen() {
             </View>
 
             {/* 状态筛选 */}
-            <ScrollView 
-              horizontal 
-              showsHorizontalScrollIndicator={false}
-              style={styles.filterScroll}
-              contentContainerStyle={styles.filterContainer}
-            >
-              {ORDER_STATUS_FILTERS.map(filter => (
-                <TouchableOpacity
-                  key={filter.key}
-                  style={[styles.filterBtn, orderFilter === filter.key && styles.filterBtnActive]}
-                  onPress={() => setOrderFilter(filter.key)}
-                >
-                  <ThemedText style={orderFilter === filter.key ? styles.filterTextActive : styles.filterText}>
-                    {filter.label}
-                  </ThemedText>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            <View>
+              <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false}
+                style={styles.filterScroll}
+                contentContainerStyle={styles.filterContainer}
+              >
+                {ORDER_STATUS_FILTERS.map(filter => (
+                  <TouchableOpacity
+                    key={filter.key}
+                    style={[styles.filterBtn, orderFilter === filter.key && styles.filterBtnActive]}
+                    onPress={() => setOrderFilter(filter.key)}
+                  >
+                    <ThemedText style={orderFilter === filter.key ? styles.filterTextActive : styles.filterText}>
+                      {filter.label}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
 
             {/* 订单列表 */}
             <ScrollView style={styles.orderList} showsVerticalScrollIndicator={false}>
@@ -906,12 +915,36 @@ export default function C2CScreen() {
                     const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.completed;
                     const isOrderSeller = order.seller_id === user?.id;
                     const isOrderClosed = order.status === 'completed' || order.status === 'cancelled';
+                    const isExpanded = expandedOrderId === order.id;
                     
                     return (
-                      <View 
+                      <TouchableOpacity 
                         key={order.id} 
                         style={styles.orderCard}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          if (isExpanded) {
+                            setExpandedOrderId(null);
+                          } else {
+                            setExpandedOrderId(order.id);
+                            // 加载收款信息
+                            if (!isOrderSeller && order.seller_id) {
+                              fetch(`${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/payment-info/user/${order.seller_id}`)
+                                .then(res => res.json())
+                                .then(data => {
+                                  if (data.success && data.data) {
+                                    setSellerPaymentInfo(data.data.payment_info || []);
+                                    if (data.data.payment_info?.length > 0) {
+                                      setSelectedPaymentType(data.data.payment_info[0].payment_type);
+                                    }
+                                  }
+                                })
+                                .catch(console.error);
+                            }
+                          }
+                        }}
                       >
+                        {/* 收缩状态 - 基本信息 */}
                         <View style={styles.orderHeader}>
                           <View style={styles.userInfo}>
                             <View style={styles.avatar}>
@@ -919,62 +952,157 @@ export default function C2CScreen() {
                             </View>
                             <View>
                               <ThemedText variant="smallMedium" style={styles.userName}>
-                                交易订单
+                                {order.amount} ARA · ¥{order.total_price}
                               </ThemedText>
                               <ThemedText variant="caption" style={styles.orderTime}>
-                                {new Date(order.created_at).toLocaleDateString()}
+                                {new Date(order.created_at).toLocaleDateString()} · {isOrderSeller ? '卖家' : '买家'}
                               </ThemedText>
                             </View>
                           </View>
-                          <View style={[styles.statusBadge, { backgroundColor: statusInfo.bgColor }]}>
-                            <ThemedText variant="captionMedium" style={{ color: statusInfo.color }}>
-                              {statusInfo.label}
-                            </ThemedText>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <View style={[styles.statusBadge, { backgroundColor: statusInfo.bgColor }]}>
+                              <ThemedText variant="captionMedium" style={{ color: statusInfo.color }}>
+                                {statusInfo.label}
+                              </ThemedText>
+                            </View>
+                            <FontAwesome6 
+                              name={isExpanded ? "chevron-up" : "chevron-down"} 
+                              size={12} 
+                              color="#6B7280" 
+                            />
                           </View>
                         </View>
 
-                        <View style={styles.orderDivider} />
+                        {/* 展开状态 - 详细信息 */}
+                        {isExpanded && (
+                          <View style={styles.orderExpandedContent}>
+                            <View style={styles.orderDivider} />
+                            
+                            <View style={styles.orderDetails}>
+                              <View style={styles.orderDetailRow}>
+                                <ThemedText variant="small" style={styles.detailLabel}>数量</ThemedText>
+                                <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+                              </View>
+                              <View style={styles.orderDetailRow}>
+                                <ThemedText variant="small" style={styles.detailLabel}>单价</ThemedText>
+                                <ThemedText variant="smallMedium" style={styles.detailValue}>¥{order.price}</ThemedText>
+                              </View>
+                              <View style={styles.orderDetailRow}>
+                                <ThemedText variant="small" style={styles.detailLabel}>总价</ThemedText>
+                                <ThemedText variant="smallMedium" style={styles.detailValueHighlight}>¥{order.total_price}</ThemedText>
+                              </View>
+                            </View>
 
-                        <View style={styles.orderDetails}>
-                          <View style={styles.orderDetailRow}>
-                            <ThemedText variant="small" style={styles.detailLabel}>数量</ThemedText>
-                            <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
-                          </View>
-                          <View style={styles.orderDetailRow}>
-                            <ThemedText variant="small" style={styles.detailLabel}>单价</ThemedText>
-                            <ThemedText variant="smallMedium" style={styles.detailValue}>¥{order.price}</ThemedText>
-                          </View>
-                          <View style={styles.orderDetailRow}>
-                            <ThemedText variant="small" style={styles.detailLabel}>总价</ThemedText>
-                            <ThemedText variant="smallMedium" style={styles.detailValueHighlight}>¥{order.total_price}</ThemedText>
-                          </View>
-                          <View style={styles.orderDetailRow}>
-                            <ThemedText variant="small" style={styles.detailLabel}>身份</ThemedText>
-                            <ThemedText variant="smallMedium" style={[styles.detailValue, { color: isOrderSeller ? '#F59E0B' : '#3B82F6' }]}>
-                              {isOrderSeller ? '卖家' : '买家'}
-                            </ThemedText>
-                          </View>
-                        </View>
+                            {/* 买家视角 - 卖家收款信息 */}
+                            {!isOrderSeller && sellerPaymentInfo.length > 0 && (
+                              <View style={styles.expandedPaymentSection}>
+                                <View style={styles.paymentTypeSelector}>
+                                  {sellerPaymentInfo.map((info) => (
+                                    <TouchableOpacity
+                                      key={info.payment_type}
+                                      style={[
+                                        styles.paymentTypeBtn,
+                                        selectedPaymentType === info.payment_type && styles.paymentTypeBtnActive
+                                      ]}
+                                      onPress={() => setSelectedPaymentType(info.payment_type)}
+                                    >
+                                      <FontAwesome6 
+                                        name={
+                                          info.payment_type === 'alipay' ? 'alipay' :
+                                          info.payment_type === 'wechat' ? 'weixin' :
+                                          info.payment_type === 'usdt_bsc' ? 'bitcoin-sign' : 'wallet'
+                                        } 
+                                        size={14} 
+                                        color={selectedPaymentType === info.payment_type ? '#F59E0B' : '#6B7280'}
+                                      />
+                                      <ThemedText variant="tiny" style={[
+                                        styles.paymentTypeBtnText,
+                                        selectedPaymentType === info.payment_type && styles.paymentTypeBtnTextActive
+                                      ]}>
+                                        {info.payment_type === 'alipay' ? '支付宝' :
+                                         info.payment_type === 'wechat' ? '微信' : 'USDT'}
+                                      </ThemedText>
+                                    </TouchableOpacity>
+                                  ))}
+                                </View>
+                                
+                                {(() => {
+                                  const selectedInfo = sellerPaymentInfo.find(info => info.payment_type === selectedPaymentType);
+                                  if (!selectedInfo) return null;
+                                  return (
+                                    <View style={styles.paymentInfoCompact}>
+                                      <ThemedText variant="small" style={styles.paymentAccountText}>
+                                        {selectedInfo.account_info}
+                                        {selectedInfo.account_name && ` (${selectedInfo.account_name})`}
+                                      </ThemedText>
+                                      {selectedInfo.phone && (
+                                        <ThemedText variant="caption" style={styles.paymentPhoneText}>
+                                          手机: {selectedInfo.phone}
+                                        </ThemedText>
+                                      )}
+                                      {selectedInfo.qrcode_url && (
+                                        <TouchableOpacity 
+                                          style={styles.viewQrcodeBtn}
+                                          onPress={() => {
+                                            setSelectedC2COrder(order);
+                                            setShowImagePreview(true);
+                                          }}
+                                        >
+                                          <FontAwesome6 name="qrcode" size={14} color="#F59E0B" />
+                                          <ThemedText variant="caption" style={{ color: '#F59E0B', marginLeft: 4 }}>查看收款码</ThemedText>
+                                        </TouchableOpacity>
+                                      )}
+                                    </View>
+                                  );
+                                })()}
+                              </View>
+                            )}
 
-                        {isOrderClosed ? (
-                          <View style={styles.orderClosedHint}>
-                            <FontAwesome6 name="lock" size={12} color="#6B7280" />
-                            <ThemedText variant="caption" style={styles.orderClosedHintText}>
-                              订单已结束
-                            </ThemedText>
+                            {/* 操作按钮 */}
+                            <View style={styles.expandedActions}>
+                              {isOrderClosed ? (
+                                <View style={styles.orderClosedHint}>
+                                  <FontAwesome6 name="lock" size={12} color="#6B7280" />
+                                  <ThemedText variant="caption" style={styles.orderClosedHintText}>订单已结束</ThemedText>
+                                </View>
+                              ) : (
+                                <>
+                                  <TouchableOpacity 
+                                    style={styles.chatBtn}
+                                    onPress={() => openOrderChat(order)}
+                                  >
+                                    <FontAwesome6 name="comment" size={14} color="#FFFFFF" />
+                                    <ThemedText variant="smallMedium" style={{ color: '#FFFFFF', marginLeft: 6 }}>聊天</ThemedText>
+                                  </TouchableOpacity>
+                                  
+                                  {!isOrderSeller && order.status === 'pending_payment' && (
+                                    <TouchableOpacity 
+                                      style={styles.confirmPayBtn}
+                                      onPress={() => {
+                                        setSelectedC2COrder(order);
+                                        setShowChatModal(true);
+                                      }}
+                                    >
+                                      <FontAwesome6 name="circle-check" size={14} color="#FFFFFF" />
+                                      <ThemedText variant="smallMedium" style={{ color: '#FFFFFF', marginLeft: 6 }}>确认付款</ThemedText>
+                                    </TouchableOpacity>
+                                  )}
+                                  
+                                  {isOrderSeller && order.status === 'paid' && (
+                                    <TouchableOpacity 
+                                      style={styles.releaseBtn}
+                                      onPress={() => handleRelease(order.id)}
+                                    >
+                                      <FontAwesome6 name="paper-plane" size={14} color="#FFFFFF" />
+                                      <ThemedText variant="smallMedium" style={{ color: '#FFFFFF', marginLeft: 6 }}>放币</ThemedText>
+                                    </TouchableOpacity>
+                                  )}
+                                </>
+                              )}
+                            </View>
                           </View>
-                        ) : (
-                          <TouchableOpacity 
-                            style={styles.orderActionHint}
-                            onPress={() => openOrderChat(order)}
-                          >
-                            <FontAwesome6 name="comment" size={12} color="#F59E0B" />
-                            <ThemedText variant="caption" style={styles.actionHintText}>
-                              点击进入聊天
-                            </ThemedText>
-                          </TouchableOpacity>
                         )}
-                      </View>
+                      </TouchableOpacity>
                     );
                   }) : (
                     orderFilter !== 'ongoing' && (
@@ -1088,137 +1216,10 @@ export default function C2CScreen() {
                     </TouchableOpacity>
                   </View>
                 )}
-                
-                {/* 卖家收款信息 - 买家视角显示 */}
-                {!isSeller && sellerPaymentInfo.length > 0 && (
-                  <View style={styles.sellerPaymentSection}>
-                    <ThemedText variant="smallMedium" style={styles.sellerPaymentTitle}>
-                      选择支付方式
-                    </ThemedText>
-                    
-                    {/* 支付方式选择器 */}
-                    {sellerPaymentInfo.length > 1 && (
-                      <View style={styles.paymentTypeSelector}>
-                        {sellerPaymentInfo.map((info) => (
-                          <TouchableOpacity
-                            key={info.payment_type}
-                            style={[
-                              styles.paymentTypeBtn,
-                              selectedPaymentType === info.payment_type && styles.paymentTypeBtnActive
-                            ]}
-                            onPress={() => setSelectedPaymentType(info.payment_type)}
-                          >
-                            <FontAwesome6 
-                              name={
-                                info.payment_type === 'alipay' ? 'alipay' :
-                                info.payment_type === 'wechat' ? 'weixin' :
-                                info.payment_type === 'usdt_bsc' ? 'bitcoin-sign' : 'wallet'
-                              } 
-                              size={16} 
-                              color={
-                                selectedPaymentType === info.payment_type ? '#F59E0B' : '#6B7280'
-                              } 
-                            />
-                            <ThemedText 
-                              variant="caption" 
-                              style={[
-                                styles.paymentTypeBtnText,
-                                selectedPaymentType === info.payment_type && styles.paymentTypeBtnTextActive
-                              ]}
-                            >
-                              {info.payment_type === 'alipay' ? '支付宝' :
-                               info.payment_type === 'wechat' ? '微信' :
-                               info.payment_type === 'usdt_bsc' ? 'USDT' : '其他'}
-                            </ThemedText>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    )}
-                    
-                    {/* 选中的支付方式详情 */}
-                    {(() => {
-                      const selectedInfo = sellerPaymentInfo.find(info => info.payment_type === selectedPaymentType);
-                      if (!selectedInfo) return null;
-                      
-                      return (
-                        <View style={styles.selectedPaymentCard}>
-                          <View style={styles.paymentCardHeader}>
-                            <View style={[
-                              styles.paymentIconWrap,
-                              { 
-                                backgroundColor: selectedInfo.payment_type === 'alipay' ? 'rgba(22, 119, 255, 0.15)' :
-                                                 selectedInfo.payment_type === 'wechat' ? 'rgba(7, 193, 96, 0.15)' :
-                                                 'rgba(247, 147, 26, 0.15)'
-                              }
-                            ]}>
-                              <FontAwesome6 
-                                name={
-                                  selectedInfo.payment_type === 'alipay' ? 'alipay' :
-                                  selectedInfo.payment_type === 'wechat' ? 'weixin' :
-                                  selectedInfo.payment_type === 'usdt_bsc' ? 'bitcoin-sign' : 'wallet'
-                                } 
-                                size={20} 
-                                color={
-                                  selectedInfo.payment_type === 'alipay' ? '#1677FF' :
-                                  selectedInfo.payment_type === 'wechat' ? '#07C160' :
-                                  selectedInfo.payment_type === 'usdt_bsc' ? '#F7931A' : '#6B7280'
-                                } 
-                              />
-                            </View>
-                            <View style={styles.paymentCardInfo}>
-                              <ThemedText variant="smallMedium" style={styles.paymentCardTitle}>
-                                {selectedInfo.payment_type === 'alipay' ? '支付宝' :
-                                 selectedInfo.payment_type === 'wechat' ? '微信' :
-                                 selectedInfo.payment_type === 'usdt_bsc' ? 'USDT(BSC)' : '其他'}
-                              </ThemedText>
-                              <ThemedText variant="small" style={styles.paymentCardAccount}>
-                                {selectedInfo.account_info}
-                              </ThemedText>
-                            </View>
-                          </View>
-                          
-                          {selectedInfo.account_name && (
-                            <View style={styles.paymentCardRow}>
-                              <ThemedText variant="caption" style={styles.paymentCardLabel}>账户名称</ThemedText>
-                              <ThemedText variant="small" style={styles.paymentCardValue}>{selectedInfo.account_name}</ThemedText>
-                            </View>
-                          )}
-                          
-                          {selectedInfo.phone && (
-                            <View style={styles.paymentCardRow}>
-                              <ThemedText variant="caption" style={styles.paymentCardLabel}>手机号</ThemedText>
-                              <ThemedText variant="small" style={styles.paymentCardValue}>{selectedInfo.phone}</ThemedText>
-                            </View>
-                          )}
-                          
-                          {selectedInfo.qrcode_url && (
-                            <View style={styles.paymentCardRow}>
-                              <ThemedText variant="caption" style={styles.paymentCardLabel}>收款码</ThemedText>
-                              <TouchableOpacity 
-                                style={styles.qrcodeTouch}
-                                onPress={() => {
-                                  setSelectedC2COrder({...selectedC2COrder, payment_proof: selectedInfo.qrcode_url} as any);
-                                  setShowImagePreview(true);
-                                }}
-                              >
-                                <Image 
-                                  source={{ uri: selectedInfo.qrcode_url }} 
-                                  style={styles.qrcodeImageLarge}
-                                  resizeMode="contain"
-                                />
-                                <ThemedText variant="caption" style={styles.qrcodeHint}>点击查看</ThemedText>
-                              </TouchableOpacity>
-                            </View>
-                          )}
-                        </View>
-                      );
-                    })()}
-                  </View>
-                )}
               </View>
             )}
 
-            {/* 订单操作按钮 */}
+            {/* 订单操作按钮 - 仅在未完成状态显示 */}
             {selectedC2COrder && selectedC2COrder.status !== 'completed' && selectedC2COrder.status !== 'cancelled' && (
               <View style={styles.chatActions}>
                 {/* 买家操作 */}
@@ -1236,7 +1237,7 @@ export default function C2CScreen() {
                             style={styles.removeProofBtn}
                             onPress={() => setPaymentProofUri(null)}
                           >
-                            <FontAwesome6 name="times-circle" size={20} color="#EF4444" />
+                            <FontAwesome6 name="circle-xmark" size={20} color="#EF4444" />
                           </TouchableOpacity>
                         </View>
                       ) : (
@@ -1261,7 +1262,7 @@ export default function C2CScreen() {
                         <ActivityIndicator size="small" color="#FFFFFF" />
                       ) : (
                         <>
-                          <FontAwesome6 name="check-circle" size={16} color="#FFFFFF" />
+                          <FontAwesome6 name="circle-check" size={16} color="#FFFFFF" />
                           <ThemedText variant="captionMedium" style={styles.chatActionTextWhite}>确认付款</ThemedText>
                         </>
                       )}
@@ -1270,7 +1271,7 @@ export default function C2CScreen() {
                       style={styles.chatActionBtn}
                       onPress={() => handleCancelOrder(selectedC2COrder.id)}
                     >
-                      <FontAwesome6 name="times-circle" size={16} color="#EF4444" />
+                      <FontAwesome6 name="circle-xmark" size={16} color="#EF4444" />
                       <ThemedText variant="caption" style={styles.chatActionTextRed}>取消订单</ThemedText>
                     </TouchableOpacity>
                   </>
@@ -1289,7 +1290,7 @@ export default function C2CScreen() {
                       style={styles.chatActionBtn}
                       onPress={() => handleAppeal(selectedC2COrder.id)}
                     >
-                      <FontAwesome6 name="exclamation-triangle" size={16} color="#F59E0B" />
+                      <FontAwesome6 name="triangle-exclamation" size={16} color="#F59E0B" />
                       <ThemedText variant="caption" style={styles.chatActionTextYellow}>申诉</ThemedText>
                     </TouchableOpacity>
                   </>
@@ -1307,7 +1308,7 @@ export default function C2CScreen() {
                       style={styles.chatActionBtn}
                       onPress={() => handleAppeal(selectedC2COrder.id)}
                     >
-                      <FontAwesome6 name="exclamation-triangle" size={16} color="#F59E0B" />
+                      <FontAwesome6 name="triangle-exclamation" size={16} color="#F59E0B" />
                       <ThemedText variant="caption" style={styles.chatActionTextYellow}>申诉</ThemedText>
                     </TouchableOpacity>
                   </>
@@ -1325,7 +1326,7 @@ export default function C2CScreen() {
                 {/* 申诉中状态 - 非卖家显示提示 */}
                 {!isSeller && selectedC2COrder.status === 'appealing' && (
                   <View style={styles.appealingNotice}>
-                    <FontAwesome6 name="info-circle" size={14} color="#F59E0B" />
+                    <FontAwesome6 name="circle-info" size={14} color="#F59E0B" />
                     <ThemedText variant="caption" style={styles.appealingText}>
                       订单正在申诉中，请等待客服处理
                     </ThemedText>
@@ -1338,7 +1339,7 @@ export default function C2CScreen() {
             {selectedC2COrder && (selectedC2COrder.status === 'completed' || selectedC2COrder.status === 'cancelled') && (
               <View style={styles.orderClosedNotice}>
                 <FontAwesome6 
-                  name={selectedC2COrder.status === 'completed' ? 'check-circle' : 'times-circle'} 
+                  name={selectedC2COrder.status === 'completed' ? 'circle-check' : 'circle-xmark'} 
                   size={16} 
                   color={selectedC2COrder.status === 'completed' ? '#22C55E' : '#EF4444'} 
                 />
@@ -1548,7 +1549,7 @@ export default function C2CScreen() {
             style={styles.imagePreviewClose}
             onPress={() => setShowImagePreview(false)}
           >
-            <FontAwesome6 name="times" size={24} color="#FFFFFF" />
+            <FontAwesome6 name="xmark" size={24} color="#FFFFFF" />
           </TouchableOpacity>
           {selectedC2COrder?.payment_proof && (
             <Image 

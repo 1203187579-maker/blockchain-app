@@ -299,6 +299,59 @@ export const createStyles = (theme: Theme) => {
       fontSize: 13,
     },
     
+    // 展开状态样式
+    orderExpandedContent: {
+      paddingTop: 0,
+    },
+    expandedPaymentSection: {
+      marginTop: Spacing.sm,
+      padding: Spacing.md,
+      backgroundColor: '#0D0D0D',
+      borderRadius: BorderRadius.lg,
+    },
+    paymentInfoCompact: {
+      marginTop: Spacing.sm,
+    },
+    paymentAccountText: {
+      color: '#FFFFFF',
+      fontFamily: 'monospace',
+    },
+    paymentPhoneText: {
+      color: '#9CA3AF',
+      marginTop: Spacing.xs,
+    },
+    viewQrcodeBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: Spacing.sm,
+      paddingVertical: Spacing.xs,
+    },
+    expandedActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+      gap: Spacing.md,
+      marginTop: Spacing.md,
+      paddingTop: Spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: '#2A2A2A',
+    },
+    chatBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.lg,
+      backgroundColor: '#3B82F6',
+      borderRadius: BorderRadius.lg,
+    },
+    confirmPayBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.lg,
+      backgroundColor: '#22C55E',
+      borderRadius: BorderRadius.lg,
+    },
+    
     // Empty State
     emptyContainer: {
       alignItems: 'center',
