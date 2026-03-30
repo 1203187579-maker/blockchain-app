@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Image, Row, Col, Statistic } from 'antd';
-import { EyeOutlined, CheckOutlined, CloseOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Image, Row, Col, Statistic, Alert } from 'antd';
+import { EyeOutlined, CheckOutlined, CloseOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 export default function KYC() {
@@ -67,7 +67,8 @@ export default function KYC() {
     { 
       title: 'ID', 
       dataIndex: 'id', 
-      width: 80 
+      width: 120,
+      render: (id) => <span style={{ fontSize: 12, color: '#666' }}>{id?.slice(0, 16)}...</span>
     },
     { 
       title: '用户', 
@@ -75,22 +76,29 @@ export default function KYC() {
       render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>
     },
     { 
-      title: '真实姓名', 
-      dataIndex: 'fullName' 
+      title: '人脸照片', 
+      dataIndex: 'faceImage',
+      width: 80,
+      render: (faceImage) => faceImage ? (
+        <Image
+          width={50}
+          height={50}
+          src={faceImage}
+          style={{ borderRadius: 8, objectFit: 'cover' }}
+          placeholder={<div style={{ width: 50, height: 50, background: '#f0f0f0', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><UserOutlined /></div>}
+        />
+      ) : <span style={{ color: '#999' }}>无</span>
     },
     { 
-      title: '证件类型', 
-      dataIndex: 'idType',
-      render: (type) => type === 'passport' ? '护照' : '身份证'
-    },
-    { 
-      title: '证件号码', 
-      dataIndex: 'idNumber',
-      render: (num) => `${num.slice(0, 4)}****${num.slice(-4)}`
-    },
-    { 
-      title: '国家/地区', 
-      dataIndex: 'country' 
+      title: '活体检测', 
+      dataIndex: 'livenessActions',
+      render: (actions) => actions?.length ? (
+        <Space size={4}>
+          {actions.map((action, idx) => (
+            <Tag key={idx} color="blue">{action}</Tag>
+          ))}
+        </Space>
+      ) : '-'
     },
     { 
       title: '状态', 
@@ -104,7 +112,8 @@ export default function KYC() {
     { 
       title: '提交时间', 
       dataIndex: 'createdAt',
-      width: 180
+      width: 180,
+      render: (time) => time ? new Date(time).toLocaleString('zh-CN') : '-'
     },
     {
       title: '操作',
@@ -113,12 +122,13 @@ export default function KYC() {
       render: (_, record) => (
         <Space>
           <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)}>
-            详情
+            审核
           </Button>
           {record.status === 'pending' && (
             <>
               <Popconfirm
                 title="确定通过该KYC申请?"
+                description="通过后用户将获得认证资格"
                 onConfirm={() => handleApprove(record.id)}
               >
                 <Button type="link" size="small" style={{ color: '#52c41a' }}>通过</Button>
@@ -215,8 +225,9 @@ export default function KYC() {
         />
       </Card>
 
+      {/* 审核详情弹窗 */}
       <Modal
-        title={<span style={{ fontSize: 18 }}>📋 KYC详情</span>}
+        title={<span style={{ fontSize: 18 }}>📋 KYC审核</span>}
         open={detailVisible}
         onCancel={() => setDetailVisible(false)}
         footer={[
@@ -237,7 +248,7 @@ export default function KYC() {
                   setDetailVisible(false);
                 }}
               >
-                通过
+                通过审核
               </Button>
             </>
           ),
@@ -245,64 +256,99 @@ export default function KYC() {
             关闭
           </Button>,
         ]}
-        width={800}
+        width={700}
       >
         {currentKYC && (
           <div>
-            <Descriptions bordered column={2} size="small" style={{ marginBottom: 16 }}>
-              <Descriptions.Item label="用户">{currentKYC.username}</Descriptions.Item>
+            {currentKYC.status === 'pending' && (
+              <Alert
+                message="请仔细核对用户人脸照片，确保真实有效"
+                type="warning"
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
+            )}
+            
+            <Descriptions bordered column={2} size="small" style={{ marginBottom: 24 }}>
+              <Descriptions.Item label="用户名">{currentKYC.username}</Descriptions.Item>
               <Descriptions.Item label="状态">
-                <Tag color={currentKYC.status === 'approved' ? 'green' : 'orange'}>
-                  {currentKYC.status === 'approved' ? '已通过' : '待审核'}
+                <Tag color={currentKYC.status === 'approved' ? 'green' : currentKYC.status === 'rejected' ? 'red' : 'orange'}>
+                  {currentKYC.status === 'approved' ? '已通过' : currentKYC.status === 'rejected' ? '已拒绝' : '待审核'}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="真实姓名">{currentKYC.fullName}</Descriptions.Item>
-              <Descriptions.Item label="性别">{currentKYC.gender || '-'}</Descriptions.Item>
-              <Descriptions.Item label="出生日期">{currentKYC.birthDate || '-'}</Descriptions.Item>
-              <Descriptions.Item label="国籍">{currentKYC.country}</Descriptions.Item>
-              <Descriptions.Item label="证件类型">
-                {currentKYC.idType === 'passport' ? '护照' : '身份证'}
+              <Descriptions.Item label="活体检测" span={2}>
+                {currentKYC.livenessActions?.length ? (
+                  <Space size={4}>
+                    {currentKYC.livenessActions.map((action, idx) => (
+                      <Tag key={idx} color="blue">{action}</Tag>
+                    ))}
+                  </Space>
+                ) : '无'}
               </Descriptions.Item>
-              <Descriptions.Item label="证件号码">{currentKYC.idNumber}</Descriptions.Item>
-              <Descriptions.Item label="有效期">{currentKYC.idExpiry || '-'}</Descriptions.Item>
-              <Descriptions.Item label="地址">{currentKYC.address || '-'}</Descriptions.Item>
-              <Descriptions.Item label="提交时间" span={2}>{currentKYC.createdAt}</Descriptions.Item>
+              <Descriptions.Item label="提交时间" span={2}>
+                {currentKYC.createdAt ? new Date(currentKYC.createdAt).toLocaleString('zh-CN') : '-'}
+              </Descriptions.Item>
+              {currentKYC.rejectReason && (
+                <Descriptions.Item label="拒绝原因" span={2}>
+                  <span style={{ color: '#ff4d4f' }}>{currentKYC.rejectReason}</span>
+                </Descriptions.Item>
+              )}
             </Descriptions>
             
-            <h4 style={{ marginBottom: 12 }}>证件照片</h4>
-            <Space>
-              <div style={{ textAlign: 'center' }}>
-                <p style={{ marginBottom: 8 }}>证件正面</p>
+            <h4 style={{ marginBottom: 12, marginTop: 16 }}>📷 人脸照片</h4>
+            <div style={{ 
+              display: 'flex', 
+              justifyContent: 'center', 
+              alignItems: 'center',
+              background: '#f5f5f5',
+              borderRadius: 12,
+              padding: 20
+            }}>
+              {currentKYC.faceImage ? (
                 <Image
-                  width={200}
-                  height={150}
-                  src={currentKYC.idFrontUrl || 'https://via.placeholder.com/200x150?text=ID+Front'}
-                  style={{ borderRadius: 8 }}
+                  width={280}
+                  height={350}
+                  src={currentKYC.faceImage}
+                  style={{ borderRadius: 16, objectFit: 'cover' }}
+                  placeholder={
+                    <div style={{ 
+                      width: 280, 
+                      height: 350, 
+                      background: '#e0e0e0', 
+                      borderRadius: 16, 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center',
+                      flexDirection: 'column',
+                      gap: 12
+                    }}>
+                      <UserOutlined style={{ fontSize: 48, color: '#999' }} />
+                      <span style={{ color: '#999' }}>加载中...</span>
+                    </div>
+                  }
                 />
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <p style={{ marginBottom: 8 }}>证件背面</p>
-                <Image
-                  width={200}
-                  height={150}
-                  src={currentKYC.idBackUrl || 'https://via.placeholder.com/200x150?text=ID+Back'}
-                  style={{ borderRadius: 8 }}
-                />
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <p style={{ marginBottom: 8 }}>手持证件</p>
-                <Image
-                  width={200}
-                  height={150}
-                  src={currentKYC.selfieUrl || 'https://via.placeholder.com/200x150?text=Selfie'}
-                  style={{ borderRadius: 8 }}
-                />
-              </div>
-            </Space>
+              ) : (
+                <div style={{ 
+                  width: 280, 
+                  height: 350, 
+                  background: '#e0e0e0', 
+                  borderRadius: 16, 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  flexDirection: 'column',
+                  gap: 12
+                }}>
+                  <UserOutlined style={{ fontSize: 48, color: '#999' }} />
+                  <span style={{ color: '#999' }}>暂无人脸照片</span>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </Modal>
 
+      {/* 拒绝原因弹窗 */}
       <Modal
         title="拒绝KYC申请"
         open={rejectVisible}
@@ -314,18 +360,20 @@ export default function KYC() {
         okText="确认拒绝"
         okButtonProps={{ danger: true }}
       >
-        <p>请输入拒绝原因:</p>
+        <p style={{ marginBottom: 12 }}>请输入拒绝原因（将显示给用户）:</p>
         <textarea
           style={{
             width: '100%',
             minHeight: 100,
             padding: 12,
             borderRadius: 8,
-            border: '1px solid #d9d9d9'
+            border: '1px solid #d9d9d9',
+            fontSize: 14,
+            resize: 'vertical'
           }}
           value={rejectReason}
           onChange={(e) => setRejectReason(e.target.value)}
-          placeholder="请输入拒绝原因..."
+          placeholder="例如：人脸照片不清晰，请重新拍摄..."
         />
       </Modal>
     </div>

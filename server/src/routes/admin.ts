@@ -732,9 +732,12 @@ router.get('/kyc', async (req: Request, res: Response) => {
         id,
         user_id,
         face_hash,
+        face_image,
+        liveness_actions,
         status,
+        reject_reason,
         created_at,
-        users!inner(nickname)
+        users!inner(nickname, phone)
       `, { count: 'exact' });
     
     if (status) {
@@ -753,12 +756,11 @@ router.get('/kyc', async (req: Request, res: Response) => {
         list: data?.map((k: any) => ({
           id: k.id,
           userId: k.user_id,
-          username: k.users?.nickname,
-          fullName: 'Unknown',
-          idType: 'passport',
-          idNumber: k.face_hash,
-          country: 'Unknown',
+          username: k.users?.nickname || k.users?.phone || 'Unknown',
+          faceImage: k.face_image,
+          livenessActions: k.liveness_actions,
           status: k.status,
+          rejectReason: k.reject_reason,
           createdAt: k.created_at,
         })) || [],
         total: count || 0,

@@ -170,8 +170,8 @@ export default function Config() {
             <TabPane tab="KYC配置" key="kyc">
               <Row gutter={24}>
                 <Col span={12}>
-                  <Form.Item name="kycRequired" label="强制KYC认证" valuePropName="checked">
-                    <Switch checkedChildren="是" unCheckedChildren="否" />
+                  <Form.Item name="kyc_accounts_per_face" label="每个人脸允许认证账号数" extra="0表示不限制，同一人脸可认证多个账号">
+                    <InputNumber style={{ width: '100%' }} min={0} max={10} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -180,9 +180,18 @@ export default function Config() {
                   </Form.Item>
                 </Col>
               </Row>
-              <Form.Item name="kycEnabled" label="KYC认证功能" valuePropName="checked">
-                <Switch checkedChildren="开启" unCheckedChildren="关闭" />
-              </Form.Item>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="kycRequired" label="强制KYC认证" valuePropName="checked">
+                    <Switch checkedChildren="是" unCheckedChildren="否" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="kycEnabled" label="KYC认证功能" valuePropName="checked">
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+              </Row>
               <Form.Item name="kycMessage" label="KYC提示信息">
                 <TextArea rows={3} placeholder="请上传清晰的证件照片..." />
               </Form.Item>

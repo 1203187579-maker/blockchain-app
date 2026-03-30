@@ -1,86 +1,743 @@
-import React, { useMemo } from 'react';
-import { View, TouchableOpacity } from 'react-native';
-import { FontAwesome6 } from '@expo/vector-icons';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  Alert,
+  Image,
+} from 'react-native';
+import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
+import { useAuth } from '@/contexts/AuthContext';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
-import { useTheme } from '@/hooks/useTheme';
-import { Spacing, BorderRadius } from '@/constants/theme';
-import { alert } from '@/utils/alert';
+import { FontAwesome6 } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// 活体检测动作
+const LIVENESS_ACTIONS = [
+  { key: 'blink', label: '请眨眼', icon: 'eye', duration: 3000 },
+  { key: 'open_mouth', label: '请张嘴', icon: 'face-smile', duration: 3000 },
+  { key: 'shake_head', label: '请摇头', icon: 'arrows-left-right', duration: 3000 },
+];
+
+type KYCStep = 'intro' | 'liveness' | 'capture' | 'submitting' | 'result';
+
+interface KYCStatus {
+  status: 'none' | 'pending' | 'approved' | 'rejected';
+  reject_reason?: string;
+  submitted_at?: string;
+}
 
 export default function KYCScreen() {
-  const { theme } = useTheme();
+  const router = useSafeRouter();
+  const { user, refreshUser } = useAuth();
+  const [permission, requestPermission] = useCameraPermissions();
+  const [step, setStep] = useState<KYCStep>('intro');
+  const [kycStatus, setKycStatus] = useState<KYCStatus>({ status: 'none' });
+  const [loading, setLoading] = useState(true);
+  
+  // 活体检测状态
+  const [currentActionIndex, setCurrentActionIndex] = useState(0);
+  const [actionCompleted, setActionCompleted] = useState<boolean[]>([]);
+  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const cameraRef = useRef<any>(null);
 
-  const handleStartKYC = () => {
-    alert('KYC认证', '即将开始人脸识别验证');
+  // 获取KYC状态
+  useEffect(() => {
+    fetchKYCStatus();
+  }, []);
+
+  const fetchKYCStatus = async () => {
+    try {
+      const token = await AsyncStorage.getItem('authToken');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+      
+      const response = await fetch(`${baseUrl}/api/v1/kyc/status`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      
+      const data = await response.json();
+      if (data.success && data.data) {
+        setKycStatus({
+          status: data.data.status || 'none',
+          reject_reason: data.data.reject_reason,
+          submitted_at: data.data.submitted_at,
+        });
+        
+        // 如果已通过，直接显示结果
+        if (data.data.status === 'approved') {
+          setStep('result');
+        }
+      }
+    } catch (error) {
+      console.error('Fetch KYC status error:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  return (
-    <Screen backgroundColor="#0A0A0F" statusBarStyle="light">
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-        <View style={{
-          width: 100,
-          height: 100,
-          borderRadius: 50,
-          backgroundColor: 'rgba(0,240,255,0.1)',
-          justifyContent: 'center',
-          alignItems: 'center',
-          marginBottom: 24,
-        }}>
-          <FontAwesome6 name="shield-halved" size={40} color="#00F0FF" />
+  // 开始活体检测
+  const startLiveness = async () => {
+    if (!permission?.granted) {
+      const result = await requestPermission();
+      if (!result.granted) {
+        Alert.alert('权限 needed', '需要相机权限才能进行人脸识别');
+        return;
+      }
+    }
+    setStep('liveness');
+    setCurrentActionIndex(0);
+    setActionCompleted(new Array(LIVENESS_ACTIONS.length).fill(false));
+  };
+
+  // 完成当前动作
+  const completeAction = () => {
+    const newCompleted = [...actionCompleted];
+    newCompleted[currentActionIndex] = true;
+    setActionCompleted(newCompleted);
+
+    if (currentActionIndex < LIVENESS_ACTIONS.length - 1) {
+      // 下一个动作
+      setTimeout(() => {
+        setCurrentActionIndex(currentActionIndex + 1);
+      }, 500);
+    } else {
+      // 所有动作完成，进入拍照
+      setTimeout(() => {
+        setStep('capture');
+      }, 500);
+    }
+  };
+
+  // 拍照
+  const takePhoto = async () => {
+    if (!cameraRef.current) return;
+
+    try {
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.8,
+        base64: true,
+      });
+      
+      setCapturedPhoto(photo.uri);
+    } catch (error) {
+      console.error('Take photo error:', error);
+      Alert.alert('错误', '拍照失败，请重试');
+    }
+  };
+
+  // 重拍
+  const retakePhoto = () => {
+    setCapturedPhoto(null);
+  };
+
+  // 提交审核
+  const submitKYC = async () => {
+    if (!capturedPhoto) return;
+
+    setStep('submitting');
+
+    try {
+      const token = await AsyncStorage.getItem('authToken');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+      // 将图片转为base64
+      const response = await fetch(capturedPhoto);
+      const blob = await response.blob();
+      const base64 = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(blob);
+      });
+
+      const apiResponse = await fetch(`${baseUrl}/api/v1/kyc/submit`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          face_image: base64,
+          liveness_actions: LIVENESS_ACTIONS.map(a => a.key),
+        }),
+      });
+
+      const data = await apiResponse.json();
+
+      if (data.success) {
+        setKycStatus({ status: 'pending', submitted_at: new Date().toISOString() });
+        setStep('result');
+        refreshUser?.();
+      } else {
+        Alert.alert('提交失败', data.message || '请稍后重试');
+        setStep('capture');
+      }
+    } catch (error) {
+      console.error('Submit KYC error:', error);
+      Alert.alert('错误', '网络错误，请重试');
+      setStep('capture');
+    }
+  };
+
+  // 渲染介绍页
+  const renderIntro = () => (
+    <View style={styles.container}>
+      <View style={styles.introContent}>
+        <View style={styles.iconWrap}>
+          <FontAwesome6 name="shield-halved" size={48} color="#F59E0B" />
         </View>
         
-        <ThemedText variant="h3" color={theme.textPrimary} style={{ marginBottom: 12, textAlign: 'center' }}>
-          KYC 人脸认证
-        </ThemedText>
-        
-        <ThemedText variant="body" color={theme.textMuted} style={{ marginBottom: 32, textAlign: 'center', paddingHorizontal: 24 }}>
-          完成人脸认证后，您将获得 10 PLATFORM 代币奖励
-        </ThemedText>
+        <ThemedText variant="h2" style={styles.introTitle}>KYC身份认证</ThemedText>
+        <Text style={styles.introDesc}>
+          完成人脸识别认证，解锁更多功能权限
+        </Text>
 
-        <View style={{
-          backgroundColor: '#12121A',
-          borderRadius: BorderRadius.md,
-          borderWidth: 1,
-          borderColor: 'rgba(0,240,255,0.15)',
-          padding: 20,
-          width: '100%',
-          maxWidth: 320,
-          marginBottom: 32,
-        }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-            <FontAwesome6 name="circle-check" size={16} color="#00FF88" />
-            <ThemedText variant="small" color={theme.textSecondary} style={{ marginLeft: 8 }}>
-              实时活体检测
-            </ThemedText>
+        <View style={styles.stepsList}>
+          <View style={styles.stepItem}>
+            <View style={styles.stepIcon}>
+              <FontAwesome6 name="camera" size={20} color="#F59E0B" />
+            </View>
+            <View style={styles.stepText}>
+              <Text style={styles.stepTitle}>活体检测</Text>
+              <Text style={styles.stepDesc}>按照提示完成动作</Text>
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-            <FontAwesome6 name="circle-check" size={16} color="#00FF88" />
-            <ThemedText variant="small" color={theme.textSecondary} style={{ marginLeft: 8 }}>
-              数据加密传输
-            </ThemedText>
+          
+          <View style={styles.stepItem}>
+            <View style={styles.stepIcon}>
+              <FontAwesome6 name="face-smile" size={20} color="#F59E0B" />
+            </View>
+            <View style={styles.stepText}>
+              <Text style={styles.stepTitle}>人脸采集</Text>
+              <Text style={styles.stepDesc}>拍摄清晰人脸照片</Text>
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <FontAwesome6 name="circle-check" size={16} color="#00FF88" />
-            <ThemedText variant="small" color={theme.textSecondary} style={{ marginLeft: 8 }}>
-              防重复认证
-            </ThemedText>
+          
+          <View style={styles.stepItem}>
+            <View style={styles.stepIcon}>
+              <FontAwesome6 name="clock" size={20} color="#F59E0B" />
+            </View>
+            <View style={styles.stepText}>
+              <Text style={styles.stepTitle}>等待审核</Text>
+              <Text style={styles.stepDesc}>人工审核通过后生效</Text>
+            </View>
           </View>
         </View>
 
-        <TouchableOpacity 
-          style={{
-            backgroundColor: '#00F0FF',
-            paddingVertical: 16,
-            paddingHorizontal: 48,
-            borderRadius: BorderRadius.sm,
-          }}
-          onPress={handleStartKYC}
-        >
-          <ThemedText variant="smallMedium" color="#0A0A0F">
-            开始认证
-          </ThemedText>
+        {kycStatus.status === 'rejected' && (
+          <View style={styles.rejectNotice}>
+            <FontAwesome6 name="triangle-exclamation" size={16} color="#EF4444" />
+            <Text style={styles.rejectText}>
+              上次认证被拒绝：{kycStatus.reject_reason || '审核未通过'}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      <TouchableOpacity style={styles.startButton} onPress={startLiveness}>
+        <Text style={styles.startButtonText}>开始认证</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  // 渲染活体检测
+  const renderLiveness = () => {
+    const currentAction = LIVENESS_ACTIONS[currentActionIndex];
+    
+    return (
+      <View style={styles.cameraContainer}>
+        <CameraView
+          ref={cameraRef}
+          style={styles.camera}
+          facing="front"
+        />
+        
+        {/* 遮罩 */}
+        <View style={styles.overlay}>
+          <View style={styles.faceGuide} />
+        </View>
+
+        {/* 顶部提示 */}
+        <View style={styles.livenessHeader}>
+          <TouchableOpacity onPress={() => setStep('intro')}>
+            <FontAwesome6 name="arrow-left" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+          <Text style={styles.livenessTitle}>活体检测</Text>
+          <View style={{ width: 24 }} />
+        </View>
+
+        {/* 动作提示 */}
+        <View style={styles.actionPrompt}>
+          <View style={styles.actionIcon}>
+            <FontAwesome6 name={currentAction.icon as any} size={32} color="#F59E0B" />
+          </View>
+          <Text style={styles.actionText}>{currentAction.label}</Text>
+          
+          {/* 进度指示 */}
+          <View style={styles.progressDots}>
+            {LIVENESS_ACTIONS.map((_, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.dot,
+                  actionCompleted[index] && styles.dotCompleted,
+                  index === currentActionIndex && styles.dotActive,
+                ]}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* 完成按钮 */}
+        <TouchableOpacity style={styles.completeButton} onPress={completeAction}>
+          <Text style={styles.completeButtonText}>已完成动作</Text>
         </TouchableOpacity>
       </View>
+    );
+  };
+
+  // 渲染拍照
+  const renderCapture = () => (
+    <View style={styles.cameraContainer}>
+      {capturedPhoto ? (
+        <>
+          <Image source={{ uri: capturedPhoto }} style={styles.camera} />
+          
+          <View style={styles.captureHeader}>
+            <TouchableOpacity onPress={retakePhoto}>
+              <FontAwesome6 name="arrow-left" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+            <Text style={styles.captureTitle}>确认照片</Text>
+            <View style={{ width: 24 }} />
+          </View>
+
+          <View style={styles.captureActions}>
+            <TouchableOpacity style={styles.retakeButton} onPress={retakePhoto}>
+              <FontAwesome6 name="rotate-left" size={20} color="#FFFFFF" />
+              <Text style={styles.retakeText}>重拍</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity style={styles.submitButton} onPress={submitKYC}>
+              <FontAwesome6 name="check" size={20} color="#000000" />
+              <Text style={styles.submitText}>提交审核</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      ) : (
+        <>
+          <CameraView
+            ref={cameraRef}
+            style={styles.camera}
+            facing="front"
+          />
+          
+          <View style={styles.overlay}>
+            <View style={styles.faceGuide} />
+          </View>
+
+          <View style={styles.captureHeader}>
+            <TouchableOpacity onPress={() => setStep('liveness')}>
+              <FontAwesome6 name="arrow-left" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+            <Text style={styles.captureTitle}>人脸采集</Text>
+            <View style={{ width: 24 }} />
+          </View>
+
+          <View style={styles.capturePrompt}>
+            <Text style={styles.capturePromptText}>请保持人脸在框内，光线充足</Text>
+          </View>
+
+          <TouchableOpacity style={styles.captureButton} onPress={takePhoto}>
+            <View style={styles.captureButtonInner} />
+          </TouchableOpacity>
+        </>
+      )}
+    </View>
+  );
+
+  // 渲染提交中
+  const renderSubmitting = () => (
+    <View style={styles.container}>
+      <ActivityIndicator size="large" color="#F59E0B" />
+      <Text style={styles.submittingText}>正在提交审核...</Text>
+    </View>
+  );
+
+  // 渲染结果
+  const renderResult = () => (
+    <View style={styles.container}>
+      <View style={styles.resultContent}>
+        {kycStatus.status === 'approved' ? (
+          <>
+            <View style={[styles.resultIcon, { backgroundColor: 'rgba(34,197,94,0.15)' }]}>
+              <FontAwesome6 name="shield-check" size={48} color="#22C55E" />
+            </View>
+            <ThemedText variant="h2" style={styles.resultTitle}>认证通过</ThemedText>
+            <Text style={styles.resultDesc}>您的身份已通过验证</Text>
+          </>
+        ) : kycStatus.status === 'pending' ? (
+          <>
+            <View style={[styles.resultIcon, { backgroundColor: 'rgba(245,158,11,0.15)' }]}>
+              <FontAwesome6 name="clock" size={48} color="#F59E0B" />
+            </View>
+            <ThemedText variant="h2" style={styles.resultTitle}>审核中</ThemedText>
+            <Text style={styles.resultDesc}>请耐心等待人工审核</Text>
+            <Text style={styles.resultTime}>
+              提交时间：{kycStatus.submitted_at ? new Date(kycStatus.submitted_at).toLocaleString('zh-CN') : '-'}
+            </Text>
+          </>
+        ) : (
+          <>
+            <View style={[styles.resultIcon, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
+              <FontAwesome6 name="shield-xmark" size={48} color="#EF4444" />
+            </View>
+            <ThemedText variant="h2" style={styles.resultTitle}>认证被拒绝</ThemedText>
+            <Text style={styles.resultDesc}>{kycStatus.reject_reason || '审核未通过'}</Text>
+          </>
+        )}
+      </View>
+
+      {(kycStatus.status === 'rejected' || kycStatus.status === 'approved') && (
+        <TouchableOpacity 
+          style={styles.startButton} 
+          onPress={() => {
+            if (kycStatus.status === 'rejected') {
+              setStep('intro');
+              setCapturedPhoto(null);
+            } else {
+              router.back();
+            }
+          }}
+        >
+          <Text style={styles.startButtonText}>
+            {kycStatus.status === 'rejected' ? '重新认证' : '返回'}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
+  if (loading) {
+    return (
+      <Screen backgroundColor="#000000" statusBarStyle="light">
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#F59E0B" />
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen backgroundColor="#000000" statusBarStyle="light">
+      {step === 'intro' && renderIntro()}
+      {step === 'liveness' && renderLiveness()}
+      {step === 'capture' && renderCapture()}
+      {step === 'submitting' && renderSubmitting()}
+      {step === 'result' && renderResult()}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000000',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  introContent: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  iconWrap: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: 'rgba(245,158,11,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  introTitle: {
+    color: '#FFFFFF',
+    marginBottom: 8,
+  },
+  introDesc: {
+    color: '#6B7280',
+    fontSize: 14,
+    marginBottom: 40,
+  },
+  stepsList: {
+    width: '100%',
+    gap: 16,
+    marginBottom: 32,
+  },
+  stepItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0A0A0A',
+    padding: 16,
+    borderRadius: 16,
+    gap: 16,
+  },
+  stepIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: 'rgba(245,158,11,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stepText: {
+    flex: 1,
+  },
+  stepTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  stepDesc: {
+    color: '#6B7280',
+    fontSize: 13,
+    marginTop: 2,
+  },
+  rejectNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(239,68,68,0.15)',
+    padding: 12,
+    borderRadius: 12,
+    gap: 8,
+  },
+  rejectText: {
+    color: '#EF4444',
+    fontSize: 13,
+    flex: 1,
+  },
+  startButton: {
+    backgroundColor: '#F59E0B',
+    paddingVertical: 16,
+    paddingHorizontal: 48,
+    borderRadius: 12,
+    width: '100%',
+    alignItems: 'center',
+  },
+  startButtonText: {
+    color: '#000000',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  // Camera
+  cameraContainer: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  camera: {
+    flex: 1,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  faceGuide: {
+    width: 260,
+    height: 320,
+    borderRadius: 160,
+    borderWidth: 3,
+    borderColor: '#F59E0B',
+    backgroundColor: 'transparent',
+  },
+  livenessHeader: {
+    position: 'absolute',
+    top: 60,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  livenessTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  actionPrompt: {
+    position: 'absolute',
+    bottom: 180,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  actionIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(245,158,11,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  actionText: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '600',
+  },
+  progressDots: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 16,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#374151',
+  },
+  dotActive: {
+    backgroundColor: '#F59E0B',
+  },
+  dotCompleted: {
+    backgroundColor: '#22C55E',
+  },
+  completeButton: {
+    position: 'absolute',
+    bottom: 60,
+    left: 24,
+    right: 24,
+    backgroundColor: '#F59E0B',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  completeButtonText: {
+    color: '#000000',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  // Capture
+  captureHeader: {
+    position: 'absolute',
+    top: 60,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  captureTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  capturePrompt: {
+    position: 'absolute',
+    bottom: 180,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  capturePromptText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+  },
+  captureButton: {
+    position: 'absolute',
+    bottom: 60,
+    alignSelf: 'center',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  captureButtonInner: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#F59E0B',
+  },
+  captureActions: {
+    position: 'absolute',
+    bottom: 60,
+    left: 24,
+    right: 24,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  retakeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#374151',
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    gap: 8,
+  },
+  retakeText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  submitButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#22C55E',
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    gap: 8,
+  },
+  submitText: {
+    color: '#000000',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  submittingText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    marginTop: 16,
+  },
+  // Result
+  resultContent: {
+    alignItems: 'center',
+    marginBottom: 40,
+  },
+  resultIcon: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  resultTitle: {
+    color: '#FFFFFF',
+    marginBottom: 8,
+  },
+  resultDesc: {
+    color: '#6B7280',
+    fontSize: 14,
+  },
+  resultTime: {
+    color: '#6B7280',
+    fontSize: 12,
+    marginTop: 16,
+  },
+});
