@@ -43,13 +43,22 @@ export default function Staking() {
 
   const handleEditConfig = (record) => {
     setCurrentConfig(record);
-    form.setFieldsValue(record);
+    // 将日利率从小数转为百分比显示 (0.006 -> 0.6)
+    form.setFieldsValue({
+      ...record,
+      daily_rate: record.daily_rate ? (record.daily_rate * 100) : 0,
+    });
     setConfigVisible(true);
   };
 
   const handleSaveConfig = async (values) => {
     try {
-      await api.updateStakeConfig(currentConfig.id, values);
+      // 将日利率从百分比转为小数保存 (0.6 -> 0.006)
+      const dataToSave = {
+        daily_rate: values.daily_rate / 100,
+        minAmount: values.minAmount,
+      };
+      await api.updateStakeConfig(currentConfig.id, dataToSave);
       message.success('配置更新成功');
       setConfigVisible(false);
       fetchConfig();
@@ -246,12 +255,7 @@ export default function Staking() {
             { 
               title: '日利率', 
               dataIndex: 'daily_rate', 
-              render: (v) => <span style={{ color: '#1890ff' }}>{(v * 100).toFixed(4)}%</span> 
-            },
-            { 
-              title: '年化收益', 
-              dataIndex: 'apy', 
-              render: (v) => <span style={{ color: '#52c41a', fontWeight: 'bold', fontSize: 16 }}>{v}%</span> 
+              render: (v) => <span style={{ color: '#F59E0B', fontWeight: 'bold', fontSize: 16 }}>{(v * 100).toFixed(2)}%</span> 
             },
             { 
               title: '最小金额', 
@@ -337,10 +341,11 @@ export default function Staking() {
             <InputNumber value={currentConfig?.duration === 0 ? '灵活' : currentConfig?.duration} disabled style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item 
-            name="apy" 
-            label="年化收益率(%)" 
-            rules={[{ required: true, message: '请输入年化收益率' }]}
-            extra="修改年化收益率会自动计算日利率"
+            name="daily_rate" 
+            label="日利率(%)" 
+            rules={[{ required: true, message: '请输入日利率' }]}
+            extra="例如：输入 0.6 表示日利率 0.6%"
+            initialValue={currentConfig?.daily_rate ? (currentConfig.daily_rate * 100) : 0}
           >
             <InputNumber style={{ width: '100%' }} min={0} max={100} precision={2} />
           </Form.Item>

@@ -647,19 +647,24 @@ router.get('/stakes/config', async (req: Request, res: Response) => {
 router.put('/stakes/config/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { apy, minAmount, maxAmount } = req.body;
+    const { daily_rate, minAmount, maxAmount } = req.body;
     const client = getSupabaseClient();
 
-    // 年化收益率转回日利率: apy / 100 / 365
-    const dailyRate = apy / 100 / 365;
+    // 直接使用前端传来的日利率（已转为小数格式）
+    const updateData: any = {
+      updated_at: new Date().toISOString(),
+    };
+    
+    if (daily_rate !== undefined) {
+      updateData.daily_rate = daily_rate;
+    }
+    if (minAmount !== undefined) {
+      updateData.min_amount = minAmount;
+    }
 
     const { error } = await client
       .from('stake_config')
-      .update({
-        daily_rate: dailyRate,
-        min_amount: minAmount,
-        updated_at: new Date().toISOString(),
-      })
+      .update(updateData)
       .eq('id', id);
 
     if (error) throw error;
