@@ -156,12 +156,32 @@ export default function Config() {
               </Row>
               <Row gutter={24}>
                 <Col span={12}>
-                  <Form.Item name="c2cMinAmount" label="最小交易金额">
+                  <Form.Item 
+                    name="c2c_seller_min_amount" 
+                    label="卖家单笔最小数量(ARA)"
+                    extra="卖家出售时的最小数量限制"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_seller_max_amount" 
+                    label="卖家单笔最大数量(ARA)"
+                    extra="卖家出售时的最大数量限制，0表示不限制"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item name="c2cMinAmount" label="最小交易金额(CNY)">
                     <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="c2cMaxAmount" label="最大交易金额">
+                  <Form.Item name="c2cMaxAmount" label="最大交易金额(CNY)">
                     <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
                 </Col>
@@ -169,6 +189,11 @@ export default function Config() {
               <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item name="c2cOrderExpiry" label="订单有效期(小时)">
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="c2cAppealTimeout" label="申诉超时自动放行(分钟)">
                     <InputNumber style={{ width: '100%' }} min={1} />
                   </Form.Item>
                 </Col>

@@ -203,6 +203,31 @@ router.post('/sell', async (req: Request, res: Response) => {
       return res.status(400).json(errorResponse('出售数量超过买单数量'));
     }
 
+    // 获取卖家单笔最小/最大数量配置
+    const { data: minConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'c2c_seller_min_amount')
+      .maybeSingle();
+    const { data: maxConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'c2c_seller_max_amount')
+      .maybeSingle();
+
+    const minAmount = parseFloat(minConfig?.config_value || '0');
+    const maxAmount = parseFloat(maxConfig?.config_value || '0');
+
+    // 校验最小数量
+    if (minAmount > 0 && sellAmount < minAmount) {
+      return res.status(400).json(errorResponse(`出售数量不能小于 ${minAmount} ARA`));
+    }
+
+    // 校验最大数量
+    if (maxAmount > 0 && sellAmount > maxAmount) {
+      return res.status(400).json(errorResponse(`出售数量不能大于 ${maxAmount} ARA`));
+    }
+
     // 检查余额
     const { data: sellerAsset } = await client
       .from('assets')
