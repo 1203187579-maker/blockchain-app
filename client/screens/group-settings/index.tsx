@@ -87,6 +87,7 @@ export default function GroupSettingsScreen() {
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
 
       console.log('[GroupSettings] Token exists:', !!token);
+      console.log('[GroupSettings] Current user ID:', user?.id);
       console.log('[GroupSettings] API URL:', `${baseUrl}/api/v1/plaza/groups/${groupId}/settings`);
 
       const [settingsRes, botsRes] = await Promise.all([
@@ -104,6 +105,8 @@ export default function GroupSettingsScreen() {
       if (settingsData.success) {
         setGroup(settingsData.data?.group);
         setMembers(settingsData.data?.members || []);
+        console.log('[GroupSettings] Group owner ID:', settingsData.data?.group?.ownerId);
+        console.log('[GroupSettings] Members:', JSON.stringify(settingsData.data?.members).slice(0, 200));
       } else {
         console.log('[GroupSettings] Settings API error:', settingsData.message);
       }
@@ -125,9 +128,19 @@ export default function GroupSettingsScreen() {
     fetchData();
   }, [fetchData]);
 
-  const isOwner = group?.ownerId === user?.id;
-  const isAdmin = members.find(m => m.userId === user?.id)?.role === 'admin';
+  const isOwner = group?.ownerId && user?.id && group.ownerId === user.id;
+  const currentMember = members.find(m => m.userId === user?.id);
+  const isAdmin = currentMember?.role === 'admin';
   const canManageBots = isOwner || isAdmin;
+  
+  console.log('[GroupSettings] Permission check:', {
+    userId: user?.id,
+    ownerId: group?.ownerId,
+    isOwner,
+    currentMemberRole: currentMember?.role,
+    isAdmin,
+    canManageBots,
+  });
 
   const fetchAvailableBots = async () => {
     setLoadingBots(true);
