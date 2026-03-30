@@ -281,5 +281,61 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
       color: '#000000',
     },
+    // Bot styles
+    addBotButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+    },
+    addBotText: {
+      color: '#F59E0B',
+      fontWeight: '500',
+    },
+    botAvatar: {
+      backgroundColor: 'rgba(139, 92, 246, 0.2)',
+    },
+    botKeywords: {
+      color: '#8B5CF6',
+      marginTop: 2,
+    },
+    emptyBots: {
+      paddingVertical: Spacing.xl,
+      alignItems: 'center',
+    },
+    emptyBotsText: {
+      color: '#6B7280',
+    },
+    // Bot option in modal
+    botOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: Spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    },
+    botOptionIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    botOptionInfo: {
+      flex: 1,
+      marginLeft: Spacing.md,
+    },
+    botOptionName: {
+      color: '#FFFFFF',
+      fontWeight: '600',
+    },
+    botOptionDesc: {
+      color: '#9CA3AF',
+      marginTop: 2,
+    },
+    botOptionKeywords: {
+      color: '#8B5CF6',
+      marginTop: 4,
+    },
   });
 };

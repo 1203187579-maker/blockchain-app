@@ -1668,13 +1668,23 @@ router.get('/ai-bots', async (req: Request, res: Response) => {
 router.post('/ai-bots', async (req: Request, res: Response) => {
   try {
     const adminId = (req as any).admin?.id;
-    const { name, avatarUrl, description, systemPrompt, model } = req.body;
+    const { name, avatarUrl, description, systemPrompt, model, triggerKeywords } = req.body;
 
     if (!name || !systemPrompt) {
       return res.status(400).json({ success: false, message: '名称和系统提示词不能为空' });
     }
 
     const client = getSupabaseClient();
+
+    // 处理触发关键词：将逗号分隔的字符串转为数组
+    let keywordsArray: string[] = [];
+    if (triggerKeywords) {
+      if (typeof triggerKeywords === 'string') {
+        keywordsArray = triggerKeywords.split(',').map((k: string) => k.trim()).filter((k: string) => k);
+      } else if (Array.isArray(triggerKeywords)) {
+        keywordsArray = triggerKeywords.filter((k: string) => k && k.trim());
+      }
+    }
 
     const { data, error } = await client
       .from('ai_bots')
@@ -1684,6 +1694,7 @@ router.post('/ai-bots', async (req: Request, res: Response) => {
         description,
         system_prompt: systemPrompt,
         model: model || 'doubao-seed-1-6-lite-251015',
+        trigger_keywords: keywordsArray,
         created_by: adminId,
       })
       .select()
@@ -1705,7 +1716,7 @@ router.post('/ai-bots', async (req: Request, res: Response) => {
 router.put('/ai-bots/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, avatarUrl, description, systemPrompt, model, isActive } = req.body;
+    const { name, avatarUrl, description, systemPrompt, model, isActive, triggerKeywords } = req.body;
 
     const client = getSupabaseClient();
 
@@ -1716,6 +1727,17 @@ router.put('/ai-bots/:id', async (req: Request, res: Response) => {
     if (systemPrompt !== undefined) updateData.system_prompt = systemPrompt;
     if (model !== undefined) updateData.model = model;
     if (isActive !== undefined) updateData.is_active = isActive;
+    
+    // 处理触发关键词
+    if (triggerKeywords !== undefined) {
+      let keywordsArray: string[] = [];
+      if (typeof triggerKeywords === 'string') {
+        keywordsArray = triggerKeywords.split(',').map((k: string) => k.trim()).filter((k: string) => k);
+      } else if (Array.isArray(triggerKeywords)) {
+        keywordsArray = triggerKeywords.filter((k: string) => k && k.trim());
+      }
+      updateData.trigger_keywords = keywordsArray;
+    }
 
     const { error } = await client
       .from('ai_bots')

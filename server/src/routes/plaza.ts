@@ -287,6 +287,253 @@ router.post('/groups/:groupId/join', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 群机器人管理 ====================
+
+/**
+ * GET /api/v1/plaza/groups/:groupId/bots
+ * 获取群组的机器人列表
+ */
+router.get('/groups/:groupId/bots', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查用户是否是群成员
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('id')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!membership) {
+      return res.status(403).json({ success: false, message: '您不是该群成员' });
+    }
+
+    // 获取群内的机器人
+    const { data: bots, error } = await client
+      .from('chat_group_bots')
+      .select(`
+        id,
+        bot_id,
+        added_by,
+        created_at,
+        bots:ai_bots(id, name, description, avatar_url, trigger_keywords, is_active)
+      `)
+      .eq('group_id', groupId);
+
+    if (error) throw error;
+
+    const botList = (bots || []).map((b: any) => ({
+      id: b.id,
+      botId: b.bot_id,
+      name: b.bots?.name,
+      description: b.bots?.description,
+      avatarUrl: b.bots?.avatar_url,
+      triggerKeywords: b.bots?.trigger_keywords || [],
+      isActive: b.bots?.is_active,
+      addedBy: b.added_by,
+      createdAt: b.created_at,
+    }));
+
+    res.json({ success: true, data: botList });
+  } catch (error) {
+    console.error('Get group bots error:', error);
+    res.status(500).json({ success: false, message: '获取群机器人失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/bots
+ * 添加机器人到群组（仅群主和管理员）
+ */
+router.post('/groups/:groupId/bots', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { botId } = req.body;
+
+    if (!botId) {
+      return res.status(400).json({ success: false, message: '请选择要添加的机器人' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查用户权限（群主或管理员）
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!membership || !['owner', 'admin'].includes(membership.role)) {
+      return res.status(403).json({ success: false, message: '只有群主或管理员可以添加机器人' });
+    }
+
+    // 检查机器人是否存在且启用
+    const { data: bot } = await client
+      .from('ai_bots')
+      .select('id, name, is_active')
+      .eq('id', botId)
+      .single();
+
+    if (!bot) {
+      return res.status(404).json({ success: false, message: '机器人不存在' });
+    }
+
+    if (!bot.is_active) {
+      return res.status(400).json({ success: false, message: '该机器人已禁用' });
+    }
+
+    // 检查是否已添加
+    const { data: existing } = await client
+      .from('chat_group_bots')
+      .select('id')
+      .eq('group_id', groupId)
+      .eq('bot_id', botId)
+      .maybeSingle();
+
+    if (existing) {
+      return res.status(400).json({ success: false, message: '该机器人已在群中' });
+    }
+
+    // 添加机器人
+    const { error } = await client
+      .from('chat_group_bots')
+      .insert({
+        id: `gbot_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+        group_id: groupId,
+        bot_id: botId,
+        added_by: userId,
+      });
+
+    if (error) throw error;
+
+    // 发送系统消息
+    await client.from('chat_group_messages').insert({
+      id: `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+      group_id: groupId,
+      sender_id: 'system',
+      sender_type: 'system',
+      message: `机器人「${bot.name}」已加入群聊`,
+      message_type: 'system',
+    });
+
+    res.json({ success: true, message: '机器人已添加到群组' });
+  } catch (error) {
+    console.error('Add bot to group error:', error);
+    res.status(500).json({ success: false, message: '添加机器人失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/plaza/groups/:groupId/bots/:botId
+ * 移除机器人（仅群主和管理员）
+ */
+router.delete('/groups/:groupId/bots/:botId', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId, botId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查用户权限
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!membership || !['owner', 'admin'].includes(membership.role)) {
+      return res.status(403).json({ success: false, message: '只有群主或管理员可以移除机器人' });
+    }
+
+    // 获取机器人名称
+    const { data: botRel } = await client
+      .from('chat_group_bots')
+      .select('bot_id, bots:ai_bots(name)')
+      .eq('id', botId)
+      .single();
+
+    // 删除机器人
+    const { error } = await client
+      .from('chat_group_bots')
+      .delete()
+      .eq('id', botId)
+      .eq('group_id', groupId);
+
+    if (error) throw error;
+
+    // 发送系统消息
+    if (botRel?.bots?.name) {
+      await client.from('chat_group_messages').insert({
+        id: `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+        group_id: groupId,
+        sender_id: 'system',
+        sender_type: 'system',
+        message: `机器人「${botRel.bots.name}」已退出群聊`,
+        message_type: 'system',
+      });
+    }
+
+    res.json({ success: true, message: '机器人已移除' });
+  } catch (error) {
+    console.error('Remove bot from group error:', error);
+    res.status(500).json({ success: false, message: '移除机器人失败' });
+  }
+});
+
+/**
+ * GET /api/v1/plaza/available-bots
+ * 获取所有可用的AI机器人列表（用于添加到群）
+ */
+router.get('/available-bots', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const client = getSupabaseClient();
+
+    const { data: bots, error } = await client
+      .from('ai_bots')
+      .select('id, name, description, avatar_url, trigger_keywords')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: (bots || []).map((b: any) => ({
+        id: b.id,
+        name: b.name,
+        description: b.description,
+        avatarUrl: b.avatar_url,
+        triggerKeywords: b.trigger_keywords || [],
+      })),
+    });
+  } catch (error) {
+    console.error('Get available bots error:', error);
+    res.status(500).json({ success: false, message: '获取机器人列表失败' });
+  }
+});
+
 /**
  * POST /api/v1/plaza/groups/:groupId/leave
  * 退出群组
@@ -511,7 +758,7 @@ async function checkAiBotResponse(groupId: string, message: string, client: any)
       .from('chat_group_bots')
       .select(`
         bot_id,
-        bots:ai_bots(id, name, system_prompt, model, is_active)
+        bots:ai_bots(id, name, system_prompt, model, trigger_keywords, is_active)
       `)
       .eq('group_id', groupId);
 
@@ -520,18 +767,36 @@ async function checkAiBotResponse(groupId: string, message: string, client: any)
     // 检查是否@了机器人
     const mentionPattern = /@([^\s]+)/g;
     const mentions = message.match(mentionPattern);
+    const lowerMessage = message.toLowerCase();
 
     for (const bot of bots) {
       const botData = bot.bots;
       if (!botData?.is_active) continue;
 
-      // 检查是否@了该机器人
+      let shouldRespond = false;
+
+      // 1. 检查是否@了机器人名称
       const botMentioned = mentions?.some(m => 
         m.toLowerCase().includes(botData.name.toLowerCase())
       );
+      if (botMentioned) shouldRespond = true;
 
-      // 或者消息直接包含机器人名字
-      if (botMentioned || message.toLowerCase().includes(botData.name.toLowerCase())) {
+      // 2. 检查消息是否包含机器人名称
+      if (!shouldRespond && lowerMessage.includes(botData.name.toLowerCase())) {
+        shouldRespond = true;
+      }
+
+      // 3. 检查是否触发关键词
+      if (!shouldRespond && botData.trigger_keywords && botData.trigger_keywords.length > 0) {
+        for (const keyword of botData.trigger_keywords) {
+          if (lowerMessage.includes(keyword.toLowerCase())) {
+            shouldRespond = true;
+            break;
+          }
+        }
+      }
+
+      if (shouldRespond) {
         // 调用AI生成回复
         const config = new Config();
         const llmClient = new LLMClient(config);
@@ -1318,6 +1583,253 @@ router.delete('/groups/:groupId', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Dismiss group error:', error);
     res.status(500).json({ success: false, message: '解散群组失败' });
+  }
+});
+
+// ==================== 群机器人管理 ====================
+
+/**
+ * GET /api/v1/plaza/groups/:groupId/bots
+ * 获取群组的机器人列表
+ */
+router.get('/groups/:groupId/bots', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查用户是否是群成员
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('id')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!membership) {
+      return res.status(403).json({ success: false, message: '您不是该群成员' });
+    }
+
+    // 获取群内的机器人
+    const { data: bots, error } = await client
+      .from('chat_group_bots')
+      .select(`
+        id,
+        bot_id,
+        added_by,
+        created_at,
+        bots:ai_bots(id, name, description, avatar_url, trigger_keywords, is_active)
+      `)
+      .eq('group_id', groupId);
+
+    if (error) throw error;
+
+    const botList = (bots || []).map((b: any) => ({
+      id: b.id,
+      botId: b.bot_id,
+      name: b.bots?.name,
+      description: b.bots?.description,
+      avatarUrl: b.bots?.avatar_url,
+      triggerKeywords: b.bots?.trigger_keywords || [],
+      isActive: b.bots?.is_active,
+      addedBy: b.added_by,
+      createdAt: b.created_at,
+    }));
+
+    res.json({ success: true, data: botList });
+  } catch (error) {
+    console.error('Get group bots error:', error);
+    res.status(500).json({ success: false, message: '获取群机器人失败' });
+  }
+});
+
+/**
+ * POST /api/v1/plaza/groups/:groupId/bots
+ * 添加机器人到群组（仅群主和管理员）
+ */
+router.post('/groups/:groupId/bots', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const { botId } = req.body;
+
+    if (!botId) {
+      return res.status(400).json({ success: false, message: '请选择要添加的机器人' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查用户权限（群主或管理员）
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!membership || !['owner', 'admin'].includes(membership.role)) {
+      return res.status(403).json({ success: false, message: '只有群主或管理员可以添加机器人' });
+    }
+
+    // 检查机器人是否存在且启用
+    const { data: bot } = await client
+      .from('ai_bots')
+      .select('id, name, is_active')
+      .eq('id', botId)
+      .single();
+
+    if (!bot) {
+      return res.status(404).json({ success: false, message: '机器人不存在' });
+    }
+
+    if (!bot.is_active) {
+      return res.status(400).json({ success: false, message: '该机器人已禁用' });
+    }
+
+    // 检查是否已添加
+    const { data: existing } = await client
+      .from('chat_group_bots')
+      .select('id')
+      .eq('group_id', groupId)
+      .eq('bot_id', botId)
+      .maybeSingle();
+
+    if (existing) {
+      return res.status(400).json({ success: false, message: '该机器人已在群中' });
+    }
+
+    // 添加机器人
+    const { error } = await client
+      .from('chat_group_bots')
+      .insert({
+        id: `gbot_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+        group_id: groupId,
+        bot_id: botId,
+        added_by: userId,
+      });
+
+    if (error) throw error;
+
+    // 发送系统消息
+    await client.from('chat_group_messages').insert({
+      id: `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+      group_id: groupId,
+      sender_id: 'system',
+      sender_type: 'system',
+      message: `机器人「${bot.name}」已加入群聊`,
+      message_type: 'system',
+    });
+
+    res.json({ success: true, message: '机器人已添加到群组' });
+  } catch (error) {
+    console.error('Add bot to group error:', error);
+    res.status(500).json({ success: false, message: '添加机器人失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/plaza/groups/:groupId/bots/:botId
+ * 移除机器人（仅群主和管理员）
+ */
+router.delete('/groups/:groupId/bots/:botId', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId, botId } = req.params;
+    const client = getSupabaseClient();
+
+    // 检查用户权限
+    const { data: membership } = await client
+      .from('chat_group_members')
+      .select('role')
+      .eq('group_id', groupId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!membership || !['owner', 'admin'].includes(membership.role)) {
+      return res.status(403).json({ success: false, message: '只有群主或管理员可以移除机器人' });
+    }
+
+    // 获取机器人名称
+    const { data: botRel } = await client
+      .from('chat_group_bots')
+      .select('bot_id, bots:ai_bots(name)')
+      .eq('id', botId)
+      .single();
+
+    // 删除机器人
+    const { error } = await client
+      .from('chat_group_bots')
+      .delete()
+      .eq('id', botId)
+      .eq('group_id', groupId);
+
+    if (error) throw error;
+
+    // 发送系统消息
+    if (botRel?.bots?.name) {
+      await client.from('chat_group_messages').insert({
+        id: `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+        group_id: groupId,
+        sender_id: 'system',
+        sender_type: 'system',
+        message: `机器人「${botRel.bots.name}」已退出群聊`,
+        message_type: 'system',
+      });
+    }
+
+    res.json({ success: true, message: '机器人已移除' });
+  } catch (error) {
+    console.error('Remove bot from group error:', error);
+    res.status(500).json({ success: false, message: '移除机器人失败' });
+  }
+});
+
+/**
+ * GET /api/v1/plaza/available-bots
+ * 获取所有可用的AI机器人列表（用于添加到群）
+ */
+router.get('/available-bots', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const client = getSupabaseClient();
+
+    const { data: bots, error } = await client
+      .from('ai_bots')
+      .select('id, name, description, avatar_url, trigger_keywords')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: (bots || []).map((b: any) => ({
+        id: b.id,
+        name: b.name,
+        description: b.description,
+        avatarUrl: b.avatar_url,
+        triggerKeywords: b.trigger_keywords || [],
+      })),
+    });
+  } catch (error) {
+    console.error('Get available bots error:', error);
+    res.status(500).json({ success: false, message: '获取机器人列表失败' });
   }
 });
 

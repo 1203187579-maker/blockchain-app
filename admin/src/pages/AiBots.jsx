@@ -59,7 +59,12 @@ export default function AiBots() {
 
   const handleEdit = (record) => {
     setEditingBot(record);
-    form.setFieldsValue(record);
+    // 将数组转为逗号分隔的字符串
+    const formValues = {
+      ...record,
+      triggerKeywords: record.triggerKeywords?.join(', ') || '',
+    };
+    form.setFieldsValue(formValues);
     setModalVisible(true);
   };
 

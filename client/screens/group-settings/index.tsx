@@ -7,6 +7,7 @@ import {
   Modal,
   ActivityIndicator,
   Alert,
+  FlatList,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -26,6 +27,23 @@ interface Member {
   joinedAt: string;
 }
 
+interface GroupBot {
+  id: string;
+  botId: string;
+  name: string;
+  description: string;
+  avatarUrl: string;
+  triggerKeywords: string[];
+  isActive: boolean;
+}
+
+interface AvailableBot {
+  id: string;
+  name: string;
+  description: string;
+  triggerKeywords: string[];
+}
+
 interface GroupInfo {
   id: string;
   name: string;
@@ -43,11 +61,15 @@ export default function GroupSettingsScreen() {
 
   const [group, setGroup] = useState<GroupInfo | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [bots, setBots] = useState<GroupBot[]>([]);
   const [loading, setLoading] = useState(true);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editName, setEditName] = useState('');
   const [editDesc, setEditDesc] = useState('');
   const [saving, setSaving] = useState(false);
+  const [addBotModalVisible, setAddBotModalVisible] = useState(false);
+  const [availableBots, setAvailableBots] = useState<AvailableBot[]>([]);
+  const [loadingBots, setLoadingBots] = useState(false);
 
   const groupId = params.groupId;
 
@@ -58,17 +80,24 @@ export default function GroupSettingsScreen() {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
 
-      const response = await fetch(
-        `${baseUrl}/api/v1/plaza/groups/${groupId}/settings`,
-        {
+      const [settingsRes, botsRes] = await Promise.all([
+        fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/settings`, {
           headers: { 'Authorization': `Bearer ${token}` },
-        }
-      );
+        }),
+        fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/bots`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }),
+      ]);
 
-      const data = await response.json();
-      if (data.success) {
-        setGroup(data.data?.group);
-        setMembers(data.data?.members || []);
+      const settingsData = await settingsRes.json();
+      if (settingsData.success) {
+        setGroup(settingsData.data?.group);
+        setMembers(settingsData.data?.members || []);
+      }
+
+      const botsData = await botsRes.json();
+      if (botsData.success) {
+        setBots(botsData.data || []);
       }
     } catch (error) {
       console.error('Fetch group settings error:', error);
@@ -83,6 +112,100 @@ export default function GroupSettingsScreen() {
 
   const isOwner = group?.ownerId === user?.id;
   const isAdmin = members.find(m => m.userId === user?.id)?.role === 'admin';
+  const canManageBots = isOwner || isAdmin;
+
+  const fetchAvailableBots = async () => {
+    setLoadingBots(true);
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+      const response = await fetch(`${baseUrl}/api/v1/plaza/available-bots`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        // 过滤掉已添加的机器人
+        const addedBotIds = new Set(bots.map(b => b.botId));
+        setAvailableBots((data.data || []).filter((b: AvailableBot) => !addedBotIds.has(b.id)));
+      }
+    } catch (error) {
+      console.error('Fetch available bots error:', error);
+    } finally {
+      setLoadingBots(false);
+    }
+  };
+
+  const handleOpenAddBot = () => {
+    fetchAvailableBots();
+    setAddBotModalVisible(true);
+  };
+
+  const handleAddBot = async (botId: string) => {
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+      const response = await fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/bots`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ botId }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setAddBotModalVisible(false);
+        fetchData();
+      } else {
+        Alert.alert('错误', data.message || '添加失败');
+      }
+    } catch (error) {
+      console.error('Add bot error:', error);
+      Alert.alert('错误', '添加失败');
+    }
+  };
+
+  const handleRemoveBot = (botId: string, botName: string) => {
+    Alert.alert(
+      '移除机器人',
+      `确定要将机器人「${botName}」移出群组吗？`,
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '确定',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const token = await AsyncStorage.getItem('auth_token');
+              const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+              const response = await fetch(
+                `${baseUrl}/api/v1/plaza/groups/${groupId}/bots/${botId}`,
+                {
+                  method: 'DELETE',
+                  headers: { 'Authorization': `Bearer ${token}` },
+                }
+              );
+
+              const data = await response.json();
+              if (data.success) {
+                fetchData();
+              } else {
+                Alert.alert('错误', data.message || '移除失败');
+              }
+            } catch (error) {
+              console.error('Remove bot error:', error);
+              Alert.alert('错误', '移除失败');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const handleEditGroup = () => {
     if (group) {
@@ -401,6 +524,55 @@ export default function GroupSettingsScreen() {
           })}
         </View>
 
+        {/* Bots Section */}
+        <View style={styles.sectionHeader}>
+          <ThemedText variant="small" style={styles.sectionTitle}>
+            群机器人
+          </ThemedText>
+          {canManageBots && (
+            <TouchableOpacity style={styles.addBotButton} onPress={handleOpenAddBot}>
+              <FontAwesome6 name="plus" size={14} color="#F59E0B" />
+              <ThemedText variant="caption" style={styles.addBotText}>添加</ThemedText>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {bots.length > 0 ? (
+          <View style={styles.memberList}>
+            {bots.map((bot) => (
+              <View key={bot.id} style={styles.memberItem}>
+                <View style={[styles.memberAvatar, styles.botAvatar]}>
+                  <FontAwesome6 name="robot" size={20} color="#F59E0B" />
+                </View>
+                <View style={styles.memberInfo}>
+                  <ThemedText variant="body" style={styles.memberName}>
+                    {bot.name}
+                  </ThemedText>
+                  <ThemedText variant="caption" style={styles.botKeywords}>
+                    {bot.triggerKeywords?.slice(0, 3).join('、') || '无触发词'}
+                  </ThemedText>
+                </View>
+                {canManageBots && (
+                  <TouchableOpacity
+                    style={[styles.actionBtn, styles.dangerBtn]}
+                    onPress={() => handleRemoveBot(bot.id, bot.name)}
+                  >
+                    <ThemedText variant="tiny" style={styles.dangerBtnText}>
+                      移除
+                    </ThemedText>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.emptyBots}>
+            <ThemedText variant="caption" style={styles.emptyBotsText}>
+              暂无机器人
+            </ThemedText>
+          </View>
+        )}
+
         {/* Settings - Only for owner */}
         {isOwner && (
           <View style={styles.settingsSection}>
@@ -435,6 +607,64 @@ export default function GroupSettingsScreen() {
           )}
         </View>
       </ScrollView>
+
+      {/* Add Bot Modal */}
+      <Modal
+        visible={addBotModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAddBotModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <ThemedText variant="h4" style={styles.modalTitle}>添加机器人</ThemedText>
+              <TouchableOpacity
+                style={styles.modalClose}
+                onPress={() => setAddBotModalVisible(false)}
+              >
+                <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            {loadingBots ? (
+              <ActivityIndicator size="large" color="#F59E0B" style={{ marginVertical: 40 }} />
+            ) : availableBots.length === 0 ? (
+              <ThemedText style={styles.emptyBotsText}>
+                暂无可添加的机器人
+              </ThemedText>
+            ) : (
+              <FlatList
+                data={availableBots}
+                keyExtractor={(item) => item.id}
+                style={{ maxHeight: 400 }}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={styles.botOption}
+                    onPress={() => handleAddBot(item.id)}
+                  >
+                    <View style={styles.botOptionIcon}>
+                      <FontAwesome6 name="robot" size={24} color="#F59E0B" />
+                    </View>
+                    <View style={styles.botOptionInfo}>
+                      <ThemedText variant="body" style={styles.botOptionName}>
+                        {item.name}
+                      </ThemedText>
+                      <ThemedText variant="caption" style={styles.botOptionDesc}>
+                        {item.description || '暂无描述'}
+                      </ThemedText>
+                      <ThemedText variant="tiny" style={styles.botOptionKeywords}>
+                        触发词: {item.triggerKeywords?.join('、') || '无'}
+                      </ThemedText>
+                    </View>
+                    <FontAwesome6 name="plus" size={16} color="#F59E0B" />
+                  </TouchableOpacity>
+                )}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
 
       {/* Edit Modal */}
       <Modal
