@@ -142,6 +142,7 @@ export default function TransactionsScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
             contentContainerStyle={styles.filterContent}
           >
             {FILTER_OPTIONS.map((opt) => (

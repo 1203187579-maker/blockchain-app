@@ -18,10 +18,13 @@ export const createStyles = (theme: Theme) => {
     filterWrap: {
       marginBottom: Spacing.lg,
     },
+    filterScroll: {
+      paddingLeft: Spacing.lg,
+    },
     filterContent: {
-      paddingHorizontal: Spacing.lg,
-      gap: 8,
+      paddingRight: Spacing.lg,
       flexDirection: 'row',
+      alignItems: 'center',
     },
     filterButton: {
       paddingVertical: 8,
