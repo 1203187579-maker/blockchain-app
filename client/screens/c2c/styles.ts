@@ -155,6 +155,8 @@ export const createStyles = (theme: Theme) => {
       borderRadius: BorderRadius.xl,
       padding: Spacing.lg,
       marginBottom: Spacing.md,
+      borderWidth: 1,
+      borderColor: '#2A2A2A',
     },
     orderHeader: {
       flexDirection: 'row',
@@ -166,28 +168,28 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
     },
     avatar: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: 'rgba(245, 158, 11, 0.15)',
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: 'rgba(245, 158, 11, 0.12)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
     },
     userName: {
       color: '#FFFFFF',
-      fontSize: 14,
-      fontWeight: '500',
+      fontSize: 15,
+      fontWeight: '600',
     },
     orderTime: {
       color: '#6B7280',
-      fontSize: 11,
+      fontSize: 12,
       marginTop: 2,
     },
     orderTotal: {
       color: '#F59E0B',
-      fontSize: 16,
-      fontWeight: '600',
+      fontSize: 18,
+      fontWeight: '700',
     },
     
     // Order Divider
@@ -199,32 +201,42 @@ export const createStyles = (theme: Theme) => {
     
     // Order Details
     orderDetails: {
+      backgroundColor: '#0D0D0D',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
       gap: Spacing.sm,
     },
     orderDetailRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      paddingVertical: 2,
     },
     detailLabel: {
-      color: '#6B7280',
-      fontSize: 12,
+      color: '#9CA3AF',
+      fontSize: 13,
     },
     detailValue: {
       color: '#FFFFFF',
-      fontSize: 13,
+      fontSize: 14,
+      fontWeight: '500',
+    },
+    detailValueHighlight: {
+      color: '#F59E0B',
+      fontSize: 15,
+      fontWeight: '600',
     },
     
     // Status Badge
     statusBadge: {
       paddingHorizontal: Spacing.md,
-      paddingVertical: 4,
-      borderRadius: BorderRadius.md,
+      paddingVertical: 6,
+      borderRadius: 12,
     },
     statusBadgeSmall: {
       paddingHorizontal: Spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 6,
+      paddingVertical: 4,
+      borderRadius: 8,
     },
     
     // Sell Button in Card
@@ -243,12 +255,18 @@ export const createStyles = (theme: Theme) => {
     
     // Order Action Hint
     orderActionHint: {
+      flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
+      gap: Spacing.xs,
       marginTop: Spacing.md,
+      paddingTop: Spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: '#2A2A2A',
     },
     actionHintText: {
       color: '#F59E0B',
-      fontSize: 12,
+      fontSize: 13,
     },
     
     // Empty State
@@ -278,7 +296,7 @@ export const createStyles = (theme: Theme) => {
     modalOverlay: {
       flex: 1,
       backgroundColor: 'rgba(0, 0, 0, 0.85)',
-      justifyContent: 'flex-end',
+      justifyContent: 'flex-start',
     },
     
     // Form Modal
@@ -288,11 +306,13 @@ export const createStyles = (theme: Theme) => {
       borderTopRightRadius: BorderRadius.xl,
       padding: Spacing.xl,
       paddingBottom: Spacing['2xl'],
+      marginTop: 60,
     },
     
     // Order Detail Modal
     orderDetailModal: {
-      backgroundColor: '#1A1A1A',
+      backgroundColor: '#0D0D0D',
+      marginTop: 50,
       borderTopLeftRadius: BorderRadius.xl,
       borderTopRightRadius: BorderRadius.xl,
       maxHeight: '85%',
@@ -301,30 +321,39 @@ export const createStyles = (theme: Theme) => {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      padding: Spacing.xl,
-      borderBottomWidth: 1,
-      borderBottomColor: '#2A2A2A',
+      paddingHorizontal: Spacing.xl,
+      paddingTop: Spacing.xl,
+      paddingBottom: Spacing.lg,
     },
     modalTitle: {
       color: '#FFFFFF',
-      fontSize: 18,
-      fontWeight: '600',
+      fontSize: 20,
+      fontWeight: '700',
+    },
+    modalCloseBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: '#1A1A1A',
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     
     // Filter
     filterScroll: {
-      maxHeight: 50,
+      flexGrow: 0,
     },
     filterContainer: {
+      flexDirection: 'row',
       paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.md,
-      gap: Spacing.sm,
+      paddingBottom: Spacing.lg,
     },
     filterBtn: {
       paddingHorizontal: Spacing.lg,
       paddingVertical: Spacing.sm,
-      borderRadius: BorderRadius.lg,
-      backgroundColor: '#0D0D0D',
+      borderRadius: 20,
+      backgroundColor: '#1A1A1A',
+      marginRight: Spacing.sm,
     },
     filterBtnActive: {
       backgroundColor: '#F59E0B',
@@ -342,7 +371,8 @@ export const createStyles = (theme: Theme) => {
     
     // Order List
     orderList: {
-      padding: Spacing.lg,
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: Spacing.xl,
     },
     
     // Chat Modal

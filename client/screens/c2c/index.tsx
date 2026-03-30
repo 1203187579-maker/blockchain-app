@@ -577,8 +577,8 @@ export default function C2CScreen() {
           <View style={styles.orderDetailModal}>
             <View style={styles.modalHeader}>
               <ThemedText variant="title" style={styles.modalTitle}>订单详情</ThemedText>
-              <TouchableOpacity onPress={() => setShowOrderDetail(false)}>
-                <FontAwesome6 name="xmark" size={20} color="#FFFFFF" />
+              <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowOrderDetail(false)}>
+                <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
 
@@ -603,7 +603,7 @@ export default function C2CScreen() {
             </ScrollView>
 
             {/* 订单列表 */}
-            <ScrollView style={styles.orderList}>
+            <ScrollView style={styles.orderList} showsVerticalScrollIndicator={false}>
               {getFilteredOrders().length > 0 ? getFilteredOrders().map((order) => {
                 const statusInfo = STATUS_CONFIG[order.status] || STATUS_CONFIG.completed;
                 
@@ -623,7 +623,7 @@ export default function C2CScreen() {
                             交易订单
                           </ThemedText>
                           <ThemedText variant="caption" style={styles.orderTime}>
-                            {order.amount} ARA
+                            {new Date(order.created_at).toLocaleDateString()}
                           </ThemedText>
                         </View>
                       </View>
@@ -638,29 +638,32 @@ export default function C2CScreen() {
 
                     <View style={styles.orderDetails}>
                       <View style={styles.orderDetailRow}>
-                        <ThemedText variant="caption" style={styles.detailLabel}>数量</ThemedText>
-                        <ThemedText variant="small" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+                        <ThemedText variant="small" style={styles.detailLabel}>数量</ThemedText>
+                        <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
                       </View>
                       <View style={styles.orderDetailRow}>
-                        <ThemedText variant="caption" style={styles.detailLabel}>单价</ThemedText>
-                        <ThemedText variant="small" style={styles.detailValue}>¥{order.price}</ThemedText>
+                        <ThemedText variant="small" style={styles.detailLabel}>单价</ThemedText>
+                        <ThemedText variant="smallMedium" style={styles.detailValue}>¥{order.price}</ThemedText>
                       </View>
                       <View style={styles.orderDetailRow}>
-                        <ThemedText variant="caption" style={styles.detailLabel}>总价</ThemedText>
-                        <ThemedText variant="smallMedium" style={styles.orderTotal}>¥{order.total_price}</ThemedText>
+                        <ThemedText variant="small" style={styles.detailLabel}>总价</ThemedText>
+                        <ThemedText variant="smallMedium" style={styles.detailValueHighlight}>¥{order.total_price}</ThemedText>
                       </View>
                     </View>
 
                     <View style={styles.orderActionHint}>
+                      <FontAwesome6 name="comment" size={12} color="#F59E0B" />
                       <ThemedText variant="caption" style={styles.actionHintText}>
-                        点击进入聊天 →
+                        点击进入聊天
                       </ThemedText>
                     </View>
                   </TouchableOpacity>
                 );
               }) : (
                 <View style={styles.emptyContainer}>
-                  <FontAwesome6 name="receipt" size={40} color="#4B5563" />
+                  <View style={styles.emptyIcon}>
+                    <FontAwesome6 name="receipt" size={32} color="#4B5563" />
+                  </View>
                   <ThemedText variant="small" style={styles.emptyText}>
                     暂无订单
                   </ThemedText>
