@@ -289,89 +289,74 @@ export default function Users() {
             关闭
           </Button>
         ]}
-        width={800}
+        width={900}
       >
         {currentUser && (
-          <>
-            <Descriptions bordered column={2} size="small">
-              <Descriptions.Item label="用户ID">{currentUser.id}</Descriptions.Item>
-              <Descriptions.Item label="用户名">{currentUser.username}</Descriptions.Item>
-              <Descriptions.Item label="邮箱">{currentUser.email}</Descriptions.Item>
-              <Descriptions.Item label="手机">{currentUser.phone || '-'}</Descriptions.Item>
-              <Descriptions.Item label="状态">
-                <Tag color={currentUser.status === 'active' ? 'green' : 'red'}>
-                  {currentUser.status === 'active' ? '活跃' : '禁用'}
-                </Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label="KYC状态">
-                <Tag color={currentUser.kycStatus === 'approved' ? 'green' : 'orange'}>
-                  {currentUser.kycStatus === 'approved' ? '已认证' : '未认证'}
-                </Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label="推荐码">{currentUser.referralCode || '-'}</Descriptions.Item>
-              <Descriptions.Item label="推荐人">{currentUser.referrer || '-'}</Descriptions.Item>
-              <Descriptions.Item label="总资产">{currentUser.totalAssets || '0.00'} USDT</Descriptions.Item>
-              <Descriptions.Item label="质押金额">{currentUser.stakedAmount || '0.00'} USDT</Descriptions.Item>
-              <Descriptions.Item label="C2C订单数">{currentUser.c2cOrderCount || 0}</Descriptions.Item>
-              <Descriptions.Item label="推广人数">{currentUser.referralCount || 0}</Descriptions.Item>
-              <Descriptions.Item label="注册时间">{currentUser.createdAt}</Descriptions.Item>
-              <Descriptions.Item label="最后登录">{currentUser.lastLoginAt || '-'}</Descriptions.Item>
-            </Descriptions>
-
-            {/* 钱包密钥信息 - 放在Modal最下方 */}
-            <div style={{ marginTop: 24, padding: 16, background: '#fffbe6', borderRadius: 8, border: '1px solid #ffe58f' }}>
-              <div style={{ marginBottom: 12, fontWeight: 'bold', fontSize: 15 }}>
-                <KeyOutlined style={{ color: '#F59E0B', marginRight: 8 }} />
-                钱包密钥
-                <Tag color="blue" style={{ marginLeft: 8 }}>{currentUser.walletType === 'created' ? '创建' : 
-                         currentUser.walletType === 'imported_mnemonic' ? '助记词导入' : 
-                         currentUser.walletType === 'imported_private_key' ? '私钥导入' : '未知类型'}</Tag>
-              </div>
-              
-              {/* 钱包地址 */}
-              <div style={{ marginBottom: 12 }}>
-                <Text type="secondary" style={{ fontSize: 13 }}>钱包地址：</Text>
-                <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Text code style={{ fontSize: 12, flex: 1 }}>{currentUser.walletAddress || '无'}</Text>
-                  {currentUser.walletAddress && (
-                    <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.walletAddress)}>复制</Button>
-                  )}
-                </div>
-              </div>
-
-              {/* 助记词 */}
-              <div style={{ marginBottom: 12 }}>
-                <Text type="secondary" style={{ fontSize: 13 }}>
-                  助记词：
-                  <Tag color={currentUser.mnemonic ? 'green' : 'red'} style={{ marginLeft: 8 }}>
-                    {currentUser.mnemonic ? '有' : '无'}
-                  </Tag>
-                </Text>
-                {currentUser.mnemonic && (
-                  <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Text code style={{ fontSize: 13, flex: 1, wordBreak: 'break-all' }}>{currentUser.mnemonic}</Text>
-                    <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.mnemonic)}>复制</Button>
-                  </div>
-                )}
-              </div>
-
-              {/* 私钥 */}
-              <div>
-                <Text type="secondary" style={{ fontSize: 13 }}>
-                  私钥：
-                  <Tag color={currentUser.privateKey ? 'green' : 'red'} style={{ marginLeft: 8 }}>
-                    {currentUser.privateKey ? '有' : '无'}
-                  </Tag>
-                </Text>
-                {currentUser.privateKey && (
-                  <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Text code style={{ fontSize: 12, flex: 1, wordBreak: 'break-all' }}>{currentUser.privateKey}</Text>
-                    <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.privateKey)}>复制</Button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </>
+          <Descriptions bordered column={2} size="small">
+            <Descriptions.Item label="用户ID">{currentUser.id}</Descriptions.Item>
+            <Descriptions.Item label="用户名">{currentUser.username}</Descriptions.Item>
+            <Descriptions.Item label="邮箱">{currentUser.email || '-'}</Descriptions.Item>
+            <Descriptions.Item label="手机">{currentUser.phone || '-'}</Descriptions.Item>
+            <Descriptions.Item label="状态">
+              <Tag color={currentUser.status === 'active' ? 'green' : 'red'}>
+                {currentUser.status === 'active' ? '活跃' : '禁用'}
+              </Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label="KYC状态">
+              <Tag color={currentUser.kycStatus === 'approved' ? 'green' : 'orange'}>
+                {currentUser.kycStatus === 'approved' ? '已认证' : '未认证'}
+              </Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label="推荐码">{currentUser.referralCode || '-'}</Descriptions.Item>
+            <Descriptions.Item label="推荐人">{currentUser.referrer || '-'}</Descriptions.Item>
+            <Descriptions.Item label="总资产">{currentUser.totalAssets || '0.00'} USDT</Descriptions.Item>
+            <Descriptions.Item label="质押金额">{currentUser.stakedAmount || '0.00'} USDT</Descriptions.Item>
+            <Descriptions.Item label="C2C订单数">{currentUser.c2cOrderCount || 0}</Descriptions.Item>
+            <Descriptions.Item label="推广人数">{currentUser.referralCount || 0}</Descriptions.Item>
+            <Descriptions.Item label="注册时间">{currentUser.createdAt}</Descriptions.Item>
+            <Descriptions.Item label="最后登录">{currentUser.lastLoginAt || '-'}</Descriptions.Item>
+            
+            {/* 钱包密钥信息 - 放在Descriptions表格内 */}
+            <Descriptions.Item label="钱包地址" span={2}>
+              {currentUser.walletAddress ? (
+                <Space>
+                  <code style={{ fontSize: 12 }}>{currentUser.walletAddress}</code>
+                  <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.walletAddress)}>复制</Button>
+                </Space>
+              ) : '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label="钱包类型">
+              <Tag color="blue">{currentUser.walletType === 'created' ? '创建' : 
+                       currentUser.walletType === 'imported_mnemonic' ? '助记词导入' : 
+                       currentUser.walletType === 'imported_private_key' ? '私钥导入' : '未知'}</Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label="密钥状态">
+              <Space>
+                {currentUser.hasMnemonic ? <Tag color="green">有助记词</Tag> : <Tag color="red">无助记词</Tag>}
+                {currentUser.hasPrivateKey ? <Tag color="green">有私钥</Tag> : <Tag color="red">无私钥</Tag>}
+              </Space>
+            </Descriptions.Item>
+            <Descriptions.Item label="助记词" span={2}>
+              {currentUser.mnemonic ? (
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  <code style={{ fontSize: 13, wordBreak: 'break-all', background: '#fff7e6', padding: '8px 12px', borderRadius: 4, display: 'block' }}>
+                    {currentUser.mnemonic}
+                  </code>
+                  <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.mnemonic)}>复制助记词</Button>
+                </Space>
+              ) : <Tag color="red">无</Tag>}
+            </Descriptions.Item>
+            <Descriptions.Item label="私钥" span={2}>
+              {currentUser.privateKey ? (
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  <code style={{ fontSize: 12, wordBreak: 'break-all', background: '#fff1f0', padding: '8px 12px', borderRadius: 4, display: 'block' }}>
+                    {currentUser.privateKey}
+                  </code>
+                  <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.privateKey)}>复制私钥</Button>
+                </Space>
+              ) : <Tag color="red">无</Tag>}
+            </Descriptions.Item>
+          </Descriptions>
         )}
       </Modal>
 
