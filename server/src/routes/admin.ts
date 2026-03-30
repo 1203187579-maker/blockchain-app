@@ -1651,6 +1651,7 @@ router.get('/ai-bots', async (req: Request, res: Response) => {
         description: bot.description,
         systemPrompt: bot.system_prompt,
         model: bot.model,
+        triggerKeywords: bot.trigger_keywords || [],
         isActive: bot.is_active,
         createdAt: bot.created_at,
       })),
