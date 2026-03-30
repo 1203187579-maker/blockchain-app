@@ -58,6 +58,22 @@ export interface Asset {
   change_24h?: string;
 }
 
+export interface Transaction {
+  id: string;
+  user_id: string;
+  type: string;
+  amount: string;
+  token_symbol: string;
+  balance_before: string;
+  balance_after: string;
+  from_address?: string;
+  to_address?: string;
+  related_id?: string;
+  status: 'pending' | 'completed' | 'failed';
+  note?: string;
+  created_at: string;
+}
+
 export interface StakeRecord {
   id: string;
   user_id: string;
@@ -313,6 +329,22 @@ export const assetApi = {
       method: 'POST',
       body: data,
     }),
+
+  /**
+   * 获取交易记录
+   * GET /api/v1/assets/transactions
+   * Query: type?, page?, limit?
+   */
+  getTransactions: (params?: { type?: string; page?: number; limit?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.type) query.append('type', params.type);
+    if (params?.page) query.append('page', params.page.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+    const queryString = query.toString();
+    return request<{ transactions: Transaction[]; total: number; page: number; limit: number }>(
+      `/assets/transactions${queryString ? `?${queryString}` : ''}`
+    );
+  },
 };
 
 // ==================== 质押相关 API ====================
