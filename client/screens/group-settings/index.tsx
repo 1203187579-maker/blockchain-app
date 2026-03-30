@@ -74,11 +74,20 @@ export default function GroupSettingsScreen() {
   const groupId = params.groupId;
 
   const fetchData = useCallback(async () => {
-    if (!groupId) return;
+    if (!groupId) {
+      console.log('[GroupSettings] No groupId provided');
+      setLoading(false);
+      return;
+    }
+
+    console.log('[GroupSettings] Fetching data for groupId:', groupId);
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
+
+      console.log('[GroupSettings] Token exists:', !!token);
+      console.log('[GroupSettings] API URL:', `${baseUrl}/api/v1/plaza/groups/${groupId}/settings`);
 
       const [settingsRes, botsRes] = await Promise.all([
         fetch(`${baseUrl}/api/v1/plaza/groups/${groupId}/settings`, {
@@ -90,12 +99,18 @@ export default function GroupSettingsScreen() {
       ]);
 
       const settingsData = await settingsRes.json();
+      console.log('[GroupSettings] Settings response:', JSON.stringify(settingsData).slice(0, 500));
+      
       if (settingsData.success) {
         setGroup(settingsData.data?.group);
         setMembers(settingsData.data?.members || []);
+      } else {
+        console.log('[GroupSettings] Settings API error:', settingsData.message);
       }
 
       const botsData = await botsRes.json();
+      console.log('[GroupSettings] Bots response:', JSON.stringify(botsData).slice(0, 200));
+      
       if (botsData.success) {
         setBots(botsData.data || []);
       }

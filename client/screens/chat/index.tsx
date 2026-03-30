@@ -263,13 +263,13 @@ export default function ChatScreen() {
           <View style={styles.headerActions}>
             <TouchableOpacity
               style={styles.actionButton}
-              onPress={() => router.push(`/red-packet/send?groupId=${groupId}`)}
+              onPress={() => router.push('/red-packet/send', { groupId })}
             >
               <FontAwesome6 name="envelope" size={20} color="#F59E0B" />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionButton}
-              onPress={() => router.push(`/group-settings?groupId=${groupId}`)}
+              onPress={() => router.push('/group-settings', { groupId })}
             >
               <FontAwesome6 name="ellipsis-vertical" size={20} color="#FFFFFF" />
             </TouchableOpacity>

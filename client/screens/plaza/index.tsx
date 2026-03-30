@@ -78,14 +78,19 @@ export default function PlazaScreen() {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL;
 
+      console.log('[Plaza] Token exists:', !!token);
+
       // 获取群组列表
       const groupsResponse = await fetch(`${baseUrl}/api/v1/plaza/my-groups`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
 
       const groupsData = await groupsResponse.json();
+      console.log('[Plaza] Groups response:', JSON.stringify(groupsData).slice(0, 500));
+      
       if (groupsData.success) {
         const groupList = groupsData.data || [];
+        console.log('[Plaza] Groups count:', groupList.length);
         setGroups(groupList);
 
         // 转换为会话格式
@@ -99,6 +104,8 @@ export default function PlazaScreen() {
           members: [],
         }));
         setConversations(convList);
+      } else {
+        console.log('[Plaza] API error:', groupsData.message);
       }
     } catch (error) {
       console.error('Fetch data error:', error);
@@ -205,7 +212,7 @@ export default function PlazaScreen() {
   const renderConversation = ({ item }: { item: Conversation }) => (
     <TouchableOpacity
       style={styles.conversationItem}
-      onPress={() => item.type === 'group' && router.push(`/chat/${item.id}`)}
+      onPress={() => item.type === 'group' && router.push('/chat/[groupId]', { groupId: item.id })}
       activeOpacity={0.7}
     >
       {/* 头像 */}
