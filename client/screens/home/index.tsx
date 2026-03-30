@@ -30,6 +30,10 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [isAssetsExpanded, setIsAssetsExpanded] = useState(false);
 
+  // 显示的代币列表（默认显示前2个）
+  const displayAssets = isAssetsExpanded ? assets : assets.slice(0, 2);
+  const hasMoreAssets = assets.length > 2;
+
   // 检查登录状态
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -209,79 +213,84 @@ export default function HomeScreen() {
         </View>
 
         {/* Token Assets Section */}
-        <TouchableOpacity 
-          style={styles.sectionHeader}
-          onPress={() => setIsAssetsExpanded(!isAssetsExpanded)}
-          activeOpacity={0.7}
-        >
-          <View style={styles.sectionHeaderLeft}>
-            <ThemedText variant="title" style={styles.sectionTitle}>
-              代币资产
-            </ThemedText>
-            <ThemedText variant="caption" style={styles.assetCount}>
-              {assets.length} 种
-            </ThemedText>
-          </View>
-          <FontAwesome6 
-            name={isAssetsExpanded ? "chevron-down" : "chevron-right"} 
-            size={14} 
-            color="#6B7280" 
-          />
-        </TouchableOpacity>
+        <View style={styles.sectionHeader}>
+          <ThemedText variant="title" style={styles.sectionTitle}>
+            代币资产
+          </ThemedText>
+        </View>
 
-        {isAssetsExpanded && (
-          <View style={styles.tokenList}>
-            {assets.length > 0 ? assets.map((asset) => {
-              const price = prices.find(p => p.token_symbol === asset.token_symbol);
-              const balance = parseFloat(asset.balance);
-              const value = balance * (price ? parseFloat(price.price_usd) : 0);
-              
-              return (
-                <View key={asset.id} style={styles.tokenItem}>
-                  <View style={styles.tokenLeft}>
-                    <View style={styles.tokenIcon}>
-                      <FontAwesome6 
-                        name={
-                          asset.token_symbol === 'BTC' ? 'bitcoin' : 
-                          asset.token_symbol === 'ETH' ? 'ethereum' : 
-                          'coins'
-                        } 
-                        size={20} 
-                        color="#F59E0B" 
-                      />
+        <View style={styles.tokenList}>
+          {assets.length > 0 ? (
+            <>
+              {displayAssets.map((asset) => {
+                const price = prices.find(p => p.token_symbol === asset.token_symbol);
+                const balance = parseFloat(asset.balance);
+                const value = balance * (price ? parseFloat(price.price_usd) : 0);
+                
+                return (
+                  <View key={asset.id} style={styles.tokenItem}>
+                    <View style={styles.tokenLeft}>
+                      <View style={styles.tokenIcon}>
+                        <FontAwesome6 
+                          name={
+                            asset.token_symbol === 'BTC' ? 'bitcoin' : 
+                            asset.token_symbol === 'ETH' ? 'ethereum' : 
+                            asset.token_symbol === 'ARA' ? 'gem' :
+                            'coins'
+                          } 
+                          size={20} 
+                          color="#F59E0B" 
+                        />
+                      </View>
+                      <View style={styles.tokenInfo}>
+                        <ThemedText variant="bodyMedium" style={styles.tokenSymbol}>
+                          {asset.token_symbol}
+                        </ThemedText>
+                        <ThemedText variant="caption" style={styles.tokenName}>
+                          {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
+                           asset.token_symbol === 'ETH' ? 'Ethereum' : 
+                           asset.token_symbol === 'ARA' ? 'Ara Token' :
+                           asset.token_symbol === 'USDT' ? 'Tether' : 
+                           'Platform Token'}
+                        </ThemedText>
+                      </View>
                     </View>
-                    <View style={styles.tokenInfo}>
-                      <ThemedText variant="bodyMedium" style={styles.tokenSymbol}>
-                        {asset.token_symbol}
+                    <View style={styles.tokenRight}>
+                      <ThemedText variant="bodyMedium" style={styles.tokenBalance}>
+                        {balance.toFixed(4)}
                       </ThemedText>
-                      <ThemedText variant="caption" style={styles.tokenName}>
-                        {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
-                         asset.token_symbol === 'ETH' ? 'Ethereum' : 
-                         asset.token_symbol === 'USDT' ? 'Tether' : 
-                         'Platform Token'}
+                      <ThemedText variant="caption" style={styles.tokenValue}>
+                        ${value.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                       </ThemedText>
                     </View>
                   </View>
-                  <View style={styles.tokenRight}>
-                    <ThemedText variant="bodyMedium" style={styles.tokenBalance}>
-                      {balance.toFixed(4)}
-                    </ThemedText>
-                    <ThemedText variant="caption" style={styles.tokenValue}>
-                      ${value.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                    </ThemedText>
-                  </View>
-                </View>
-              );
-            }) : (
-              <View style={styles.emptyTokenState}>
-                <FontAwesome6 name="wallet" size={40} color="#6B7280" />
-                <ThemedText variant="small" style={styles.emptyTokenText}>
-                  暂无资产
-                </ThemedText>
-              </View>
-            )}
-          </View>
-        )}
+                );
+              })}
+              {hasMoreAssets && (
+                <TouchableOpacity 
+                  style={styles.showMoreBtn}
+                  onPress={() => setIsAssetsExpanded(!isAssetsExpanded)}
+                >
+                  <ThemedText variant="smallMedium" style={styles.showMoreText}>
+                    {isAssetsExpanded ? '收起' : `查看全部 ${assets.length} 种代币`}
+                  </ThemedText>
+                  <FontAwesome6 
+                    name={isAssetsExpanded ? "chevron-up" : "chevron-down"} 
+                    size={12} 
+                    color="#F59E0B" 
+                  />
+                </TouchableOpacity>
+              )}
+            </>
+          ) : (
+            <View style={styles.emptyTokenState}>
+              <FontAwesome6 name="wallet" size={40} color="#6B7280" />
+              <ThemedText variant="small" style={styles.emptyTokenText}>
+                暂无资产
+              </ThemedText>
+            </View>
+          )}
+        </View>
 
         {/* Market Section - 行情 */}
         <View style={styles.sectionHeader}>

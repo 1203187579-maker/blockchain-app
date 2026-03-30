@@ -133,19 +133,10 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
       marginBottom: Spacing.lg,
     },
-    sectionHeaderLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: Spacing.sm,
-    },
     sectionTitle: {
       color: '#FFFFFF',
       fontSize: 16,
       fontWeight: '600',
-    },
-    assetCount: {
-      color: '#6B7280',
-      fontSize: 12,
     },
     sectionAction: {
       color: '#F59E0B',
@@ -218,6 +209,19 @@ export const createStyles = (theme: Theme) => {
     tokenValue: {
       color: '#6B7280',
       fontSize: 12,
+    },
+    
+    // Show More Button
+    showMoreBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: Spacing.md,
+      gap: Spacing.sm,
+    },
+    showMoreText: {
+      color: '#F59E0B',
+      fontSize: 13,
     },
     
     // Market Section
