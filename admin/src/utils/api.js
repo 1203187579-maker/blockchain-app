@@ -74,7 +74,7 @@ export const updateSystemConfig = (key, value) =>
   api.put('/admin/config/' + key, { value });
 
 // 代币价格
-export const getTokenPrices = () => api.get('/prices');
+export const getTokenPrices = () => api.get('/admin/prices');
 export const updateTokenPrice = (symbol, data) => 
   api.put('/admin/prices/' + symbol, data);
 
