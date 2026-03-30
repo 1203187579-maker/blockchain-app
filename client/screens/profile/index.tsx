@@ -25,7 +25,7 @@ const MENU_ITEMS = [
   { icon: 'users', label: '团队管理', route: '/team' },
   { icon: 'gift', label: '奖励中心', route: '/rewards' },
   { icon: 'gear', label: '设置', route: '/settings' },
-  { icon: 'headset', label: '帮助中心', route: '/help' },
+  { icon: 'headset', label: '客服中心', route: '/support' },
 ];
 
 type KYCStatusType = 'none' | 'pending' | 'approved' | 'rejected';

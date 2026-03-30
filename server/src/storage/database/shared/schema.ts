@@ -375,3 +375,29 @@ export const airdropRecords = pgTable("airdrop_records", {
 	index("airdrop_records_user_id_idx").on(table.user_id),
 	index("airdrop_records_type_idx").on(table.type),
 ]);
+
+// 客服消息表
+export const supportMessages = pgTable("support_messages", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	sender_type: varchar("sender_type", { length: 20 }).notNull(), // user, admin, ai
+	sender_id: varchar("sender_id", { length: 36 }), // 管理员ID（如果是管理员回复）
+	message: text("message").notNull(),
+	message_type: varchar("message_type", { length: 20 }).default("text").notNull(), // text, image
+	is_read: boolean("is_read").default(false).notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("support_messages_user_id_idx").on(table.user_id),
+	index("support_messages_created_at_idx").on(table.created_at),
+]);
+
+// 系统设置表
+export const systemSettings = pgTable("system_settings", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	setting_key: varchar("setting_key", { length: 100 }).notNull().unique(),
+	setting_value: text("setting_value").notNull(),
+	description: varchar("description", { length: 255 }),
+	updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("system_settings_key_idx").on(table.setting_key),
+]);

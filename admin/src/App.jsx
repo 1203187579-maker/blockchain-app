@@ -16,6 +16,7 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   CreditCardOutlined,
+  MessageOutlined,
 } from '@ant-design/icons';
 import * as api from './utils/api';
 
@@ -32,6 +33,7 @@ import Referrals from './pages/Referrals';
 import Config from './pages/Config';
 import Prices from './pages/Prices';
 import PaymentInfo from './pages/PaymentInfo';
+import Support from './pages/Support';
 
 const { Header, Sider, Content } = Layout;
 
@@ -44,6 +46,7 @@ const menuItems = [
   { key: '/c2c', icon: <SwapOutlined />, label: 'C2C交易' },
   { key: '/kyc', icon: <SafetyCertificateOutlined />, label: 'KYC认证' },
   { key: '/payment-info', icon: <CreditCardOutlined />, label: '收款信息' },
+  { key: '/support', icon: <MessageOutlined />, label: '客服管理' },
   { key: '/referrals', icon: <TeamOutlined />, label: '推广体系' },
   { key: '/prices', icon: <LineChartOutlined />, label: '价格管理' },
   { key: '/config', icon: <SettingOutlined />, label: '系统配置' },
@@ -155,6 +158,7 @@ function MainLayout({ onLogout }) {
             <Route path="/c2c" element={<C2C />} />
             <Route path="/kyc" element={<KYC />} />
             <Route path="/payment-info" element={<PaymentInfo />} />
+            <Route path="/support" element={<Support />} />
             <Route path="/referrals" element={<Referrals />} />
             <Route path="/prices" element={<Prices />} />
             <Route path="/config" element={<Config />} />

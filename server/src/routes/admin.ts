@@ -1354,4 +1354,276 @@ router.get('/payment-info', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 客服管理 ====================
+
+/**
+ * GET /api/v1/admin/support/conversations
+ * 获取客服对话列表（按用户分组）
+ */
+router.get('/support/conversations', async (req: Request, res: Response) => {
+  try {
+    const { page = 1, pageSize = 20, search } = req.query;
+    const client = getSupabaseClient();
+
+    // 使用原始SQL查询来避免schema缓存问题
+    const { data, error } = await client.rpc('get_support_conversations', {
+      search_text: search || '',
+      page_num: Number(page),
+      page_size_num: Number(pageSize),
+    });
+
+    // 如果rpc不存在，使用fallback方式查询
+    if (error) {
+      console.log('RPC not available, using fallback query:', error.message);
+      
+      // 直接查询support_messages表
+      const { data: messages, error: msgError } = await client
+        .from('support_messages')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (msgError) {
+        // 如果表还不存在，返回空列表
+        if (msgError.message?.includes('Could not find')) {
+          return res.json({
+            success: true,
+            data: {
+              list: [],
+              total: 0,
+              page: Number(page),
+              pageSize: Number(pageSize),
+            },
+          });
+        }
+        throw msgError;
+      }
+
+      // 按用户分组
+      const userMap = new Map();
+      for (const msg of messages || []) {
+        const userId = msg.user_id;
+        if (!userMap.has(userId)) {
+          userMap.set(userId, {
+            userId,
+            user: null,
+            lastMessage: msg.message,
+            lastMessageType: msg.sender_type,
+            lastMessageTime: msg.created_at,
+            unreadCount: 0,
+          });
+        }
+        if (msg.sender_type === 'user' && !msg.is_read) {
+          userMap.get(userId).unreadCount++;
+        }
+      }
+
+      let conversations = Array.from(userMap.values());
+      
+      // 获取用户信息
+      if (conversations.length > 0) {
+        const userIds = conversations.map(c => c.userId);
+        const { data: users } = await client
+          .from('users')
+          .select('id, nickname, phone')
+          .in('id', userIds);
+        
+        const userMap2 = new Map((users || []).map((u: any) => [u.id, u]));
+        conversations = conversations.map(c => ({
+          ...c,
+          user: userMap2.get(c.userId),
+        }));
+      }
+
+      const total = conversations.length;
+      const offset = (Number(page) - 1) * Number(pageSize);
+      const pagedConversations = conversations.slice(offset, offset + Number(pageSize));
+
+      return res.json({
+        success: true,
+        data: {
+          list: pagedConversations,
+          total,
+          page: Number(page),
+          pageSize: Number(pageSize),
+        },
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        list: data?.conversations || [],
+        total: data?.total || 0,
+        page: Number(page),
+        pageSize: Number(pageSize),
+      },
+    });
+  } catch (error) {
+    console.error('Get support conversations error:', error);
+    res.status(500).json({ success: false, message: '获取对话列表失败' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/support/messages/:userId
+ * 获取与指定用户的聊天记录
+ */
+router.get('/support/messages/:userId', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const client = getSupabaseClient();
+
+    const { data, error } = await client
+      .from('support_messages')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
+
+    if (error) throw error;
+
+    // 标记用户消息为已读
+    await client
+      .from('support_messages')
+      .update({ is_read: true })
+      .eq('user_id', userId)
+      .eq('sender_type', 'user');
+
+    res.json({
+      success: true,
+      data: data?.map((msg: any) => ({
+        id: msg.id,
+        senderType: msg.sender_type,
+        senderId: msg.sender_id,
+        message: msg.message,
+        messageType: msg.message_type,
+        isRead: msg.is_read,
+        createdAt: msg.created_at,
+      })) || [],
+    });
+  } catch (error) {
+    console.error('Get support messages error:', error);
+    res.status(500).json({ success: false, message: '获取消息失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/support/messages
+ * 管理员回复消息
+ */
+router.post('/support/messages', async (req: Request, res: Response) => {
+  try {
+    const adminId = (req as any).admin?.id;
+    const { userId, message } = req.body;
+
+    if (!userId || !message) {
+      return res.status(400).json({ success: false, message: '参数错误' });
+    }
+
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('support_messages')
+      .insert({
+        user_id: userId,
+        sender_type: 'admin',
+        sender_id: adminId,
+        message,
+        message_type: 'text',
+        is_read: false,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: {
+        id: data.id,
+        senderType: 'admin',
+        senderId: adminId,
+        message,
+        createdAt: data.created_at,
+      },
+    });
+  } catch (error) {
+    console.error('Send admin message error:', error);
+    res.status(500).json({ success: false, message: '发送消息失败' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/support/settings
+ * 获取客服设置（AI自动回复开关）
+ */
+router.get('/support/settings', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('system_config')
+      .select('*')
+      .eq('config_key', 'support_ai_auto_reply')
+      .maybeSingle();
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: {
+        aiAutoReply: data?.config_value === 'true',
+      },
+    });
+  } catch (error) {
+    console.error('Get support settings error:', error);
+    res.status(500).json({ success: false, message: '获取设置失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/support/settings
+ * 更新客服设置
+ */
+router.post('/support/settings', async (req: Request, res: Response) => {
+  try {
+    const { aiAutoReply } = req.body;
+    const client = getSupabaseClient();
+
+    // 查询是否存在
+    const { data: existing } = await client
+      .from('system_config')
+      .select('id')
+      .eq('config_key', 'support_ai_auto_reply')
+      .maybeSingle();
+
+    let error;
+    if (existing) {
+      // 更新
+      const result = await client
+        .from('system_config')
+        .update({ 
+          config_value: aiAutoReply ? 'true' : 'false',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('config_key', 'support_ai_auto_reply');
+      error = result.error;
+    } else {
+      // 插入
+      const result = await client
+        .from('system_config')
+        .insert({
+          config_key: 'support_ai_auto_reply',
+          config_value: aiAutoReply ? 'true' : 'false',
+          description: '客服AI自动回复开关',
+        });
+      error = result.error;
+    }
+
+    if (error) throw error;
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Update support settings error:', error);
+    res.status(500).json({ success: false, message: '更新设置失败' });
+  }
+});
+
 export default router;

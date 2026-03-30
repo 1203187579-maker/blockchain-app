@@ -89,4 +89,12 @@ export const updateTokenPrice = (symbol, data) =>
 // 收款信息管理
 export const getPaymentInfoList = (params) => api.get('/admin/payment-info', { params });
 
+// 客服管理
+export const getSupportConversations = (params) => api.get('/admin/support/conversations', { params });
+export const getSupportMessages = (userId) => api.get('/admin/support/messages/' + userId);
+export const sendSupportMessage = (userId, message) => 
+  api.post('/admin/support/messages', { userId, message });
+export const getSupportSettings = () => api.get('/admin/support/settings');
+export const updateSupportSettings = (data) => api.post('/admin/support/settings', data);
+
 export default api;
