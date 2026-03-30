@@ -133,10 +133,19 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
       marginBottom: Spacing.lg,
     },
+    sectionHeaderLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+    },
     sectionTitle: {
       color: '#FFFFFF',
       fontSize: 16,
       fontWeight: '600',
+    },
+    assetCount: {
+      color: '#6B7280',
+      fontSize: 12,
     },
     sectionAction: {
       color: '#F59E0B',

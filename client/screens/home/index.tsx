@@ -28,6 +28,7 @@ export default function HomeScreen() {
   const [walletAddress, setWalletAddress] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [isAssetsExpanded, setIsAssetsExpanded] = useState(false);
 
   // 检查登录状态
   useEffect(() => {
@@ -208,68 +209,79 @@ export default function HomeScreen() {
         </View>
 
         {/* Token Assets Section */}
-        <View style={styles.sectionHeader}>
-          <ThemedText variant="title" style={styles.sectionTitle}>
-            代币资产
-          </ThemedText>
-          <TouchableOpacity>
-            <ThemedText variant="smallMedium" style={styles.sectionAction}>
-              管理
+        <TouchableOpacity 
+          style={styles.sectionHeader}
+          onPress={() => setIsAssetsExpanded(!isAssetsExpanded)}
+          activeOpacity={0.7}
+        >
+          <View style={styles.sectionHeaderLeft}>
+            <ThemedText variant="title" style={styles.sectionTitle}>
+              代币资产
             </ThemedText>
-          </TouchableOpacity>
-        </View>
+            <ThemedText variant="caption" style={styles.assetCount}>
+              {assets.length} 种
+            </ThemedText>
+          </View>
+          <FontAwesome6 
+            name={isAssetsExpanded ? "chevron-down" : "chevron-right"} 
+            size={14} 
+            color="#6B7280" 
+          />
+        </TouchableOpacity>
 
-        <View style={styles.tokenList}>
-          {assets.length > 0 ? assets.map((asset) => {
-            const price = prices.find(p => p.token_symbol === asset.token_symbol);
-            const balance = parseFloat(asset.balance);
-            const value = balance * (price ? parseFloat(price.price_usd) : 0);
-            
-            return (
-              <View key={asset.id} style={styles.tokenItem}>
-                <View style={styles.tokenLeft}>
-                  <View style={styles.tokenIcon}>
-                    <FontAwesome6 
-                      name={
-                        asset.token_symbol === 'BTC' ? 'bitcoin' : 
-                        asset.token_symbol === 'ETH' ? 'ethereum' : 
-                        'coins'
-                      } 
-                      size={20} 
-                      color="#F59E0B" 
-                    />
+        {isAssetsExpanded && (
+          <View style={styles.tokenList}>
+            {assets.length > 0 ? assets.map((asset) => {
+              const price = prices.find(p => p.token_symbol === asset.token_symbol);
+              const balance = parseFloat(asset.balance);
+              const value = balance * (price ? parseFloat(price.price_usd) : 0);
+              
+              return (
+                <View key={asset.id} style={styles.tokenItem}>
+                  <View style={styles.tokenLeft}>
+                    <View style={styles.tokenIcon}>
+                      <FontAwesome6 
+                        name={
+                          asset.token_symbol === 'BTC' ? 'bitcoin' : 
+                          asset.token_symbol === 'ETH' ? 'ethereum' : 
+                          'coins'
+                        } 
+                        size={20} 
+                        color="#F59E0B" 
+                      />
+                    </View>
+                    <View style={styles.tokenInfo}>
+                      <ThemedText variant="bodyMedium" style={styles.tokenSymbol}>
+                        {asset.token_symbol}
+                      </ThemedText>
+                      <ThemedText variant="caption" style={styles.tokenName}>
+                        {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
+                         asset.token_symbol === 'ETH' ? 'Ethereum' : 
+                         asset.token_symbol === 'USDT' ? 'Tether' : 
+                         'Platform Token'}
+                      </ThemedText>
+                    </View>
                   </View>
-                  <View style={styles.tokenInfo}>
-                    <ThemedText variant="bodyMedium" style={styles.tokenSymbol}>
-                      {asset.token_symbol}
+                  <View style={styles.tokenRight}>
+                    <ThemedText variant="bodyMedium" style={styles.tokenBalance}>
+                      {balance.toFixed(4)}
                     </ThemedText>
-                    <ThemedText variant="caption" style={styles.tokenName}>
-                      {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
-                       asset.token_symbol === 'ETH' ? 'Ethereum' : 
-                       asset.token_symbol === 'USDT' ? 'Tether' : 
-                       'Platform Token'}
+                    <ThemedText variant="caption" style={styles.tokenValue}>
+                      ${value.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                     </ThemedText>
                   </View>
                 </View>
-                <View style={styles.tokenRight}>
-                  <ThemedText variant="bodyMedium" style={styles.tokenBalance}>
-                    {balance.toFixed(4)}
-                  </ThemedText>
-                  <ThemedText variant="caption" style={styles.tokenValue}>
-                    ${value.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                  </ThemedText>
-                </View>
+              );
+            }) : (
+              <View style={styles.emptyTokenState}>
+                <FontAwesome6 name="wallet" size={40} color="#6B7280" />
+                <ThemedText variant="small" style={styles.emptyTokenText}>
+                  暂无资产
+                </ThemedText>
               </View>
-            );
-          }) : (
-            <View style={styles.emptyTokenState}>
-              <FontAwesome6 name="wallet" size={40} color="#6B7280" />
-              <ThemedText variant="small" style={styles.emptyTokenText}>
-                暂无资产
-              </ThemedText>
-            </View>
-          )}
-        </View>
+            )}
+          </View>
+        )}
 
         {/* Market Section - 行情 */}
         <View style={styles.sectionHeader}>
