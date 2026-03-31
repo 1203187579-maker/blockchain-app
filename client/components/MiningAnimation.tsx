@@ -8,7 +8,6 @@ import Animated, {
   withSequence,
   withDelay,
   withSpring,
-  interpolate,
   Easing,
 } from 'react-native-reanimated';
 import { ThemedText } from '@/components/ThemedText';
@@ -80,6 +79,139 @@ const CoinParticle = ({ delay, startX, startY }: { delay: number; startX: number
   );
 };
 
+// 金色矿山组件
+const GoldMine = ({ isActive }: { isActive: boolean }) => {
+  const flash = useSharedValue(0);
+  const shake = useSharedValue(0);
+  const sparkle1 = useSharedValue(0);
+  const sparkle2 = useSharedValue(0);
+  const sparkle3 = useSharedValue(0);
+
+  useEffect(() => {
+    if (isActive) {
+      // 闪光效果 - 与砸击同步
+      flash.value = withRepeat(
+        withSequence(
+          withDelay(450, withTiming(1, { duration: 100 })),
+          withTiming(0.3, { duration: 150 })
+        ),
+        -1,
+        false
+      );
+
+      // 震动效果
+      shake.value = withRepeat(
+        withSequence(
+          withDelay(450, withTiming(2, { duration: 50 })),
+          withTiming(-2, { duration: 50 }),
+          withTiming(0, { duration: 50 })
+        ),
+        -1,
+        false
+      );
+
+      // 星光闪烁1
+      sparkle1.value = withRepeat(
+        withSequence(
+          withDelay(300, withTiming(1, { duration: 200 })),
+          withTiming(0, { duration: 300 })
+        ),
+        -1,
+        false
+      );
+
+      // 星光闪烁2
+      sparkle2.value = withRepeat(
+        withSequence(
+          withDelay(600, withTiming(1, { duration: 200 })),
+          withTiming(0, { duration: 300 })
+        ),
+        -1,
+        false
+      );
+
+      // 星光闪烁3
+      sparkle3.value = withRepeat(
+        withSequence(
+          withDelay(200, withTiming(1, { duration: 200 })),
+          withTiming(0, { duration: 300 })
+        ),
+        -1,
+        false
+      );
+    }
+  }, [isActive]);
+
+  const flashStyle = useAnimatedStyle(() => ({
+    opacity: flash.value,
+  }));
+
+  const shakeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: shake.value }],
+  }));
+
+  const sparkle1Style = useAnimatedStyle(() => ({
+    opacity: sparkle1.value,
+    transform: [{ scale: sparkle1.value * 1.5 }],
+  }));
+
+  const sparkle2Style = useAnimatedStyle(() => ({
+    opacity: sparkle2.value,
+    transform: [{ scale: sparkle2.value * 1.5 }],
+  }));
+
+  const sparkle3Style = useAnimatedStyle(() => ({
+    opacity: sparkle3.value,
+    transform: [{ scale: sparkle3.value * 1.5 }],
+  }));
+
+  return (
+    <Animated.View style={[styles.mineContainer, shakeStyle]}>
+      {/* 主矿山 */}
+      <View style={styles.mine}>
+        {/* 底层大山 */}
+        <View style={styles.mineBase} />
+        
+        {/* 中层 */}
+        <View style={styles.mineMiddle} />
+        
+        {/* 顶层小山峰 */}
+        <View style={styles.mineTop} />
+        
+        {/* 金色闪光层 */}
+        <Animated.View style={[styles.mineGlow, flashStyle]} />
+        
+        {/* 金矿纹理 */}
+        <View style={styles.vein1} />
+        <View style={styles.vein2} />
+        <View style={styles.vein3} />
+        <View style={styles.vein4} />
+      </View>
+
+      {/* 星光效果 */}
+      <Animated.View style={[styles.sparkle, styles.sparkle1, sparkle1Style]}>
+        <View style={styles.sparkleLine} />
+        <View style={[styles.sparkleLine, { transform: [{ rotate: '90deg' }] }]} />
+      </Animated.View>
+      
+      <Animated.View style={[styles.sparkle, styles.sparkle2, sparkle2Style]}>
+        <View style={styles.sparkleLine} />
+        <View style={[styles.sparkleLine, { transform: [{ rotate: '90deg' }] }]} />
+      </Animated.View>
+      
+      <Animated.View style={[styles.sparkle, styles.sparkle3, sparkle3Style]}>
+        <View style={styles.sparkleLine} />
+        <View style={[styles.sparkleLine, { transform: [{ rotate: '90deg' }] }]} />
+      </Animated.View>
+
+      {/* 撞击闪光 */}
+      <Animated.View style={[styles.hitFlash, flashStyle]}>
+        <View style={styles.hitFlashRing} />
+      </Animated.View>
+    </Animated.View>
+  );
+};
+
 // 动漫矿工小人组件
 const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
   // 身体各部位的动画值
@@ -90,11 +222,10 @@ const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
   const legSwing = useSharedValue(0);
   const eyeBlink = useSharedValue(0);
   const sweatDrop = useSharedValue(0);
-  const sparkScale = useSharedValue(0);
 
   useEffect(() => {
     if (isActive) {
-      // 身体上下弹跳
+      // 身体前后摆动
       bodyBounce.value = withRepeat(
         withSequence(
           withTiming(-8, { duration: 300 }),
@@ -104,11 +235,11 @@ const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
         false
       );
 
-      // 手臂挥动
+      // 手臂挥动 - 向右砸
       armSwing.value = withRepeat(
         withSequence(
-          withTiming(-60, { duration: 300, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 200, easing: Easing.in(Easing.quad) })
+          withTiming(-70, { duration: 300, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) })
         ),
         -1,
         false
@@ -117,28 +248,28 @@ const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
       // 头部摆动
       headBob.value = withRepeat(
         withSequence(
-          withTiming(-10, { duration: 300 }),
+          withTiming(8, { duration: 300 }),
           withTiming(0, { duration: 300 })
         ),
         -1,
         false
       );
 
-      // 镐头挥动
+      // 镐头挥动 - 向右砸
       pickSwing.value = withRepeat(
         withSequence(
-          withTiming(-80, { duration: 300 }),
-          withTiming(20, { duration: 150, easing: Easing.out(Easing.bounce) })
+          withTiming(-90, { duration: 300 }),
+          withTiming(30, { duration: 150, easing: Easing.out(Easing.bounce) })
         ),
         -1,
         false
       );
 
-      // 腿部交替
+      // 腿部站姿调整
       legSwing.value = withRepeat(
         withSequence(
-          withTiming(15, { duration: 300 }),
-          withTiming(-15, { duration: 300 })
+          withTiming(10, { duration: 300 }),
+          withTiming(-5, { duration: 300 })
         ),
         -1,
         true
@@ -163,16 +294,6 @@ const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
           withTiming(0, { duration: 500 }),
           withTiming(1, { duration: 800 }),
           withTiming(1.2, { duration: 300 })
-        ),
-        -1,
-        false
-      );
-
-      // 火花
-      sparkScale.value = withRepeat(
-        withSequence(
-          withDelay(250, withSpring(1.2)),
-          withTiming(0, { duration: 100 })
         ),
         -1,
         false
@@ -213,24 +334,11 @@ const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
     transform: [{ translateY: (sweatDrop.value - 0.5) * 20 }],
   }));
 
-  const sparkStyle = useAnimatedStyle(() => ({
-    opacity: sparkScale.value > 0.5 ? 1 : 0,
-    transform: [{ scale: sparkScale.value }],
-  }));
-
   return (
     <Animated.View style={[styles.minerContainer, bodyStyle]}>
       {/* 汗水 */}
       <Animated.View style={[styles.sweatDrop, sweatStyle]}>
         <View style={styles.sweatInner} />
-      </Animated.View>
-
-      {/* 火花效果 */}
-      <Animated.View style={[styles.sparkContainer, sparkStyle]}>
-        <View style={[styles.spark, { transform: [{ rotate: '0deg' }] }]} />
-        <View style={[styles.spark, { transform: [{ rotate: '45deg' }] }]} />
-        <View style={[styles.spark, { transform: [{ rotate: '90deg' }] }]} />
-        <View style={[styles.spark, { transform: [{ rotate: '135deg' }] }]} />
       </Animated.View>
 
       {/* 头部 */}
@@ -244,17 +352,17 @@ const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
         
         {/* 脸部 */}
         <View style={styles.face}>
-          {/* 眼睛 */}
+          {/* 眼睛 - 看向右边 */}
           <Animated.View style={[styles.eyes, eyeStyle]}>
             <View style={styles.eye}>
-              <View style={styles.pupil} />
+              <View style={[styles.pupil, { marginLeft: 2 }]} />
             </View>
             <View style={styles.eye}>
-              <View style={styles.pupil} />
+              <View style={[styles.pupil, { marginLeft: 2 }]} />
             </View>
           </Animated.View>
           
-          {/* 嘴巴 - 微笑 */}
+          {/* 嘴巴 - 用力表情 */}
           <View style={styles.mouth}>
             <View style={styles.mouthCurve} />
           </View>
@@ -280,20 +388,17 @@ const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
         </View>
       </View>
 
-      {/* 手臂和镐头 */}
+      {/* 手臂和镐头 - 向右挥 */}
       <Animated.View style={[styles.armWithPick, armStyle]}>
         {/* 手臂 */}
         <View style={styles.armUpper}>
           <View style={styles.armLower} />
         </View>
         
-        {/* 镐头 */}
-        <Animated.View style={[styles.pickaxe, pickStyle]}>
-          <View style={styles.pickHandle} />
-          <View style={styles.pickHead}>
-            <View style={styles.pickLeft} />
-            <View style={styles.pickRight} />
-          </View>
+        {/* 锤子 */}
+        <Animated.View style={[styles.hammer, pickStyle]}>
+          <View style={styles.hammerHandle} />
+          <View style={styles.hammerHead} />
         </Animated.View>
       </Animated.View>
 
@@ -310,13 +415,6 @@ const AnimeMiner = ({ isActive }: { isActive: boolean }) => {
           <View style={styles.boot} />
         </Animated.View>
       </View>
-
-      {/* 地面矿石 */}
-      <View style={styles.groundOre}>
-        <View style={[styles.oreRock, styles.oreLarge]} />
-        <View style={[styles.oreRock, styles.oreMedium]} />
-        <View style={[styles.oreRock, styles.oreSmall]} />
-      </View>
     </Animated.View>
   );
 };
@@ -331,9 +429,9 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
       particles.push(
         <CoinParticle
           key={i}
-          delay={i * 600}
-          startX={width / 2 - 15 + (Math.random() - 0.5) * 40}
-          startY={100}
+          delay={i * 600 + 450}
+          startX={width / 2 + 40 + (Math.random() - 0.5) * 30}
+          startY={80}
         />
       );
     }
@@ -342,10 +440,17 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
 
   return (
     <View style={styles.container}>
-      {/* 矿工小人 */}
-      <AnimeMiner isActive={isActive} />
+      {/* 矿工小人 - 左侧 */}
+      <View style={styles.minerWrapper}>
+        <AnimeMiner isActive={isActive} />
+      </View>
 
-      {/* 金币粒子 */}
+      {/* 金矿山 - 右侧 */}
+      <View style={styles.mineWrapper}>
+        <GoldMine isActive={isActive} />
+      </View>
+
+      {/* 金币粒子 - 从矿山飞出 */}
       {isActive && generateParticles()}
 
       {/* 底部信息 */}
@@ -387,16 +492,171 @@ const styles = StyleSheet.create({
   },
 
   // 矿工容器
+  minerWrapper: {
+    position: 'absolute',
+    left: width / 2 - 80,
+    bottom: 40,
+  },
   minerContainer: {
     alignItems: 'center',
+  },
+
+  // 金矿山容器
+  mineWrapper: {
+    position: 'absolute',
+    left: width / 2 + 10,
+    bottom: 30,
+  },
+  mineContainer: {
     position: 'relative',
+  },
+
+  // 金矿山样式
+  mine: {
+    position: 'relative',
+    alignItems: 'center',
+  },
+  mineBase: {
+    width: 80,
+    height: 50,
+    backgroundColor: '#F59E0B',
+    borderRadius: 8,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  mineMiddle: {
+    position: 'absolute',
+    bottom: 35,
+    width: 50,
+    height: 35,
+    backgroundColor: '#FBBF24',
+    borderRadius: 6,
+    borderTopLeftRadius: 15,
+    borderTopRightRadius: 15,
+  },
+  mineTop: {
+    position: 'absolute',
+    bottom: 55,
+    width: 25,
+    height: 20,
+    backgroundColor: '#FCD34D',
+    borderRadius: 4,
+    borderTopLeftRadius: 10,
+    borderTopRightRadius: 10,
+  },
+  mineGlow: {
+    position: 'absolute',
+    width: 100,
+    height: 70,
+    backgroundColor: 'rgba(251, 191, 36, 0.4)',
+    borderRadius: 20,
+    shadowColor: '#FBBF24',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 20,
+  },
+  
+  // 金矿纹理
+  vein1: {
+    position: 'absolute',
+    bottom: 10,
+    left: 15,
+    width: 20,
+    height: 8,
+    backgroundColor: '#FDE68A',
+    borderRadius: 4,
+    transform: [{ rotate: '-15deg' }],
+  },
+  vein2: {
+    position: 'absolute',
+    bottom: 25,
+    right: 12,
+    width: 16,
+    height: 6,
+    backgroundColor: '#FEF3C7',
+    borderRadius: 3,
+    transform: [{ rotate: '20deg' }],
+  },
+  vein3: {
+    position: 'absolute',
+    bottom: 40,
+    left: 25,
+    width: 12,
+    height: 5,
+    backgroundColor: '#FDE68A',
+    borderRadius: 2,
+  },
+  vein4: {
+    position: 'absolute',
+    bottom: 15,
+    right: 20,
+    width: 14,
+    height: 6,
+    backgroundColor: '#FEF3C7',
+    borderRadius: 3,
+    transform: [{ rotate: '-10deg' }],
+  },
+
+  // 星光效果
+  sparkle: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sparkle1: {
+    top: 5,
+    left: 5,
+  },
+  sparkle2: {
+    top: 20,
+    right: 10,
+  },
+  sparkle3: {
+    top: 35,
+    left: 20,
+  },
+  sparkleLine: {
+    position: 'absolute',
+    width: 16,
+    height: 2,
+    backgroundColor: '#FEF3C7',
+    borderRadius: 1,
+    shadowColor: '#FEF3C7',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 4,
+  },
+
+  // 撞击闪光
+  hitFlash: {
+    position: 'absolute',
+    left: -15,
+    top: 15,
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hitFlashRing: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(251, 191, 36, 0.6)',
+    borderWidth: 2,
+    borderColor: '#FEF3C7',
+    shadowColor: '#FBBF24',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 10,
   },
 
   // 汗水
   sweatDrop: {
     position: 'absolute',
     top: 15,
-    right: -15,
+    left: -10,
     width: 8,
     height: 12,
   },
@@ -406,24 +666,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#60A5FA',
     borderRadius: 4,
     opacity: 0.8,
-  },
-
-  // 火花
-  sparkContainer: {
-    position: 'absolute',
-    top: 20,
-    left: 30,
-    width: 20,
-    height: 20,
-  },
-  spark: {
-    position: 'absolute',
-    width: 12,
-    height: 3,
-    backgroundColor: '#FBBF24',
-    borderRadius: 2,
-    left: 4,
-    top: 8,
   },
 
   // 头部
@@ -500,11 +742,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   mouthCurve: {
-    width: 12,
-    height: 6,
-    borderBottomWidth: 2,
-    borderBottomColor: '#92400E',
-    borderRadius: 6,
+    width: 10,
+    height: 3,
+    backgroundColor: '#92400E',
+    borderRadius: 2,
   },
   blushLeft: {
     position: 'absolute',
@@ -563,10 +804,10 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
 
-  // 手臂和镐头
+  // 手臂和锤子
   armWithPick: {
     position: 'absolute',
-    right: -20,
+    right: -25,
     top: 35,
     alignItems: 'center',
     zIndex: 5,
@@ -585,37 +826,29 @@ const styles = StyleSheet.create({
     backgroundColor: '#F59E0B',
     borderRadius: 4,
   },
-  pickaxe: {
+  
+  // 锤子
+  hammer: {
     position: 'absolute',
-    left: 15,
-    top: 20,
+    left: 10,
+    top: 15,
     alignItems: 'center',
   },
-  pickHandle: {
-    width: 6,
-    height: 28,
+  hammerHandle: {
+    width: 8,
+    height: 30,
     backgroundColor: '#92400E',
-    borderRadius: 3,
+    borderRadius: 4,
   },
-  pickHead: {
+  hammerHead: {
     position: 'absolute',
-    top: -8,
-    flexDirection: 'row',
-  },
-  pickLeft: {
-    width: 16,
-    height: 8,
+    top: -10,
+    width: 28,
+    height: 18,
     backgroundColor: '#6B7280',
-    borderRadius: 2,
-    transform: [{ rotate: '-30deg' }],
-  },
-  pickRight: {
-    width: 16,
-    height: 8,
-    backgroundColor: '#6B7280',
-    borderRadius: 2,
-    transform: [{ rotate: '30deg' }],
-    marginLeft: -8,
+    borderRadius: 4,
+    borderWidth: 2,
+    borderColor: '#4B5563',
   },
 
   // 腿部
@@ -647,36 +880,6 @@ const styles = StyleSheet.create({
     marginTop: -2,
   },
 
-  // 地面矿石
-  groundOre: {
-    position: 'absolute',
-    bottom: -15,
-    flexDirection: 'row',
-    gap: 6,
-  },
-  oreRock: {
-    backgroundColor: '#10B981',
-  },
-  oreLarge: {
-    width: 24,
-    height: 18,
-    borderRadius: 6,
-    transform: [{ rotate: '10deg' }],
-  },
-  oreMedium: {
-    width: 16,
-    height: 12,
-    borderRadius: 4,
-    backgroundColor: '#34D399',
-    transform: [{ rotate: '-5deg' }],
-  },
-  oreSmall: {
-    width: 10,
-    height: 8,
-    borderRadius: 3,
-    backgroundColor: '#6EE7B7',
-  },
-
   // 金币粒子
   coinParticle: {
     position: 'absolute',
@@ -685,18 +888,18 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#10B981',
+    backgroundColor: '#FBBF24',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#34D399',
-    shadowColor: '#10B981',
+    borderColor: '#F59E0B',
+    shadowColor: '#FBBF24',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.8,
     shadowRadius: 8,
   },
   coinText: {
-    color: '#064E3B',
+    color: '#92400E',
     fontWeight: '700',
   },
 
