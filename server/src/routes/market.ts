@@ -66,7 +66,23 @@ router.get('/price/:symbol', async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, error: '代币不存在' });
     }
 
-    res.json({ success: true, data });
+    // 转换字段为驼峰格式
+    const priceData = {
+      id: data.id,
+      symbol: data.token_symbol,
+      priceUsd: data.price_usd,
+      change24h: data.change_24h,
+      volume24h: data.volume_24h,
+      high24h: data.high_24h,
+      low24h: data.low_24h,
+      marketCap: data.market_cap,
+      circulatingSupply: data.circulating_supply,
+      priceSource: data.price_source,
+      updatedAt: data.updated_at,
+      isPlatformToken: data.is_platform_token,
+    };
+
+    res.json({ success: true, data: priceData });
   } catch (error) {
     console.error('获取价格失败:', error);
     res.status(500).json({ success: false, error: '获取价格失败' });

@@ -83,6 +83,13 @@ export const createStyles = (theme: Theme) => {
       marginTop: Spacing.sm,
       color: '#6B7280',
     },
+    klineLoading: {
+      position: 'absolute',
+      top: 40,
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+    },
     tradeButtons: {
       flexDirection: 'row',
       paddingHorizontal: Spacing.lg,

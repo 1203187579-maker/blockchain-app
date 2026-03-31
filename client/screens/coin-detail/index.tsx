@@ -12,7 +12,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
-import { AnimatedKLine } from '@/components/AnimatedKLine';
+import { InteractiveKLine, KLineInterval } from '@/components/InteractiveKLine';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
 import { tradeApi } from '@/services/api';
@@ -92,6 +92,8 @@ export default function CoinDetailScreen() {
   const [priceData, setPriceData] = useState<PriceData | null>(null);
   const [klineData, setKlineData] = useState<KLineData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [klineInterval, setKlineInterval] = useState<KLineInterval>('1h');
+  const [klineLoading, setKlineLoading] = useState(false);
   
   // 交易相关状态
   const [usdtBalance, setUsdtBalance] = useState(0);
@@ -137,10 +139,12 @@ export default function CoinDetailScreen() {
   };
 
   // 获取K线数据
-  const fetchKlineData = async () => {
+  const fetchKlineData = async (interval?: KLineInterval) => {
+    const currentInterval = interval || klineInterval;
+    setKlineLoading(true);
     try {
       const response = await fetch(
-        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/market/klines/${symbol}USDT?interval=1h&limit=100`
+        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/market/klines/${symbol}USDT?interval=${currentInterval}&limit=100`
       );
       const result = await response.json();
       if (result.success) {
@@ -151,7 +155,15 @@ export default function CoinDetailScreen() {
     } catch (error) {
       console.error('获取K线数据失败:', error);
       setKlineData([]);
+    } finally {
+      setKlineLoading(false);
     }
+  };
+
+  // K线周期切换
+  const handleIntervalChange = (newInterval: KLineInterval) => {
+    setKlineInterval(newInterval);
+    fetchKlineData(newInterval);
   };
 
   // 获取交易配置
@@ -369,11 +381,6 @@ export default function CoinDetailScreen() {
     return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
   };
 
-  // 从K线数据提取收盘价用于动态图表
-  const closePrices = useMemo(() => {
-    return klineData.map(d => d.close);
-  }, [klineData]);
-
   // 计算最大深度用于显示比例
   const maxDepth = useMemo(() => {
     const allAmounts = [...bids, ...asks].map(o => o.amount);
@@ -420,17 +427,23 @@ export default function CoinDetailScreen() {
         </View>
 
         {/* K线图 */}
-        <View style={{ marginTop: 60 }}>
-          {closePrices.length > 0 ? (
-            <AnimatedKLine
-              data={closePrices}
-              width={screenWidth}
-              height={180}
-              color="#F59E0B"
-              animationDuration={2500}
-              autoPlay={true}
-            />
-          ) : null}
+        <View style={{ marginTop: 10 }}>
+          <InteractiveKLine
+            data={klineData}
+            width={screenWidth}
+            height={260}
+            color="#F59E0B"
+            animationDuration={1500}
+            autoPlay={true}
+            showVolume={true}
+            interval={klineInterval}
+            onIntervalChange={handleIntervalChange}
+          />
+          {klineLoading && (
+            <View style={styles.klineLoading}>
+              <ActivityIndicator size="small" color="#F59E0B" />
+            </View>
+          )}
         </View>
 
         {/* 统计数据 */}
