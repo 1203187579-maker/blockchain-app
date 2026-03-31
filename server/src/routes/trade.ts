@@ -2,8 +2,20 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { getSupabaseClient } from '../storage/database/supabase-client';
 import { successResponse, errorResponse, generateId } from '../utils';
+import {
+  addSubscriber,
+  removeSubscriber,
+  broadcastOrderbookUpdate,
+  startHeartbeatCheck,
+  sendHeartbeat,
+  fetchOrderbookData,
+  getSubscriberStats,
+} from '../services/orderbook-sse';
 
 const router = Router();
+
+// 启动心跳检查
+startHeartbeatCheck();
 
 /**
  * 验证用户并返回用户ID
@@ -373,6 +385,9 @@ router.post('/order', async (req: Request, res: Response) => {
           : '挂单成功，等待撮合',
       },
     });
+
+    // === 触发订单簿实时推送 ===
+    broadcastOrderbookUpdate(baseCurrency.toUpperCase());
   } catch (error) {
     console.error('创建订单失败:', error);
     res.status(500).json(errorResponse('创建订单失败'));
@@ -444,6 +459,9 @@ router.delete('/order/:orderId', async (req: Request, res: Response) => {
         refundCurrency: order.order_type === 'buy' ? 'USDT' : order.base_currency,
       },
     });
+
+    // === 触发订单簿实时推送 ===
+    broadcastOrderbookUpdate(order.base_currency);
   } catch (error) {
     console.error('取消订单失败:', error);
     res.status(500).json(errorResponse('取消订单失败'));
@@ -514,6 +532,55 @@ router.get('/orderbook/:symbol', async (req: Request, res: Response) => {
     console.error('获取订单簿失败:', error);
     res.status(500).json(errorResponse('获取订单簿失败'));
   }
+});
+
+/**
+ * 订单簿实时推送 (SSE)
+ * GET /api/v1/trade/orderbook/:symbol/stream
+ */
+router.get('/orderbook/:symbol/stream', async (req: Request, res: Response) => {
+  const symbol = String(req.params.symbol).toUpperCase();
+
+  // 设置 SSE 响应头
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-store, no-transform, must-revalidate');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no'); // 禁用 Nginx 缓冲
+
+  // 添加订阅者
+  const subscriber = addSubscriber(symbol, res);
+  const stats = getSubscriberStats();
+  const symbolStats = stats.find(s => s.symbol === symbol);
+  console.log(`[OrderbookSSE] 新订阅: ${symbol}, 当前订阅数: ${symbolStats?.count || 1}`);
+
+  // 发送初始数据
+  try {
+    const initialData = await fetchOrderbookData(symbol);
+    res.write(`data: ${JSON.stringify(initialData)}\n\n`);
+  } catch (error) {
+    console.error('[OrderbookSSE] 发送初始数据失败:', error);
+  }
+
+  // 心跳定时器
+  const heartbeatTimer = setInterval(() => {
+    if (!sendHeartbeat(subscriber)) {
+      clearInterval(heartbeatTimer);
+      removeSubscriber(subscriber);
+    }
+  }, 30000);
+
+  // 客户端断开连接时清理
+  req.on('close', () => {
+    clearInterval(heartbeatTimer);
+    removeSubscriber(subscriber);
+    console.log(`[OrderbookSSE] 订阅断开: ${symbol}`);
+  });
+
+  req.on('error', (error) => {
+    console.error('[OrderbookSSE] 连接错误:', error);
+    clearInterval(heartbeatTimer);
+    removeSubscriber(subscriber);
+  });
 });
 
 /**

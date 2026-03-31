@@ -4,6 +4,7 @@
  */
 
 import { getSupabaseClient } from '../storage/database/supabase-client';
+import { broadcastOrderbookUpdate } from './orderbook-sse';
 
 const BOT_USER_ID = 'bot_trading_sys_001';
 
@@ -456,6 +457,9 @@ async function executeMarketMaking(config: BotConfig): Promise<void> {
     .eq('id', config.id);
 
   console.log(`[BotTrading] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}, 成交: ${matchedResult.matchedAmount.toFixed(2)}`);
+
+  // === 触发订单簿实时推送 ===
+  broadcastOrderbookUpdate(symbol);
 }
 
 /**
@@ -562,6 +566,9 @@ async function executeTrendFollow(config: BotConfig): Promise<void> {
     .eq('id', config.id);
 
   console.log(`[BotTrading-Trend] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}, 成交: ${matchedResult.matchedAmount.toFixed(2)}`);
+
+  // === 触发订单簿实时推送 ===
+  broadcastOrderbookUpdate(symbol);
 }
 
 /**
@@ -656,6 +663,9 @@ async function executeMeanRevert(config: BotConfig): Promise<void> {
     .eq('id', config.id);
 
   console.log(`[BotTrading-MeanRevert] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}, 成交: ${matchedResult.matchedAmount.toFixed(2)}`);
+
+  // === 触发订单簿实时推送 ===
+  broadcastOrderbookUpdate(symbol);
 }
 
 /**

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
+import RNSSE from 'react-native-sse';
 import { Screen } from '@/components/Screen';
 import { InteractiveKLine, KLineInterval } from '@/components/InteractiveKLine';
 import { useTheme } from '@/hooks/useTheme';
@@ -398,6 +399,48 @@ export default function CoinDetailScreen() {
       fetchTradeHistory();
     }, [symbol])
   );
+
+  // SSE 订单簿实时订阅
+  const sseRef = useRef<RNSSE | null>(null);
+
+  useEffect(() => {
+    // 连接 SSE
+    const sseUrl = `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/trade/orderbook/${symbol}/stream`;
+    
+    sseRef.current = new RNSSE(sseUrl, {
+      headers: {
+        'Accept': 'text/event-stream',
+      },
+    });
+
+    // 监听订单簿更新
+    sseRef.current.addEventListener('message', (event: any) => {
+      try {
+        if (event.data === '[DONE]') {
+          return;
+        }
+        const data = JSON.parse(event.data);
+        if (data.bids && data.asks) {
+          setBids(data.bids);
+          setAsks(data.asks);
+        }
+      } catch (error) {
+        // 忽略解析错误
+      }
+    });
+
+    sseRef.current.addEventListener('error', (error: any) => {
+      console.log('[OrderbookSSE] 连接错误:', error);
+    });
+
+    return () => {
+      // 清理 SSE 连接
+      if (sseRef.current) {
+        sseRef.current.close();
+        sseRef.current = null;
+      }
+    };
+  }, [symbol]);
 
   const changeValue = priceData?.change24h ? parseFloat(priceData.change24h) : 0;
   const isPositive = changeValue >= 0;
