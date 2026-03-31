@@ -202,23 +202,6 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
 
   return (
     <View style={[styles.container, { width, height }]}>
-      {/* 周期选择器 */}
-      <View style={styles.intervalSelector}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {intervals.map((int) => (
-            <TouchableOpacity
-              key={int}
-              style={[styles.intervalBtn, interval === int && styles.intervalBtnActive]}
-              onPress={() => onIntervalChange(int)}
-            >
-              <Text style={[styles.intervalText, interval === int && styles.intervalTextActive]}>
-                {INTERVAL_CONFIG[int].shortLabel}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
       {/* K线图区域 */}
       <GestureDetector gesture={composedGesture}>
         <Animated.View style={[styles.chartContainer, { transform: [{ scale }, { translateX }] }]}>
@@ -314,6 +297,23 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
           )}
         </Animated.View>
       </GestureDetector>
+
+      {/* 周期选择器 */}
+      <View style={styles.intervalSelector}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {intervals.map((int) => (
+            <TouchableOpacity
+              key={int}
+              style={[styles.intervalBtn, interval === int && styles.intervalBtnActive]}
+              onPress={() => onIntervalChange(int)}
+            >
+              <Text style={[styles.intervalText, interval === int && styles.intervalTextActive]}>
+                {INTERVAL_CONFIG[int].shortLabel}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
 
       {/* 缩放提示 */}
       {isZoomed && (
