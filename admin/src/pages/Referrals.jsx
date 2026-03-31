@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Descriptions, Row, Col, Statistic, Tree, InputNumber, message, Popconfirm, Alert } from 'antd';
-import { TeamOutlined, UserOutlined, GiftOutlined, EyeOutlined, SettingOutlined, SaveOutlined, PlusOutlined, MinusCircleOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Row, Col, Statistic, Tree, InputNumber, message, Alert, Tabs, Popconfirm, Input } from 'antd';
+import { TeamOutlined, UserOutlined, GiftOutlined, EyeOutlined, SettingOutlined, SaveOutlined, TrophyOutlined, CrownOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 export default function Referrals() {
@@ -12,10 +12,18 @@ export default function Referrals() {
   const [stats, setStats] = useState({});
   const [treeVisible, setTreeVisible] = useState(false);
   const [referralTree, setReferralTree] = useState([]);
+  
+  // L层级配置
   const [configVisible, setConfigVisible] = useState(false);
   const [referralConfig, setReferralConfig] = useState([]);
   const [maxLevel, setMaxLevel] = useState(10);
   const [configLoading, setConfigLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('level');
+  
+  // S等级配置
+  const [levelConfig, setLevelConfig] = useState([]);
+  const [levelLoading, setLevelLoading] = useState(false);
+  const [editingLevel, setEditingLevel] = useState(null);
 
   useEffect(() => {
     fetchReferralStats();
@@ -49,6 +57,19 @@ export default function Referrals() {
     }
   };
 
+  const fetchLevelConfig = async () => {
+    setLevelLoading(true);
+    try {
+      const res = await api.getLevelConfig();
+      setLevelConfig(res.data?.levels || []);
+    } catch (error) {
+      console.error('Failed to fetch level config:', error);
+      message.error('获取等级配置失败');
+    } finally {
+      setLevelLoading(false);
+    }
+  };
+
   const handleViewTree = (record) => {
     const treeData = buildTreeData(record);
     setReferralTree(treeData);
@@ -57,25 +78,24 @@ export default function Referrals() {
 
   const handleOpenConfig = () => {
     fetchReferralConfig();
+    fetchLevelConfig();
     setConfigVisible(true);
   };
 
+  // L层级配置操作
   const handleMaxLevelChange = async (value) => {
     if (value < 1 || value > 20) {
       message.warning('层级数必须在 1-20 之间');
       return;
     }
-    
     setMaxLevel(value);
     
-    // 自动补全层级配置
     const newConfig = [];
     for (let level = 1; level <= value; level++) {
       const existing = referralConfig.find(c => c.level === level);
       if (existing) {
         newConfig.push(existing);
       } else {
-        // 添加默认配置，比例递减
         const defaultRate = Math.max(0.1, 0.1 - (level - 1) * 0.01);
         newConfig.push({
           id: null,
@@ -101,10 +121,8 @@ export default function Referrals() {
   const handleSaveConfig = async () => {
     setConfigLoading(true);
     try {
-      // 先更新最大层级
       await api.updateReferralMaxLevel(maxLevel);
       
-      // 再逐个更新配置
       for (const config of referralConfig) {
         if (config.id) {
           await api.updateReferralConfig(config.level, {
@@ -124,6 +142,61 @@ export default function Referrals() {
     }
   };
 
+  // S等级配置操作
+  const handleLevelChange = (id, field, value) => {
+    setLevelConfig(prev => 
+      prev.map(item => 
+        item.id === id 
+          ? { ...item, [field]: value }
+          : item
+      )
+    );
+  };
+
+  const handleSaveLevel = async (record) => {
+    try {
+      await api.updateLevelConfig(record.id, {
+        level_name: record.level_name,
+        min_team_stake: record.min_team_stake,
+        big_zone_rate: record.big_zone_rate,
+        small_zone_rate: record.small_zone_rate,
+      });
+      message.success('等级配置已保存');
+      setEditingLevel(null);
+    } catch (error) {
+      console.error('Failed to save level config:', error);
+      message.error('保存失败');
+    }
+  };
+
+  const handleAddLevel = async () => {
+    try {
+      const newLevelName = `S${levelConfig.length + 1}`;
+      await api.createLevelConfig({
+        level_name: newLevelName,
+        min_team_stake: 0,
+        big_zone_rate: 0,
+        small_zone_rate: 0,
+      });
+      message.success('等级已添加');
+      fetchLevelConfig();
+    } catch (error) {
+      console.error('Failed to add level:', error);
+      message.error('添加失败');
+    }
+  };
+
+  const handleDeleteLevel = async (id) => {
+    try {
+      await api.deleteLevelConfig(id);
+      message.success('等级已删除');
+      fetchLevelConfig();
+    } catch (error) {
+      console.error('Failed to delete level:', error);
+      message.error('删除失败');
+    }
+  };
+
   const buildTreeData = (user) => {
     if (!user.referrals || user.referrals.length === 0) {
       return [];
@@ -136,7 +209,8 @@ export default function Referrals() {
     }));
   };
 
-  const configColumns = [
+  // L层级配置表格列
+  const levelConfigColumns = [
     {
       title: '层级',
       dataIndex: 'level',
@@ -179,6 +253,97 @@ export default function Referrals() {
         <span style={{ color: '#666' }}>
           直推 {record.required_direct_count} 人解锁，奖励质押金额的 {(parseFloat(record.reward_rate) * 100).toFixed(1)}%
         </span>
+      )
+    },
+  ];
+
+  // S等级配置表格列
+  const gradeConfigColumns = [
+    {
+      title: '等级',
+      dataIndex: 'level_name',
+      width: 100,
+      render: (name) => {
+        const colors = {
+          'S1': '#87d068',
+          'S2': '#108ee9',
+          'S3': '#2db7f5',
+          'S4': '#722ed1',
+          'S5': '#eb2f96',
+          'S6': '#f50',
+        };
+        return <Tag color={colors[name] || 'blue'} style={{ fontSize: 14, fontWeight: 'bold' }}>{name}</Tag>;
+      }
+    },
+    {
+      title: '升级门槛（团队质押）',
+      dataIndex: 'min_team_stake',
+      width: 180,
+      render: (value, record) => editingLevel === record.id ? (
+        <InputNumber
+          min={0}
+          value={parseFloat(value)}
+          onChange={(v) => handleLevelChange(record.id, 'min_team_stake', v)}
+          style={{ width: '100%' }}
+          addonAfter="万"
+        />
+      ) : (
+        <span style={{ fontWeight: 'bold', color: '#F59E0B' }}>{parseFloat(value).toLocaleString()} 万</span>
+      )
+    },
+    {
+      title: '大区比例 (%)',
+      dataIndex: 'big_zone_rate',
+      width: 130,
+      render: (value, record) => editingLevel === record.id ? (
+        <InputNumber
+          min={0}
+          max={100}
+          step={1}
+          value={parseFloat(value) * 100}
+          onChange={(v) => handleLevelChange(record.id, 'big_zone_rate', v / 100)}
+          style={{ width: '100%' }}
+        />
+      ) : (
+        <span style={{ color: '#52c41a' }}>{(parseFloat(value) * 100).toFixed(0)}%</span>
+      )
+    },
+    {
+      title: '小区比例 (%)',
+      dataIndex: 'small_zone_rate',
+      width: 130,
+      render: (value, record) => editingLevel === record.id ? (
+        <InputNumber
+          min={0}
+          max={100}
+          step={1}
+          value={parseFloat(value) * 100}
+          onChange={(v) => handleLevelChange(record.id, 'small_zone_rate', v / 100)}
+          style={{ width: '100%' }}
+        />
+      ) : (
+        <span style={{ color: '#1890ff' }}>{(parseFloat(value) * 100).toFixed(0)}%</span>
+      )
+    },
+    {
+      title: '操作',
+      width: 150,
+      render: (_, record) => (
+        <Space>
+          {editingLevel === record.id ? (
+            <>
+              <Button type="link" size="small" onClick={() => handleSaveLevel(record)}>保存</Button>
+              <Button type="link" size="small" onClick={() => setEditingLevel(null)}>取消</Button>
+            </>
+          ) : (
+            <>
+              <Button type="link" size="small" onClick={() => setEditingLevel(record.id)}>编辑</Button>
+              <Popconfirm title="确定删除该等级？" onConfirm={() => handleDeleteLevel(record.id)}>
+                <Button type="link" size="small" danger>删除</Button>
+              </Popconfirm>
+            </>
+          )}
+        </Space>
       )
     },
   ];
@@ -399,56 +564,101 @@ export default function Referrals() {
         title={<span style={{ fontSize: 18 }}>⚙️ 返佣配置</span>}
         open={configVisible}
         onCancel={() => setConfigVisible(false)}
-        footer={[
-          <Button key="cancel" onClick={() => setConfigVisible(false)}>
-            取消
-          </Button>,
-          <Button 
-            key="save" 
-            type="primary" 
-            icon={<SaveOutlined />}
-            loading={configLoading}
-            onClick={handleSaveConfig}
-          >
-            保存配置
-          </Button>,
-        ]}
-        width={800}
+        footer={null}
+        width={900}
       >
-        <Alert
-          message="配置说明"
-          description={
-            <ul style={{ margin: 0, paddingLeft: 20 }}>
-              <li><strong>层级数</strong>：设置最大返佣层级（1-20层）</li>
-              <li><strong>返佣比例</strong>：用户质押时，上级获得的GPU奖励比例（如 10% = 质押金额 × 0.1）</li>
-              <li><strong>所需直推人数</strong>：解锁该层级所需的直推人数</li>
-              <li><strong>示例</strong>：直推3人，解锁L1-L3，可获得1-3层的返佣奖励</li>
-            </ul>
-          }
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-        />
-        
-        <div style={{ marginBottom: 16, padding: 16, background: '#fafafa', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span style={{ fontWeight: 'bold' }}>最大层级数：</span>
-          <InputNumber
-            min={1}
-            max={20}
-            value={maxLevel}
-            onChange={handleMaxLevelChange}
-            style={{ width: 100 }}
-          />
-          <span style={{ color: '#999' }}>(1-20层，修改后自动增删层级配置)</span>
-        </div>
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          items={[
+            {
+              key: 'level',
+              label: <span><CrownOutlined /> 等级配置 (S1-S6)</span>,
+              children: (
+                <div>
+                  <Alert
+                    message="等级配置说明（极差模式）"
+                    description={
+                      <div>
+                        <p style={{ marginBottom: 8 }}><strong>升级门槛</strong>：团队质押总额达到指定金额自动升级</p>
+                        <p style={{ marginBottom: 8 }}><strong>大区</strong>：团队中业绩最大的一条线</p>
+                        <p style={{ marginBottom: 8 }}><strong>小区</strong>：团队中除大区外的所有线总和</p>
+                        <p style={{ marginBottom: 8 }}><strong>对碰奖励</strong>：min(大区, 小区) × 比例</p>
+                        <p style={{ marginBottom: 0 }}><strong>极差制</strong>：上级只能拿与下级的比例差，下级等级≥上级则上级拿不到</p>
+                      </div>
+                    }
+                    type="info"
+                    showIcon
+                    style={{ marginBottom: 16 }}
+                  />
+                  
+                  <div style={{ marginBottom: 16 }}>
+                    <Button type="dashed" onClick={handleAddLevel} icon={<CrownOutlined />}>
+                      添加等级
+                    </Button>
+                  </div>
+                  
+                  <Table
+                    columns={gradeConfigColumns}
+                    dataSource={levelConfig}
+                    rowKey="id"
+                    pagination={false}
+                    loading={levelLoading}
+                    size="middle"
+                  />
+                </div>
+              )
+            },
+            {
+              key: 'layer',
+              label: <span><TeamOutlined /> 层级配置 (L1-L10)</span>,
+              children: (
+                <div>
+                  <Alert
+                    message="层级配置说明"
+                    description={
+                      <ul style={{ margin: 0, paddingLeft: 20 }}>
+                        <li><strong>层级数</strong>：设置最大返佣层级（1-20层）</li>
+                        <li><strong>返佣比例</strong>：用户质押时，上级获得的GPU奖励比例</li>
+                        <li><strong>所需直推人数</strong>：解锁该层级所需的直推人数</li>
+                        <li><strong>示例</strong>：直推3人，解锁L1-L3，可获得1-3层的返佣奖励</li>
+                      </ul>
+                    }
+                    type="info"
+                    showIcon
+                    style={{ marginBottom: 16 }}
+                  />
+                  
+                  <div style={{ marginBottom: 16, padding: 16, background: '#fafafa', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 16 }}>
+                    <span style={{ fontWeight: 'bold' }}>最大层级数：</span>
+                    <InputNumber
+                      min={1}
+                      max={20}
+                      value={maxLevel}
+                      onChange={handleMaxLevelChange}
+                      style={{ width: 100 }}
+                    />
+                    <span style={{ color: '#999' }}>(1-20层)</span>
+                  </div>
 
-        <Table
-          columns={configColumns}
-          dataSource={referralConfig}
-          rowKey="level"
-          pagination={false}
-          size="small"
-          scroll={{ y: 400 }}
+                  <Table
+                    columns={levelConfigColumns}
+                    dataSource={referralConfig}
+                    rowKey="level"
+                    pagination={false}
+                    size="small"
+                    scroll={{ y: 350 }}
+                  />
+                  
+                  <div style={{ marginTop: 16, textAlign: 'right' }}>
+                    <Button type="primary" icon={<SaveOutlined />} loading={configLoading} onClick={handleSaveConfig}>
+                      保存层级配置
+                    </Button>
+                  </div>
+                </div>
+              )
+            }
+          ]}
         />
       </Modal>
     </div>
