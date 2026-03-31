@@ -91,9 +91,6 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '500',
       color: '#FFFFFF',
     },
-    chartContainer: {
-      flex: 1,
-    },
     loadingContainer: {
       flex: 1,
       justifyContent: 'center',

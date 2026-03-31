@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
-import { KLineChartComponent } from '@/components/KLineChart';
 import { AnimatedKLine } from '@/components/AnimatedKLine';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
@@ -58,9 +57,7 @@ export default function CoinDetailScreen() {
 
   const [priceData, setPriceData] = useState<PriceData | null>(null);
   const [klineData, setKlineData] = useState<KLineData[]>([]);
-  const [interval, setInterval] = useState('1h');
   const [loading, setLoading] = useState(true);
-  const [klineLoading, setKlineLoading] = useState(false);
 
   // 获取价格数据
   const fetchPriceData = async () => {
@@ -78,11 +75,10 @@ export default function CoinDetailScreen() {
   };
 
   // 获取K线数据
-  const fetchKlineData = async (intervalValue: string) => {
-    setKlineLoading(true);
+  const fetchKlineData = async () => {
     try {
       const response = await fetch(
-        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/market/klines/${symbol}USDT?interval=${intervalValue}&limit=100`
+        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/market/klines/${symbol}USDT?interval=1h&limit=100`
       );
       const result = await response.json();
       if (result.success) {
@@ -93,8 +89,6 @@ export default function CoinDetailScreen() {
     } catch (error) {
       console.error('获取K线数据失败:', error);
       setKlineData([]);
-    } finally {
-      setKlineLoading(false);
     }
   };
 
@@ -102,19 +96,11 @@ export default function CoinDetailScreen() {
   useEffect(() => {
     const init = async () => {
       setLoading(true);
-      await fetchPriceData();
-      await fetchKlineData(interval);
+      await Promise.all([fetchPriceData(), fetchKlineData()]);
       setLoading(false);
     };
     init();
   }, [symbol]);
-
-  // 时间周期变化时重新加载K线
-  useEffect(() => {
-    if (symbol) {
-      fetchKlineData(interval);
-    }
-  }, [interval, symbol]);
 
   const tokenInfo = TOKEN_INFO[symbol] || { name: symbol, icon: 'coins' };
   const changeValue = priceData?.change24h ? parseFloat(priceData.change24h) : 0;
@@ -139,10 +125,6 @@ export default function CoinDetailScreen() {
     if (volume >= 1e6) return `${(volume / 1e6).toFixed(2)}M`;
     if (volume >= 1e3) return `${(volume / 1e3).toFixed(2)}K`;
     return volume.toFixed(2);
-  };
-
-  const handleIntervalChange = (newInterval: string) => {
-    setInterval(newInterval);
   };
 
   // 从K线数据提取收盘价用于动态图表
@@ -217,18 +199,6 @@ export default function CoinDetailScreen() {
               <Text style={styles.statValue}>${formatVolume(priceData?.volume24h)}</Text>
             </View>
           </View>
-        </View>
-
-        {/* K线图表详情 */}
-        <View style={styles.chartContainer}>
-          <KLineChartComponent
-            data={klineData}
-            pairSymbol={`${symbol}/USDT`}
-            currentPrice={priceData ? parseFloat(priceData.priceUsd) : undefined}
-            priceChange24h={changeValue}
-            loading={klineLoading}
-            onIntervalChange={handleIntervalChange}
-          />
         </View>
       </ScrollView>
 
