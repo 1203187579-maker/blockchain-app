@@ -3,10 +3,12 @@ import { ExpoConfig, ConfigContext } from 'expo/config';
 const appName = process.env.COZE_PROJECT_NAME || process.env.EXPO_PUBLIC_COZE_PROJECT_NAME || '应用';
 const projectId = process.env.COZE_PROJECT_ID || process.env.EXPO_PUBLIC_COZE_PROJECT_ID;
 const slugAppName = projectId ? `app${projectId}` : 'myapp';
-const backendUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || 'http://localhost:9091';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  return {
+  // 保存 _internal 属性
+  const internal = config._internal;
+
+  const newConfig: ExpoConfig = {
     ...config,
     "name": appName,
     "slug": slugAppName,
@@ -34,12 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     "plugins": [
       "react-native-reanimated/plugin",
-      process.env.EXPO_PUBLIC_BACKEND_BASE_URL ? [
-        "expo-router",
-        {
-          "origin": process.env.EXPO_PUBLIC_BACKEND_BASE_URL
-        }
-      ] : 'expo-router',
+      "expo-router",
       [
         "expo-splash-screen",
         {
@@ -52,22 +49,22 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         "expo-image-picker",
         {
-          "photosPermission": `允许高效原生App访问您的相册，以便您上传或保存图片。`,
-          "cameraPermission": `允许高效原生App使用您的相机，以便您直接拍摄照片上传。`,
-          "microphonePermission": `允许高效原生App访问您的麦克风，以便您拍摄带有声音的视频。`
+          "photosPermission": "Allow app to access your photos",
+          "cameraPermission": "Allow app to use your camera",
+          "microphonePermission": "Allow app to access your microphone"
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": `高效原生App需要访问您的位置以提供周边服务及导航功能。`
+          "locationWhenInUsePermission": "Allow app to access your location"
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": `高效原生App需要访问相机以拍摄照片和视频。`,
-          "microphonePermission": `高效原生App需要访问麦克风以录制视频声音。`,
+          "cameraPermission": "Allow app to access camera",
+          "microphonePermission": "Allow app to access microphone",
           "recordAudioAndroid": true
         }
       ]
@@ -75,5 +72,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "experiments": {
       "typedRoutes": true
     }
+  };
+
+  // 确保 _internal 属性被保留
+  if (internal) {
+    (newConfig as any)._internal = internal;
   }
+
+  return newConfig;
 }
