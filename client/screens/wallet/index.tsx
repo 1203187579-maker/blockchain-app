@@ -14,6 +14,7 @@ import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useAuth } from '@/contexts/AuthContext';
 import { walletApi, assetApi, priceApi, type Wallet, type Asset, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
@@ -21,6 +22,7 @@ import { showAlert } from '@/utils/alert';
 
 export default function WalletScreen() {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { user, isAuthenticated, isLoading: authLoading, refreshUser } = useAuth();
@@ -266,8 +268,11 @@ export default function WalletScreen() {
           <TouchableOpacity style={styles.topBarButton}>
             <FontAwesome6 name="bell" size={18} color="#FFFFFF" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.topBarButton}>
-            <FontAwesome6 name="gear" size={18} color="#FFFFFF" />
+          <TouchableOpacity 
+            style={styles.topBarButton}
+            onPress={() => router.push('/settings')}
+          >
+            <FontAwesome6 name="globe" size={18} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
 

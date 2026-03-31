@@ -228,13 +228,16 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* Top Bar - Notification & Settings */}
+        {/* Top Bar - Notification & Language */}
         <View style={styles.topBar}>
           <TouchableOpacity style={styles.topBarButton}>
             <FontAwesome6 name="bell" size={18} color="#FFFFFF" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.topBarButton}>
-            <FontAwesome6 name="gear" size={18} color="#FFFFFF" />
+          <TouchableOpacity 
+            style={styles.topBarButton}
+            onPress={() => router.push('/settings')}
+          >
+            <FontAwesome6 name="globe" size={18} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
 
