@@ -4087,4 +4087,57 @@ router.post('/bot/trigger', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 交易对管理 ====================
+
+/**
+ * GET /api/v1/admin/trading-pairs
+ * 获取所有交易对配置
+ */
+router.get('/trading-pairs', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('trading_pairs')
+      .select('*')
+      .order('display_order');
+
+    if (error) throw error;
+
+    res.json({ success: true, data: data || [] });
+  } catch (error) {
+    console.error('获取交易对失败:', error);
+    res.status(500).json({ success: false, message: '获取交易对失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/trading-pairs/:id
+ * 更新交易对配置
+ */
+router.put('/trading-pairs/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { is_viewable, is_trading_enabled, min_trade_amount } = req.body;
+    
+    const client = getSupabaseClient();
+    const updateData: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    
+    if (is_viewable !== undefined) updateData.is_viewable = is_viewable;
+    if (is_trading_enabled !== undefined) updateData.is_trading_enabled = is_trading_enabled;
+    if (min_trade_amount !== undefined) updateData.min_trade_amount = min_trade_amount;
+
+    const { error } = await client
+      .from('trading_pairs')
+      .update(updateData)
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '更新成功' });
+  } catch (error) {
+    console.error('更新交易对失败:', error);
+    res.status(500).json({ success: false, message: '更新交易对失败' });
+  }
+});
+
 export default router;

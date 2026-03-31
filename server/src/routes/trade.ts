@@ -718,7 +718,7 @@ router.get('/pairs', async (req: Request, res: Response) => {
 
     const { data, error } = await client
       .from('trading_pairs')
-      .select('id, base_currency, quote_currency, pair_symbol, is_trading_enabled, min_trade_amount')
+      .select('id, base_currency, quote_currency, pair_symbol, is_trading_enabled, is_viewable, min_trade_amount')
       .eq('is_active', true)
       .order('display_order');
 
@@ -742,7 +742,7 @@ router.get('/config/:symbol', async (req: Request, res: Response) => {
 
     const { data, error } = await client
       .from('trading_pairs')
-      .select('id, base_currency, quote_currency, pair_symbol, is_trading_enabled, min_trade_amount')
+      .select('id, base_currency, quote_currency, pair_symbol, is_trading_enabled, is_viewable, min_trade_amount')
       .eq('base_currency', symbol.toUpperCase())
       .eq('quote_currency', 'USDT')
       .eq('is_active', true)
@@ -755,10 +755,12 @@ router.get('/config/:symbol', async (req: Request, res: Response) => {
       data: data ? {
         ...data,
         isTradingEnabled: data.is_trading_enabled,
+        isViewable: data.is_viewable ?? true,
       } : {
         base_currency: symbol.toUpperCase(),
         quote_currency: 'USDT',
         isTradingEnabled: true,
+        isViewable: true,
         min_trade_amount: 0.0001,
       },
     });

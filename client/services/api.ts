@@ -151,6 +151,8 @@ export interface TokenPrice {
   token_symbol: string;
   price_usd: string;
   change_24h: string;
+  isViewable?: boolean;
+  isTradingEnabled?: boolean;
 }
 
 // ==================== 工具函数 ====================

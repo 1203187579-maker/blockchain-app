@@ -5,6 +5,7 @@ import {
   TouchableOpacity, 
   RefreshControl,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -366,7 +367,13 @@ export default function HomeScreen() {
               <TouchableOpacity 
                 key={item.token_symbol} 
                 style={styles.marketCard}
-                onPress={() => router.push('/coin-detail', { symbol: item.token_symbol })}
+                onPress={() => {
+                  if (item.isViewable === false) {
+                    Alert.alert('提示', '该代币暂未开放交易');
+                    return;
+                  }
+                  router.push('/coin-detail', { symbol: item.token_symbol });
+                }}
                 activeOpacity={0.7}
               >
                 <View style={styles.marketRow}>

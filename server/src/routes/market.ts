@@ -20,19 +20,38 @@ router.get('/prices', async (req: Request, res: Response) => {
 
     if (error) throw error;
 
-    const prices = data?.map((item: Record<string, unknown>) => ({
-      id: item.id,
-      symbol: item.token_symbol,
-      priceUsd: item.price_usd,
-      change24h: item.change_24h,
-      volume24h: item.volume_24h,
-      high24h: item.high_24h,
-      low24h: item.low_24h,
-      marketCap: item.market_cap,
-      circulatingSupply: item.circulating_supply,
-      priceSource: item.price_source,
-      updatedAt: item.updated_at,
-    })) || [];
+    // 获取交易对配置（包含 is_viewable）
+    const { data: pairs } = await client
+      .from('trading_pairs')
+      .select('base_currency, is_viewable, is_trading_enabled')
+      .eq('is_active', true);
+
+    // 构建代币配置映射
+    const pairConfigMap = new Map(
+      (pairs || []).map((p: Record<string, unknown>) => [
+        p.base_currency as string,
+        { isViewable: p.is_viewable ?? true, isTradingEnabled: p.is_trading_enabled ?? true }
+      ])
+    );
+
+    const prices = data?.map((item: Record<string, unknown>) => {
+      const config = pairConfigMap.get(item.token_symbol as string) || { isViewable: true, isTradingEnabled: true };
+      return {
+        id: item.id,
+        symbol: item.token_symbol,
+        priceUsd: item.price_usd,
+        change24h: item.change_24h,
+        volume24h: item.volume_24h,
+        high24h: item.high_24h,
+        low24h: item.low_24h,
+        marketCap: item.market_cap,
+        circulatingSupply: item.circulating_supply,
+        priceSource: item.price_source,
+        updatedAt: item.updated_at,
+        isViewable: config.isViewable,
+        isTradingEnabled: config.isTradingEnabled,
+      };
+    }) || [];
 
     res.json({
       success: true,

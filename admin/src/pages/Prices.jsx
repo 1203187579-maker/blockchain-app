@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Table, Card, Space, Button, Modal, Form, InputNumber, message, Row, Col,
-  Statistic, Input, Result, Spin, Tabs, Divider, Typography, Tag, Tooltip
+  Statistic, Input, Result, Spin, Tabs, Divider, Typography, Tag, Tooltip, Switch
 } from 'antd';
 import {
   EditOutlined, RiseOutlined, FallOutlined, ReloadOutlined,
@@ -30,6 +30,10 @@ export default function Prices() {
   const [klineForm] = Form.useForm();
   const [klineModalVisible, setKlineModalVisible] = useState(false);
   const [pairs, setPairs] = useState([]);
+  
+  // 交易对配置
+  const [tradingPairs, setTradingPairs] = useState([]);
+  const [tradingPairsLoading, setTradingPairsLoading] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -39,9 +43,10 @@ export default function Prices() {
     setLoading(true);
     setError(null);
     try {
-      const [pricesRes, pairsRes] = await Promise.all([
+      const [pricesRes, pairsRes, tradingPairsRes] = await Promise.all([
         api.getTokenPrices(),
         api.getMarketPairs().catch(() => ({ data: [] })),
+        api.getTradingPairs().catch(() => ({ data: [] })),
       ]);
       
       if (pricesRes && pricesRes.data) {
@@ -54,6 +59,10 @@ export default function Prices() {
       
       if (pairsRes && pairsRes.data) {
         setPairs(pairsRes.data);
+      }
+      
+      if (tradingPairsRes && tradingPairsRes.data) {
+        setTradingPairs(tradingPairsRes.data);
       }
       
       // 获取ARA价格历史
@@ -124,6 +133,20 @@ export default function Prices() {
       }
     } catch (err) {
       message.error('生成失败');
+    }
+  };
+
+  // 更新交易对配置
+  const handleUpdateTradingPair = async (id, field, value) => {
+    try {
+      setTradingPairsLoading(true);
+      await api.updateTradingPair(id, { [field]: value });
+      message.success('更新成功');
+      fetchData();
+    } catch (err) {
+      message.error('更新失败');
+    } finally {
+      setTradingPairsLoading(false);
     }
   };
 
@@ -380,6 +403,69 @@ export default function Prices() {
               rowKey="id"
               pagination={{ pageSize: 10 }}
               locale={{ emptyText: '暂无调整记录' }}
+            />
+          </Card>
+        </TabPane>
+
+        <TabPane tab="交易对配置" key="pairs">
+          <Card style={{ borderRadius: 12 }}>
+            <Table
+              dataSource={tradingPairs}
+              rowKey="id"
+              loading={tradingPairsLoading}
+              pagination={false}
+              columns={[
+                {
+                  title: '交易对',
+                  dataIndex: 'pair_symbol',
+                  render: (v) => <span style={{ fontWeight: 'bold' }}>{v}</span>
+                },
+                {
+                  title: '基础货币',
+                  dataIndex: 'base_currency',
+                },
+                {
+                  title: '报价货币',
+                  dataIndex: 'quote_currency',
+                },
+                {
+                  title: '可查看',
+                  dataIndex: 'is_viewable',
+                  render: (v, record) => (
+                    <Switch
+                      checked={v !== false}
+                      onChange={(checked) => handleUpdateTradingPair(record.id, 'is_viewable', checked)}
+                      checkedChildren="开"
+                      unCheckedChildren="关"
+                    />
+                  )
+                },
+                {
+                  title: '可交易',
+                  dataIndex: 'is_trading_enabled',
+                  render: (v, record) => (
+                    <Switch
+                      checked={v !== false}
+                      onChange={(checked) => handleUpdateTradingPair(record.id, 'is_trading_enabled', checked)}
+                      checkedChildren="开"
+                      unCheckedChildren="关"
+                    />
+                  )
+                },
+                {
+                  title: '最小交易量',
+                  dataIndex: 'min_trade_amount',
+                  render: (v) => v || '-'
+                },
+                {
+                  title: '状态',
+                  dataIndex: 'is_active',
+                  render: (v) => (
+                    <Tag color={v ? 'green' : 'red'}>{v ? '启用' : '禁用'}</Tag>
+                  )
+                },
+              ]}
+              locale={{ emptyText: '暂无交易对配置' }}
             />
           </Card>
         </TabPane>
