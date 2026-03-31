@@ -214,10 +214,9 @@ const CuteMiner = ({ isActive }: { isActive: boolean }) => {
   );
 };
 
-// 真实金山 - 三角形山峰
+// 纯金色山峰
 const GoldMountain = ({ isActive }: { isActive: boolean }) => {
   const flash = useSharedValue(0);
-  const goldGlow = useSharedValue(0);
   const shake = useSharedValue(0);
   const dustOpacity = useSharedValue(0);
 
@@ -227,15 +226,6 @@ const GoldMountain = ({ isActive }: { isActive: boolean }) => {
         withSequence(
           withDelay(400, withTiming(1, { duration: 60 })),
           withTiming(0, { duration: 100 })
-        ),
-        -1,
-        false
-      );
-
-      goldGlow.value = withRepeat(
-        withSequence(
-          withDelay(400, withTiming(1, { duration: 80 })),
-          withTiming(0.4, { duration: 150 })
         ),
         -1,
         false
@@ -266,10 +256,6 @@ const GoldMountain = ({ isActive }: { isActive: boolean }) => {
     opacity: flash.value,
   }));
 
-  const goldGlowStyle = useAnimatedStyle(() => ({
-    opacity: goldGlow.value,
-  }));
-
   const shakeStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: shake.value }],
   }));
@@ -280,38 +266,27 @@ const GoldMountain = ({ isActive }: { isActive: boolean }) => {
 
   return (
     <Animated.View style={[styles.mountainContainer, shakeStyle]}>
-      {/* 主山峰 */}
+      {/* 纯金色山峰 */}
       <View style={styles.mountain}>
-        {/* 山体底层 - 岩石 */}
-        <View style={styles.rockBase}>
-          {/* 岩石纹理层 */}
-          <View style={styles.rockTexture1} />
-          <View style={styles.rockTexture2} />
-          <View style={styles.rockTexture3} />
-        </View>
-
-        {/* 金矿层 - 嵌入山体 */}
-        <View style={styles.goldOreContainer}>
-          {/* 主金矿层 */}
-          <Animated.View style={[styles.goldOreMain, goldGlowStyle]}>
-            <View style={styles.goldChunk1} />
-            <View style={styles.goldChunk2} />
-            <View style={styles.goldChunk3} />
-          </Animated.View>
-          
-          {/* 嵌入的金块 */}
-          <View style={styles.goldEmbed1} />
-          <View style={styles.goldEmbed2} />
-          <View style={styles.goldEmbed3} />
-          <View style={styles.goldEmbed4} />
-        </View>
-
-        {/* 砸击闪光 */}
-        <Animated.View style={[styles.flashLayer, flashStyle]} />
-
-        {/* 山体高光 */}
-        <View style={styles.mountainHighlight} />
+        {/* 主山体 - 纯金色 */}
+        <View style={styles.goldBase} />
+        
+        {/* 金色纹理层次 */}
+        <View style={styles.goldLayer1} />
+        <View style={styles.goldLayer2} />
+        <View style={styles.goldLayer3} />
+        
+        {/* 高光 */}
+        <View style={styles.highlight1} />
+        <View style={styles.highlight2} />
+        
+        {/* 阴影层次 */}
+        <View style={styles.shadow1} />
+        <View style={styles.shadow2} />
       </View>
+
+      {/* 砸击闪光 */}
+      <Animated.View style={[styles.flashLayer, flashStyle]} />
 
       {/* 粉尘效果 */}
       <Animated.View style={[styles.dustContainer, dustStyle]}>
@@ -327,13 +302,6 @@ const GoldMountain = ({ isActive }: { isActive: boolean }) => {
         <View style={styles.sparkDot3} />
         <View style={styles.sparkDot4} />
       </Animated.View>
-
-      {/* 散落碎石和金块 */}
-      <View style={styles.debris}>
-        <View style={styles.rockDebris1} />
-        <View style={styles.goldDebris} />
-        <View style={styles.rockDebris2} />
-      </View>
     </Animated.View>
   );
 };
@@ -589,15 +557,15 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
 
-  // 主山峰 - 三角形
+  // 主山峰 - 纯金色三角形
   mountain: {
     width: 85,
     height: 75,
     position: 'relative',
   },
 
-  // 岩石底层 - 三角形山体
-  rockBase: {
+  // 纯金色山体
+  goldBase: {
     position: 'absolute',
     left: 0,
     right: 0,
@@ -609,156 +577,114 @@ const styles = StyleSheet.create({
     borderBottomWidth: 75,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderBottomColor: '#6B7280',
+    borderBottomColor: '#FBBF24',
   },
 
-  // 岩石纹理
-  rockTexture1: {
+  // 金色纹理层次
+  goldLayer1: {
     position: 'absolute',
-    left: 15,
-    top: 25,
-    width: 20,
-    height: 18,
-    backgroundColor: '#57534E',
-    borderRadius: 4,
-    opacity: 0.5,
+    left: 20,
+    top: 30,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 20,
+    borderRightWidth: 20,
+    borderBottomWidth: 35,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: '#FCD34D',
+    opacity: 0.6,
   },
-  rockTexture2: {
-    position: 'absolute',
-    right: 12,
-    top: 35,
-    width: 18,
-    height: 15,
-    backgroundColor: '#57534E',
-    borderRadius: 4,
-    opacity: 0.4,
-  },
-  rockTexture3: {
-    position: 'absolute',
-    left: 25,
-    bottom: 20,
-    width: 22,
-    height: 16,
-    backgroundColor: '#57534E',
-    borderRadius: 4,
-    opacity: 0.3,
-  },
-
-  // 金矿层容器
-  goldOreContainer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    top: 0,
-  },
-
-  // 主金矿层 - 嵌在山体中
-  goldOreMain: {
-    position: 'absolute',
-    left: 18,
-    top: 20,
-    width: 45,
-    height: 35,
-    backgroundColor: '#FBBF24',
-    borderRadius: 6,
-    shadowColor: '#F59E0B',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 10,
-  },
-
-  // 金块纹理
-  goldChunk1: {
-    position: 'absolute',
-    left: 5,
-    top: 8,
-    width: 15,
-    height: 12,
-    backgroundColor: '#FCD34D',
-    borderRadius: 3,
-  },
-  goldChunk2: {
-    position: 'absolute',
-    right: 6,
-    top: 12,
-    width: 12,
-    height: 10,
-    backgroundColor: '#F59E0B',
-    borderRadius: 2,
-  },
-  goldChunk3: {
-    position: 'absolute',
-    left: 12,
-    bottom: 5,
-    width: 18,
-    height: 10,
-    backgroundColor: '#FDE68A',
-    borderRadius: 3,
-  },
-
-  // 嵌入的金块
-  goldEmbed1: {
-    position: 'absolute',
-    left: 8,
-    top: 35,
-    width: 18,
-    height: 14,
-    backgroundColor: '#FBBF24',
-    borderRadius: 4,
-    transform: [{ rotate: '-10deg' }],
-  },
-  goldEmbed2: {
-    position: 'absolute',
-    right: 10,
-    top: 40,
-    width: 16,
-    height: 12,
-    backgroundColor: '#F59E0B',
-    borderRadius: 3,
-    transform: [{ rotate: '15deg' }],
-  },
-  goldEmbed3: {
+  goldLayer2: {
     position: 'absolute',
     left: 35,
-    top: 18,
-    width: 14,
-    height: 10,
-    backgroundColor: '#FCD34D',
-    borderRadius: 3,
-    transform: [{ rotate: '-5deg' }],
+    top: 15,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 12,
+    borderRightWidth: 12,
+    borderBottomWidth: 20,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: '#FDE68A',
+    opacity: 0.5,
   },
-  goldEmbed4: {
+  goldLayer3: {
     position: 'absolute',
-    right: 20,
+    left: 10,
+    top: 40,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 15,
+    borderRightWidth: 15,
+    borderBottomWidth: 25,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: '#F59E0B',
+    opacity: 0.4,
+  },
+
+  // 高光
+  highlight1: {
+    position: 'absolute',
+    left: 25,
     top: 25,
-    width: 12,
-    height: 9,
-    backgroundColor: '#FBBF24',
-    borderRadius: 2,
+    width: 15,
+    height: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    borderRadius: 4,
+    transform: [{ rotate: '-25deg' }],
+  },
+  highlight2: {
+    position: 'absolute',
+    left: 18,
+    top: 35,
+    width: 10,
+    height: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+    borderRadius: 3,
+    transform: [{ rotate: '-20deg' }],
+  },
+
+  // 阴影层次
+  shadow1: {
+    position: 'absolute',
+    right: 15,
+    top: 35,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 15,
+    borderRightWidth: 15,
+    borderBottomWidth: 25,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: '#D97706',
+    opacity: 0.3,
+  },
+  shadow2: {
+    position: 'absolute',
+    right: 8,
+    bottom: 10,
+    width: 20,
+    height: 12,
+    backgroundColor: '#D97706',
+    opacity: 0.2,
+    borderRadius: 4,
   },
 
   // 闪光层
   flashLayer: {
     position: 'absolute',
-    left: 15,
-    top: 15,
-    width: 50,
-    height: 40,
-    backgroundColor: 'rgba(254, 243, 199, 0.5)',
-    borderRadius: 8,
-  },
-
-  // 山体高光
-  mountainHighlight: {
-    position: 'absolute',
-    left: 25,
-    top: 25,
-    width: 12,
-    height: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
-    borderRadius: 4,
-    transform: [{ rotate: '-20deg' }],
+    left: 10,
+    top: 20,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 30,
+    borderRightWidth: 30,
+    borderBottomWidth: 50,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: 'rgba(254, 243, 199, 0.6)',
   },
 
   // 粉尘效果
@@ -771,7 +697,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 18,
     height: 18,
-    backgroundColor: 'rgba(168, 162, 158, 0.5)',
+    backgroundColor: 'rgba(251, 191, 36, 0.6)',
     borderRadius: 9,
     left: 0,
     top: 0,
@@ -780,7 +706,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 14,
     height: 14,
-    backgroundColor: 'rgba(168, 162, 158, 0.4)',
+    backgroundColor: 'rgba(251, 191, 36, 0.5)',
     borderRadius: 7,
     left: 8,
     top: 12,
@@ -789,7 +715,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 10,
     height: 10,
-    backgroundColor: 'rgba(168, 162, 158, 0.3)',
+    backgroundColor: 'rgba(251, 191, 36, 0.4)',
     borderRadius: 5,
     left: -3,
     top: 18,
@@ -842,37 +768,6 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: '#FDE68A',
     borderRadius: 2,
-  },
-
-  // 散落碎石
-  debris: {
-    position: 'absolute',
-    bottom: -8,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  rockDebris1: {
-    width: 10,
-    height: 8,
-    backgroundColor: '#6B7280',
-    borderRadius: 3,
-  },
-  goldDebris: {
-    width: 8,
-    height: 6,
-    backgroundColor: '#FBBF24',
-    borderRadius: 2,
-    marginTop: 2,
-  },
-  rockDebris2: {
-    width: 12,
-    height: 9,
-    backgroundColor: '#57534E',
-    borderRadius: 4,
-    marginTop: 1,
   },
 
   // ARA金币
