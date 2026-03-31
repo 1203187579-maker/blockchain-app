@@ -3,6 +3,7 @@ import { ExpoConfig, ConfigContext } from 'expo/config';
 const appName = process.env.COZE_PROJECT_NAME || process.env.EXPO_PUBLIC_COZE_PROJECT_NAME || '应用';
 const projectId = process.env.COZE_PROJECT_ID || process.env.EXPO_PUBLIC_COZE_PROJECT_ID;
 const slugAppName = projectId ? `app${projectId}` : 'myapp';
+const backendUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || 'http://localhost:9091';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   return {
@@ -16,7 +17,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": `com.anonymous.x${projectId || '0'}`
     },
     "android": {
       "adaptiveIcon": {
@@ -67,10 +69,25 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           "microphonePermission": `高效原生App需要访问麦克风以录制视频声音。`,
           "recordAudioAndroid": true
         }
+      ],
+      [
+        "expo-updates",
+        {
+          "username": "anonymous"
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 30000,
+      "url": `${backendUrl}/api/v1/updates/check`
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }

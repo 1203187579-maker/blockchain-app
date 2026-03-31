@@ -6,6 +6,7 @@ import { LogBox } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ColorSchemeProvider } from '@/hooks/useColorScheme';
+import { UpdateChecker } from '@/components/UpdateChecker';
 
 LogBox.ignoreLogs([
   "TurboModuleRegistry.getEnforcing(...): 'RNMapsAirModule' could not be found",
@@ -42,6 +43,7 @@ export default function RootLayout() {
             <Stack.Screen name="rewards" />
           </Stack>
           <Toast />
+          <UpdateChecker />
         </GestureHandlerRootView>
       </ColorSchemeProvider>
     </AuthProvider>
