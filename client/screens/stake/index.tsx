@@ -313,66 +313,72 @@ export default function StakeScreen() {
           dailyRateDisplay={getDailyRateDisplay()}
         />
 
-        {/* Stake Options */}
-        {/* 灵活质押 */}
-        <View style={styles.stakeCard}>
-          <View style={styles.stakeCardTop}>
-            <View style={styles.stakeIconGreen}>
-              <FontAwesome6 name="leaf" size={18} color="#F59E0B" />
-            </View>
-            <View style={styles.stakeInfo}>
-              <ThemedText variant="smallMedium" style={styles.stakeTitle}>
-                {t('stake.flexible')}
+        {/* Stake Options - 根据后端配置动态显示 */}
+        {/* 灵活质押 - 只有配置存在且开启时才显示 */}
+        {configs.find(c => c.stake_type === 'flexible') && (
+          <View style={styles.stakeCard}>
+            <View style={styles.stakeCardTop}>
+              <View style={styles.stakeIconGreen}>
+                <FontAwesome6 name="leaf" size={18} color="#F59E0B" />
+              </View>
+              <View style={styles.stakeInfo}>
+                <ThemedText variant="smallMedium" style={styles.stakeTitle}>
+                  {t('stake.flexible')}
+                </ThemedText>
+              </View>
+              <ThemedText variant="smallMedium" style={styles.stakeApy}>
+                {t('stake.cycleIncome')}
               </ThemedText>
             </View>
-            <ThemedText variant="smallMedium" style={styles.stakeApy}>
-              {t('stake.cycleIncome')}
-            </ThemedText>
-          </View>
-          <View style={styles.stakeCardBottom}>
-            <ThemedText variant="caption" style={styles.stakeAmount}>
-              {t('stake.staking')}: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} GPU
-            </ThemedText>
-            <TouchableOpacity 
-              style={styles.stakeButton}
-              onPress={() => handleOpenStakeModal('flexible')}
-            >
-              <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
-                {t('stake.stake')}
+            <View style={styles.stakeCardBottom}>
+              <ThemedText variant="caption" style={styles.stakeAmount}>
+                {t('stake.staking')}: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} GPU
               </ThemedText>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.stakeButton}
+                onPress={() => handleOpenStakeModal('flexible')}
+              >
+                <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
+                  {t('stake.stake')}
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+        )}
 
-        {/* 定期质押 */}
-        <View style={styles.stakeCard}>
-          <View style={styles.stakeCardTop}>
-            <View style={styles.stakeIconOrange}>
-              <FontAwesome6 name="lock" size={18} color="#F59E0B" />
-            </View>
-            <View style={styles.stakeInfo}>
-              <ThemedText variant="smallMedium" style={styles.stakeTitle}>
-                {t('stake.fixed')}
+        {/* 定期质押 - 显示所有开启的定期产品 */}
+        {configs.filter(c => c.stake_type !== 'flexible').map((cfg) => (
+          <View key={cfg.stake_type} style={styles.stakeCard}>
+            <View style={styles.stakeCardTop}>
+              <View style={styles.stakeIconOrange}>
+                <FontAwesome6 name="lock" size={18} color="#F59E0B" />
+              </View>
+              <View style={styles.stakeInfo}>
+                <ThemedText variant="smallMedium" style={styles.stakeTitle}>
+                  {cfg.stake_type === 'fixed_180' ? t('stake.fixed180') : 
+                   cfg.stake_type === 'fixed_360' ? t('stake.fixed360') : 
+                   cfg.duration_days ? `${cfg.duration_days}天定期` : t('stake.fixed')}
+                </ThemedText>
+              </View>
+              <ThemedText variant="smallMedium" style={styles.stakeApy}>
+                ~{getStakeConfigRate(cfg.stake_type)}/天
               </ThemedText>
             </View>
-            <ThemedText variant="smallMedium" style={styles.stakeApy}>
-              ~{getStakeConfigRate('fixed_180')}/天
-            </ThemedText>
-          </View>
-          <View style={styles.stakeCardBottom}>
-            <ThemedText variant="caption" style={styles.stakeAmount}>
-              {t('stake.staking')}: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} GPU
-            </ThemedText>
-            <TouchableOpacity 
-              style={styles.stakeButton}
-              onPress={() => handleOpenStakeModal('fixed_180')}
-            >
-              <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
-                {t('stake.stake')}
+            <View style={styles.stakeCardBottom}>
+              <ThemedText variant="caption" style={styles.stakeAmount}>
+                {t('stake.staking')}: {records.filter(r => r.stake_type === cfg.stake_type && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} GPU
               </ThemedText>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.stakeButton}
+                onPress={() => handleOpenStakeModal(cfg.stake_type)}
+              >
+                <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
+                  {t('stake.stake')}
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+        ))}
 
         {/* My Records */}
         <View style={styles.sectionHeader}>
