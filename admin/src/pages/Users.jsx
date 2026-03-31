@@ -410,6 +410,7 @@ export default function Users() {
             <Select placeholder="选择代币">
               <Option value="USDT">USDT</Option>
               <Option value="AI">AI</Option>
+              <Option value="GPU">GPU</Option>
               <Option value="BTC">BTC</Option>
               <Option value="ETH">ETH</Option>
             </Select>
