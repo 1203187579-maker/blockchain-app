@@ -11,6 +11,7 @@ import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { assetApi, priceApi, stakeApi, walletApi, type Asset, type TokenPrice } from '@/services/api';
@@ -73,6 +74,7 @@ type MarketTab = 'hot' | 'new' | 'gainers' | 'losers' | 'volume';
 
 export default function HomeScreen() {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { user, isAuthenticated, isLoading: authLoading, refreshUser } = useAuth();
@@ -145,11 +147,11 @@ export default function HomeScreen() {
 
   // 行情Tab配置
   const marketTabs: { key: MarketTab; label: string }[] = [
-    { key: 'hot', label: '热门' },
-    { key: 'new', label: '新币榜' },
-    { key: 'gainers', label: '涨幅榜' },
-    { key: 'losers', label: '跌幅榜' },
-    { key: 'volume', label: '成交额' },
+    { key: 'hot', label: t('market.hot') },
+    { key: 'new', label: t('market.newCoins') },
+    { key: 'gainers', label: t('market.gainers') },
+    { key: 'losers', label: t('market.losers') },
+    { key: 'volume', label: t('market.volume') },
   ];
 
   // 根据Tab筛选行情数据
@@ -202,7 +204,7 @@ export default function HomeScreen() {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#F59E0B" />
           <ThemedText variant="caption" color={theme.textMuted} style={{ marginTop: 16 }}>
-            加载中...
+            {t('common.loading')}
           </ThemedText>
         </View>
       </Screen>
@@ -240,7 +242,7 @@ export default function HomeScreen() {
         <View style={styles.assetCard}>
           <View style={styles.assetCardHeader}>
             <ThemedText variant="label" style={styles.totalAssetLabel}>
-              总资产价值
+              {t('home.totalAssets')}
             </ThemedText>
             <View style={styles.chainTag}>
               <View style={styles.chainDot} />
@@ -270,7 +272,7 @@ export default function HomeScreen() {
               <FontAwesome6 name="paper-plane" size={20} color="#F59E0B" />
             </View>
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
-              发送
+              {t('wallet.send')}
             </ThemedText>
           </TouchableOpacity>
 
@@ -282,7 +284,7 @@ export default function HomeScreen() {
               <FontAwesome6 name="qrcode" size={20} color="#F59E0B" />
             </View>
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
-              接收
+              {t('wallet.receive')}
             </ThemedText>
           </TouchableOpacity>
 
@@ -294,7 +296,7 @@ export default function HomeScreen() {
               <FontAwesome6 name="users" size={20} color="#F59E0B" />
             </View>
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
-              ARA广场
+              {t('plaza.title')}
             </ThemedText>
           </TouchableOpacity>
 
@@ -306,7 +308,7 @@ export default function HomeScreen() {
               <FontAwesome6 name="leaf" size={20} color="#F59E0B" />
             </View>
             <ThemedText variant="captionMedium" style={styles.quickActionText}>
-              质押
+              {t('stake.title')}
             </ThemedText>
           </TouchableOpacity>
         </View>
@@ -410,7 +412,7 @@ export default function HomeScreen() {
             <View style={styles.emptyTokenState}>
               <FontAwesome6 name="chart-line" size={40} color="#6B7280" />
               <ThemedText variant="small" style={styles.emptyTokenText}>
-                暂无行情数据
+                {t('market.noData')}
               </ThemedText>
             </View>
           )}

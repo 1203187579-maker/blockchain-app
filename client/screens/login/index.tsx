@@ -13,6 +13,7 @@ import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useAuth } from '@/contexts/AuthContext';
 import { createStyles } from './styles';
 import { showAlert, alert } from '@/utils/alert';
@@ -21,6 +22,7 @@ type WalletMode = 'select' | 'create' | 'import' | 'backup';
 
 export default function LoginScreen() {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { walletCreate, walletImport } = useAuth();
@@ -60,7 +62,7 @@ export default function LoginScreen() {
 
   const handleBackupConfirm = () => {
     if (!backupConfirmChecked) {
-      showAlert('提示', '请确认已安全备份助记词');
+      showAlert(t('common.notice'), t('auth.backupConfirm'));
       return;
     }
     // 备份确认后进入首页
@@ -111,7 +113,7 @@ export default function LoginScreen() {
           BoostAra
         </ThemedText>
         <ThemedText variant="label" color={theme.textMuted}>
-          区块链钱包 · DeFi质押 · C2C交易
+          {t('auth.appSubtitle')}
         </ThemedText>
       </View>
 
@@ -122,21 +124,21 @@ export default function LoginScreen() {
         >
           <FontAwesome6 name="plus-circle" size={20} color={theme.buttonPrimaryText} style={styles.buttonIcon} />
           <ThemedText variant="smallMedium" color={theme.buttonPrimaryText}>
-            创建新钱包
+            {t('auth.createWallet')}
           </ThemedText>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.secondaryButton} onPress={() => setMode('import')}>
           <FontAwesome6 name="arrow-right-to-bracket" size={20} color={theme.primary} style={styles.buttonIcon} />
           <ThemedText variant="smallMedium" color={theme.primary}>
-            导入已有钱包
+            {t('auth.importWallet')}
           </ThemedText>
         </TouchableOpacity>
       </View>
 
       <View style={styles.footer}>
         <ThemedText variant="caption" color={theme.textMuted}>
-          首次使用？创建钱包即可获得 ARA 空投奖励
+          {t('auth.firstTimeHint')}
         </ThemedText>
       </View>
     </View>
@@ -149,20 +151,20 @@ export default function LoginScreen() {
         <TouchableOpacity onPress={() => setMode('select')}>
           <FontAwesome6 name="arrow-left" size={20} color={theme.textPrimary} />
         </TouchableOpacity>
-        <ThemedText variant="title" color={theme.textPrimary}>备份助记词</ThemedText>
+        <ThemedText variant="title" color={theme.textPrimary}>{t('auth.backupMnemonic')}</ThemedText>
         <View style={{ width: 20 }} />
       </View>
 
       <View style={styles.warningCard}>
         <FontAwesome6 name="triangle-exclamation" size={24} color={theme.primary} />
         <ThemedText variant="small" color={theme.textSecondary} style={styles.warningText}>
-          请务必安全备份助记词！任何人获得助记词都可以控制您的钱包资产。助记词仅显示一次，请妥善保管。
+          {t('auth.backupWarning')}
         </ThemedText>
       </View>
 
       <View style={styles.mnemonicCard}>
         <ThemedText variant="caption" color={theme.textMuted} style={styles.mnemonicLabel}>
-          您的助记词（请按顺序抄写备份）
+          {t('auth.mnemonicLabel')}
         </ThemedText>
         <View style={styles.mnemonicWords}>
           {mnemonic.split(' ').map((word, index) => (
@@ -184,7 +186,7 @@ export default function LoginScreen() {
           )}
         </View>
         <ThemedText variant="small" color={theme.textSecondary}>
-          我已安全备份助记词
+          {t('auth.backupConfirmed')}
         </ThemedText>
       </TouchableOpacity>
 
@@ -193,7 +195,7 @@ export default function LoginScreen() {
         onPress={handleBackupConfirm}
       >
         <ThemedText variant="smallMedium" color={theme.buttonPrimaryText}>
-          进入钱包
+          {t('auth.enterWallet')}
         </ThemedText>
       </TouchableOpacity>
     </View>
@@ -213,13 +215,13 @@ export default function LoginScreen() {
           <TouchableOpacity onPress={() => setMode('select')}>
             <FontAwesome6 name="arrow-left" size={20} color={theme.textPrimary} />
           </TouchableOpacity>
-          <ThemedText variant="title" color={theme.textPrimary}>创建钱包</ThemedText>
+          <ThemedText variant="title" color={theme.textPrimary}>{t('auth.createWallet')}</ThemedText>
           <View style={{ width: 20 }} />
         </View>
 
         <View style={styles.formCard}>
           <ThemedText variant="label" color={theme.textSecondary} style={styles.formLabel}>
-            设置钱包密码
+            {t('auth.setWalletPassword')}
           </ThemedText>
 
           <View style={styles.inputGroup}>
@@ -227,7 +229,7 @@ export default function LoginScreen() {
               <FontAwesome6 name="lock" size={16} color={theme.textMuted} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
-                placeholder="设置密码（至少6位）"
+                placeholder={t('auth.passwordPlaceholder')}
                 placeholderTextColor={theme.textMuted}
                 value={password}
                 onChangeText={setPassword}
@@ -239,7 +241,7 @@ export default function LoginScreen() {
               <FontAwesome6 name="lock" size={16} color={theme.textMuted} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
-                placeholder="确认密码"
+                placeholder={t('auth.confirmPassword')}
                 placeholderTextColor={theme.textMuted}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
@@ -251,7 +253,7 @@ export default function LoginScreen() {
               <FontAwesome6 name="user-plus" size={16} color={theme.textMuted} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
-                placeholder="推荐码（选填）"
+                placeholder={t('auth.referralCodeOptional')}
                 placeholderTextColor={theme.textMuted}
                 value={referralCode}
                 onChangeText={setReferralCode}
@@ -278,7 +280,7 @@ export default function LoginScreen() {
               <ActivityIndicator color={theme.buttonPrimaryText} />
             ) : (
               <ThemedText variant="smallMedium" color={theme.buttonPrimaryText}>
-                创建钱包
+                {t('auth.createWallet')}
               </ThemedText>
             )}
           </TouchableOpacity>
@@ -301,7 +303,7 @@ export default function LoginScreen() {
           <TouchableOpacity onPress={() => setMode('select')}>
             <FontAwesome6 name="arrow-left" size={20} color={theme.textPrimary} />
           </TouchableOpacity>
-          <ThemedText variant="title" color={theme.textPrimary}>导入钱包</ThemedText>
+          <ThemedText variant="title" color={theme.textPrimary}>{t('auth.importWallet')}</ThemedText>
           <View style={{ width: 20 }} />
         </View>
 
@@ -315,7 +317,7 @@ export default function LoginScreen() {
               variant="smallMedium" 
               color={importType === 'mnemonic' ? theme.primary : theme.textMuted}
             >
-              助记词
+              {t('auth.mnemonic')}
             </ThemedText>
           </TouchableOpacity>
           <TouchableOpacity 
@@ -326,7 +328,7 @@ export default function LoginScreen() {
               variant="smallMedium" 
               color={importType === 'privateKey' ? theme.primary : theme.textMuted}
             >
-              私钥
+              {t('auth.privateKey')}
             </ThemedText>
           </TouchableOpacity>
         </View>
@@ -336,7 +338,7 @@ export default function LoginScreen() {
             <View style={styles.textAreaWrapper}>
               <TextInput
                 style={styles.textArea}
-                placeholder="请输入12个助记词，用空格分隔"
+                placeholder={t('auth.mnemonicPlaceholder')}
                 placeholderTextColor={theme.textMuted}
                 value={importMnemonic}
                 onChangeText={setImportMnemonic}
@@ -350,7 +352,7 @@ export default function LoginScreen() {
               <FontAwesome6 name="key" size={16} color={theme.textMuted} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
-                placeholder="请输入私钥"
+                placeholder={t('auth.privateKeyPlaceholder')}
                 placeholderTextColor={theme.textMuted}
                 value={privateKey}
                 onChangeText={setPrivateKey}
@@ -362,7 +364,7 @@ export default function LoginScreen() {
             <FontAwesome6 name="lock" size={16} color={theme.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="钱包密码"
+              placeholder={t('auth.walletPassword')}
               placeholderTextColor={theme.textMuted}
               value={password}
               onChangeText={setPassword}
@@ -388,7 +390,7 @@ export default function LoginScreen() {
               <ActivityIndicator color={theme.buttonPrimaryText} />
             ) : (
               <ThemedText variant="smallMedium" color={theme.buttonPrimaryText}>
-                导入钱包
+                {t('auth.importWallet')}
               </ThemedText>
             )}
           </TouchableOpacity>

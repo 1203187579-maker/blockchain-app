@@ -18,6 +18,7 @@ import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { showAlert, alert, confirm } from '@/utils/alert';
@@ -56,36 +57,41 @@ function QueueAnimation() {
   );
 }
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
-  pending_payment: { label: '待付款', color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
-  paid: { label: '已付款', color: '#3B82F6', bgColor: 'rgba(59,130,246,0.15)' },
-  completed: { label: '已完成', color: '#22C55E', bgColor: 'rgba(34,197,94,0.15)' },
-  cancelled: { label: '已取消', color: '#6B7280', bgColor: 'rgba(107,114,128,0.15)' },
-  appealing: { label: '申诉中', color: '#EF4444', bgColor: 'rgba(239,68,68,0.15)' },
-};
+// 状态配置将在组件内部动态生成
+const getStatusConfig = (t: any) => ({
+  pending_payment: { label: t('c2c.pending'), color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
+  paid: { label: t('c2c.paid'), color: '#3B82F6', bgColor: 'rgba(59,130,246,0.15)' },
+  completed: { label: t('c2c.completed'), color: '#22C55E', bgColor: 'rgba(34,197,94,0.15)' },
+  cancelled: { label: t('c2c.cancelled'), color: '#6B7280', bgColor: 'rgba(107,114,128,0.15)' },
+  appealing: { label: t('c2c.disputed'), color: '#EF4444', bgColor: 'rgba(239,68,68,0.15)' },
+});
 
-const BUY_ORDER_STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
-  pending: { label: '待匹配', color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
-  matched: { label: '已匹配', color: '#3B82F6', bgColor: 'rgba(59,130,246,0.15)' },
-  completed: { label: '已完成', color: '#22C55E', bgColor: 'rgba(34,197,94,0.15)' },
-  cancelled: { label: '已取消', color: '#6B7280', bgColor: 'rgba(107,114,128,0.15)' },
-};
+const getBuyOrderStatusConfig = (t: any) => ({
+  pending: { label: t('c2c.pending'), color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
+  matched: { label: t('c2c.matched'), color: '#3B82F6', bgColor: 'rgba(59,130,246,0.15)' },
+  completed: { label: t('c2c.completed'), color: '#22C55E', bgColor: 'rgba(34,197,94,0.15)' },
+  cancelled: { label: t('c2c.cancelled'), color: '#6B7280', bgColor: 'rgba(107,114,128,0.15)' },
+});
 
-// 订单筛选标签：进行中、已完成、已取消、申诉、求购
-// "进行中"包含 pending_payment 和 paid 两种状态
-const ORDER_STATUS_FILTERS = [
-  { key: 'ongoing', label: '进行中' },
-  { key: 'completed', label: '已完成' },
-  { key: 'cancelled', label: '已取消' },
-  { key: 'appealing', label: '申诉' },
-  { key: 'buying', label: '求购' },
+const getOrderStatusFilters = (t: any) => [
+  { key: 'ongoing', label: t('c2c.ongoing') },
+  { key: 'completed', label: t('c2c.completed') },
+  { key: 'cancelled', label: t('c2c.cancelled') },
+  { key: 'appealing', label: t('c2c.appealing') },
+  { key: 'buying', label: t('c2c.buying') },
 ];
 
 export default function C2CScreen() {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
+  
+  // 动态生成状态配置
+  const STATUS_CONFIG = useMemo(() => getStatusConfig(t), [t]);
+  const BUY_ORDER_STATUS_CONFIG = useMemo(() => getBuyOrderStatusConfig(t), [t]);
+  const ORDER_STATUS_FILTERS = useMemo(() => getOrderStatusFilters(t), [t]);
   
   // 分区选择: 新人区/大单区
   const [zoneType, setZoneType] = useState<'newbie' | 'big'>('newbie');

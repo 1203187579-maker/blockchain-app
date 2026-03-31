@@ -53,6 +53,24 @@ export default {
     passwordMismatch: 'Passwords do not match',
     codeSent: 'Verification code sent',
     welcomeBack: 'Welcome back',
+    appSubtitle: 'Blockchain Wallet · DeFi Staking · C2C Trading',
+    createWallet: 'Create New Wallet',
+    importWallet: 'Import Existing Wallet',
+    firstTimeHint: 'First time? Create a wallet to get ARA airdrop rewards',
+    backupMnemonic: 'Backup Mnemonic Phrase',
+    backupWarning: 'Please backup your mnemonic phrase securely! Anyone with your mnemonic phrase can control your wallet assets. The mnemonic phrase is only shown once, please keep it safe.',
+    mnemonicLabel: 'Your mnemonic phrase (please write down in order)',
+    backupConfirmed: 'I have securely backed up my mnemonic phrase',
+    backupConfirm: 'Please confirm that you have securely backed up your mnemonic phrase',
+    enterWallet: 'Enter Wallet',
+    setWalletPassword: 'Set Wallet Password',
+    passwordPlaceholder: 'Set password (at least 6 characters)',
+    referralCodeOptional: 'Referral Code (Optional)',
+    mnemonic: 'Mnemonic Phrase',
+    privateKey: 'Private Key',
+    mnemonicPlaceholder: 'Enter 12 mnemonic words separated by spaces',
+    privateKeyPlaceholder: 'Enter your private key',
+    walletPassword: 'Wallet Password',
   },
 
   // Home/Market
@@ -69,6 +87,17 @@ export default {
     losers: 'Top Losers',
     favorites: 'Favorites',
     all: 'All',
+    totalAssets: 'Total Assets Value',
+  },
+
+  // Market
+  market: {
+    hot: 'Hot',
+    newCoins: 'New Coins',
+    gainers: 'Top Gainers',
+    losers: 'Top Losers',
+    volume: 'Volume',
+    noData: 'No market data',
   },
 
   // Coin Detail
@@ -195,6 +224,7 @@ export default {
     feedback: 'Feedback',
     version: 'Version',
     logout: 'Logout',
+    logoutConfirm: 'Are you sure you want to logout?',
     userInfo: 'User Info',
     nickname: 'Nickname',
     avatar: 'Avatar',
@@ -207,6 +237,13 @@ export default {
     notCertified: 'Not Certified',
     certified: 'Certified',
     certifying: 'Certifying',
+    defaultNickname: 'User',
+    referralCode: 'Referral Code',
+    referralStats: 'Referral Statistics',
+    directCount: 'Direct Referrals',
+    teamCount: 'Team Members',
+    totalEarnings: 'Total Earnings',
+    authStatus: 'Verification Status',
   },
 
   // Settings
@@ -247,6 +284,11 @@ export default {
     approved: 'Approved',
     rejected: 'Rejected',
     resubmit: 'Resubmit',
+    statusApproved: 'Verified',
+    statusPending: 'Verifying',
+    statusRejected: 'Rejected',
+    statusNone: 'Not Verified',
+    underReview: 'Your KYC application is under review, please wait patiently',
   },
 
   // Wallet

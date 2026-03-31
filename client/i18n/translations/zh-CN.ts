@@ -53,6 +53,24 @@ export default {
     passwordMismatch: '两次密码不一致',
     codeSent: '验证码已发送',
     welcomeBack: '欢迎回来',
+    appSubtitle: '区块链钱包 · DeFi质押 · C2C交易',
+    createWallet: '创建新钱包',
+    importWallet: '导入已有钱包',
+    firstTimeHint: '首次使用？创建钱包即可获得 ARA 空投奖励',
+    backupMnemonic: '备份助记词',
+    backupWarning: '请务必安全备份助记词！任何人获得助记词都可以控制您的钱包资产。助记词仅显示一次，请妥善保管。',
+    mnemonicLabel: '您的助记词（请按顺序抄写备份）',
+    backupConfirmed: '我已安全备份助记词',
+    backupConfirm: '请确认已安全备份助记词',
+    enterWallet: '进入钱包',
+    setWalletPassword: '设置钱包密码',
+    passwordPlaceholder: '设置密码（至少6位）',
+    referralCodeOptional: '推荐码（选填）',
+    mnemonic: '助记词',
+    privateKey: '私钥',
+    mnemonicPlaceholder: '请输入12个助记词，用空格分隔',
+    privateKeyPlaceholder: '请输入私钥',
+    walletPassword: '钱包密码',
   },
 
   // 首页/行情
@@ -69,6 +87,17 @@ export default {
     losers: '跌幅榜',
     favorites: '自选',
     all: '全部',
+    totalAssets: '总资产价值',
+  },
+
+  // 行情
+  market: {
+    hot: '热门',
+    newCoins: '新币榜',
+    gainers: '涨幅榜',
+    losers: '跌幅榜',
+    volume: '成交额',
+    noData: '暂无行情数据',
   },
 
   // 币种详情
@@ -176,6 +205,19 @@ export default {
     noOrders: '暂无订单',
     createSuccess: '发布成功',
     orderCreated: '订单已创建',
+    matched: '已匹配',
+    ongoing: '进行中',
+    appealing: '申诉',
+    buying: '求购',
+    publishBuy: '发布求购',
+    sellAra: '出售 ARA',
+    newbieZone: '新人区',
+    bigZone: '大单区',
+    noBuyOrders: '暂无求购单',
+    queueBuying: 'ARA正在排队购买',
+    buyOrder: '求购单',
+    buyAmount: '求购数量',
+    cancelBuy: '取消求购',
   },
 
   // 个人中心
@@ -195,6 +237,7 @@ export default {
     feedback: '意见反馈',
     version: '版本',
     logout: '退出登录',
+    logoutConfirm: '确定要退出登录吗？',
     userInfo: '个人信息',
     nickname: '昵称',
     avatar: '头像',
@@ -207,6 +250,13 @@ export default {
     notCertified: '未认证',
     certified: '已认证',
     certifying: '认证中',
+    defaultNickname: '用户',
+    referralCode: '推荐码',
+    referralStats: '推广统计',
+    directCount: '直推人数',
+    teamCount: '团队人数',
+    totalEarnings: '总收益',
+    authStatus: '认证状态',
   },
 
   // 设置
@@ -247,6 +297,11 @@ export default {
     approved: '认证通过',
     rejected: '认证失败',
     resubmit: '重新提交',
+    statusApproved: '已认证',
+    statusPending: '认证中',
+    statusRejected: '已拒绝',
+    statusNone: '未认证',
+    underReview: '您的KYC申请正在审核中，请耐心等待',
   },
 
   // 钱包
