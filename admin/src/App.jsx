@@ -20,6 +20,7 @@ import {
   RobotOutlined,
   StopOutlined,
   StockOutlined,
+  InfoCircleOutlined,
 } from '@ant-design/icons';
 import * as api from './utils/api';
 
@@ -41,6 +42,7 @@ import AiBots from './pages/AiBots';
 import BannedWords from './pages/BannedWords';
 import ChatGroups from './pages/ChatGroups';
 import MarketCap from './pages/MarketCap';
+import TokenInfo from './pages/TokenInfo';
 
 const { Header, Sider, Content } = Layout;
 
@@ -60,6 +62,7 @@ const menuItems = [
   { key: '/banned-words', icon: <StopOutlined />, label: '违禁词管理' },
   { key: '/referrals', icon: <TeamOutlined />, label: '推广体系' },
   { key: '/prices', icon: <LineChartOutlined />, label: '价格管理' },
+  { key: '/token-info', icon: <InfoCircleOutlined />, label: '代币信息' },
   { key: '/config', icon: <SettingOutlined />, label: '系统配置' },
 ];
 
@@ -176,6 +179,7 @@ function MainLayout({ onLogout }) {
             <Route path="/banned-words" element={<BannedWords />} />
             <Route path="/referrals" element={<Referrals />} />
             <Route path="/prices" element={<Prices />} />
+            <Route path="/token-info" element={<TokenInfo />} />
             <Route path="/config" element={<Config />} />
           </Routes>
         </Content>

@@ -124,4 +124,12 @@ export const updateMarketCapToken = (symbol, data) =>
 export const removeMarketCapToken = (symbol) => 
   api.delete(`/admin/market-cap/tokens/${symbol}`);
 
+// 代币信息管理
+export const getTokenInfoList = () => api.get('/market/token-info');
+export const getTokenInfo = (symbol) => api.get(`/market/token-info/${symbol}`);
+export const updateTokenInfo = (symbol, data) => 
+  api.put(`/market/token-info/${symbol}`, data);
+export const createTokenInfo = (data) => 
+  api.post('/market/token-info', data);
+
 export default api;
