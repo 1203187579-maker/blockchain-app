@@ -17,6 +17,7 @@ import {
   decryptData,
   generateWalletId,
 } from '../utils/wallet';
+import { sensitiveLimiter } from '../middleware/security';
 
 const router = Router();
 
@@ -27,7 +28,7 @@ const router = Router();
  * Body: { password }
  * 返回：助记词（仅此一次）
  */
-router.post('/create', async (req: Request, res: Response) => {
+router.post('/create', sensitiveLimiter, async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -132,7 +133,7 @@ router.post('/create', async (req: Request, res: Response) => {
  * Headers: Authorization: Bearer <token>
  * Body: { mnemonic?, private_key?, password }
  */
-router.post('/import', async (req: Request, res: Response) => {
+router.post('/import', sensitiveLimiter, async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -269,7 +270,7 @@ router.post('/import', async (req: Request, res: Response) => {
  * Headers: Authorization: Bearer <token>
  * Body: { password }
  */
-router.post('/export-mnemonic', async (req: Request, res: Response) => {
+router.post('/export-mnemonic', sensitiveLimiter, async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -335,7 +336,7 @@ router.post('/export-mnemonic', async (req: Request, res: Response) => {
  * Headers: Authorization: Bearer <token>
  * Body: { password }
  */
-router.post('/export-private-key', async (req: Request, res: Response) => {
+router.post('/export-private-key', sensitiveLimiter, async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {

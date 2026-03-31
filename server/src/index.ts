@@ -75,9 +75,11 @@ app.get('/api/v1/health', (req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// 敏感操作路由添加额外速率限制
-app.use('/api/v1/wallets', sensitiveLimiter, walletRoutes);
+// 敏感操作路由添加额外速率限制（仅 C2C）
 app.use('/api/v1/c2c', c2cLimiter, c2cRoutes);
+
+// 钱包路由（限流器在路由内部对敏感操作单独应用）
+app.use('/api/v1/wallets', walletRoutes);
 
 // 普通路由
 app.use('/api/v1/users', userRoutes);
