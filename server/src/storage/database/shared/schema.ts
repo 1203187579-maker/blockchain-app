@@ -335,6 +335,8 @@ export const stakeConfig = pgTable("stake_config", {
 	duration_days: integer("duration_days"), // 定期天数
 	min_amount: numeric("min_amount", { precision: 20, scale: 8 }).default("100").notNull(),
 	accumulate_rewards: boolean("accumulate_rewards").default(true).notNull(), // 是否累计收益：true=累计，false=24小时不领取则失效
+	rate_config: jsonb("rate_config").$type<{ day: number; rate: number }[]>(), // 灵活质押收益配置
+	daily_rate_display: varchar("daily_rate_display", { length: 50 }), // 前端显示的日收益率范围，如 "0.5-1.5%"
 	is_active: boolean("is_active").default(true).notNull(),
 	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	updated_at: timestamp("updated_at", { withTimezone: true }),

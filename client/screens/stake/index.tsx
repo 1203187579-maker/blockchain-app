@@ -27,6 +27,7 @@ interface StakeConfig {
   min_amount: string;
   rate_preview?: { day: number; rate: string }[];
   cycle_description?: string;
+  daily_rate_display?: string; // 前端显示的日收益率范围
 }
 
 interface StakeRecordWithInfo extends StakeRecord {
@@ -95,6 +96,12 @@ export default function StakeScreen() {
     await loadData();
     setRefreshing(false);
   }, [loadData]);
+
+  // 获取灵活质押的日收益率显示范围
+  const getDailyRateDisplay = () => {
+    const flexibleConfig = configs.find(c => c.stake_type === 'flexible');
+    return flexibleConfig?.daily_rate_display || '0.5-1.5%';
+  };
 
   const totalStaked = records
     .filter(r => r.status === 'active')
@@ -301,6 +308,7 @@ export default function StakeScreen() {
           totalStaked={totalStaked}
           dailyReward={totalStaked * 0.005}
           isActive={totalStaked > 0}
+          dailyRateDisplay={getDailyRateDisplay()}
         />
 
         {/* Stake Options */}

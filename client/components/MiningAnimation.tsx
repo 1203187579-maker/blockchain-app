@@ -18,6 +18,7 @@ interface MiningAnimationProps {
   totalStaked: number;
   dailyReward: number;
   isActive?: boolean;
+  dailyRateDisplay?: string; // 后台配置的日收益率显示范围，如 "0.5-1.5%"
 }
 
 // ARA金币粒子
@@ -306,7 +307,7 @@ const GoldMountain = ({ isActive }: { isActive: boolean }) => {
   );
 };
 
-export default function MiningAnimation({ totalStaked, dailyReward, isActive = true }: MiningAnimationProps) {
+export default function MiningAnimation({ totalStaked, dailyReward, isActive = true, dailyRateDisplay }: MiningAnimationProps) {
   const generateParticles = () => {
     const particles = [];
     for (let i = 0; i < 6; i++) {
@@ -346,7 +347,7 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
           <View style={styles.infoItem}>
             <ThemedText variant="caption" style={styles.infoLabel}>每日产出</ThemedText>
             <ThemedText variant="smallMedium" style={[styles.infoValue, { color: '#F59E0B' }]}>
-              +{dailyReward.toFixed(4)} ARA
+              {dailyRateDisplay || `+${dailyReward.toFixed(4)} ARA`}
             </ThemedText>
           </View>
         </View>
