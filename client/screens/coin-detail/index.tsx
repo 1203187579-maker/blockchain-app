@@ -172,7 +172,7 @@ export default function CoinDetailScreen() {
         </View>
 
         {/* 动态金色山形K线图 */}
-        <View>
+        <View style={{ marginTop: 20 }}>
           {closePrices.length > 0 ? (
             <AnimatedKLine
               data={closePrices}
