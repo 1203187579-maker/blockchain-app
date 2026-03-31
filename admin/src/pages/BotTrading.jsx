@@ -886,11 +886,22 @@ export default function BotTrading() {
                 title: '用户ID',
                 dataIndex: 'userId',
                 key: 'userId',
-                width: 180,
+                width: 220,
                 render: (id) => (
-                  <Tooltip title={id}>
-                    <span style={{ fontFamily: 'monospace', fontSize: 11 }}>
-                      {id.length > 16 ? `${id.slice(0, 8)}...${id.slice(-6)}` : id}
+                  <Tooltip title="点击复制">
+                    <span 
+                      style={{ 
+                        fontFamily: 'monospace', 
+                        fontSize: 11, 
+                        cursor: 'pointer',
+                        color: '#1890ff',
+                      }}
+                      onClick={() => {
+                        navigator.clipboard.writeText(id);
+                        message.success('已复制');
+                      }}
+                    >
+                      {id}
                     </span>
                   </Tooltip>
                 ),
