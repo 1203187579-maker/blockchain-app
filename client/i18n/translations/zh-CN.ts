@@ -250,7 +250,7 @@ export default {
     account: '账户',
     security: '安全中心',
     paymentPassword: '支付密码',
-    bindPhone: '绑定手机',
+    bindPhone: '收款信息',
     bindEmail: '绑定邮箱',
     realName: '实名认证',
     kyc: 'KYC认证',

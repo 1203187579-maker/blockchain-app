@@ -250,7 +250,7 @@ export default {
     account: 'Account',
     security: 'Security',
     paymentPassword: 'Payment Password',
-    bindPhone: 'Bind Phone',
+    bindPhone: 'Payment Info',
     bindEmail: 'Bind Email',
     realName: 'Real Name',
     kyc: 'KYC Verification',

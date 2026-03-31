@@ -239,7 +239,7 @@ export default {
     account: 'खाता',
     security: 'सुरक्षा',
     paymentPassword: 'पेमेंट पासवर्ड',
-    bindPhone: 'फोन बाइंड करें',
+    bindPhone: 'भुगतान जानकारी',
     bindEmail: 'ईमेल बाइंड करें',
     realName: 'वास्तविक नाम',
     kyc: 'KYC वेरिफिकेशन',

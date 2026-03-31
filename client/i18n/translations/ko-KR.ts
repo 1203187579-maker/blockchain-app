@@ -250,7 +250,7 @@ export default {
     account: '계정',
     security: '보안',
     paymentPassword: '결제 비밀번호',
-    bindPhone: '전화번호 등록',
+    bindPhone: '결제 정보',
     bindEmail: '이메일 등록',
     realName: '실명',
     kyc: 'KYC 인증',

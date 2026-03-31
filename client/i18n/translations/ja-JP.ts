@@ -239,7 +239,7 @@ export default {
     account: 'アカウント',
     security: 'セキュリティ',
     paymentPassword: '支払いパスワード',
-    bindPhone: '電話番号登録',
+    bindPhone: '支払い情報',
     bindEmail: 'メール登録',
     realName: '実名',
     kyc: 'KYC認証',
