@@ -424,9 +424,9 @@ export default function C2C() {
       <Card style={{ marginBottom: 16, borderRadius: 12 }}>
         <Space wrap>
           <Search
-            placeholder="搜索用户名"
+            placeholder="搜索钱包地址"
             allowClear
-            style={{ width: 250 }}
+            style={{ width: 280 }}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             onSearch={() => { setPage(1); fetchOrders(); }}
