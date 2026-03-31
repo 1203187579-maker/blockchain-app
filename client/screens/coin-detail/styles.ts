@@ -410,6 +410,11 @@ export const createStyles = (theme: Theme) => {
     historyRight: {
       alignItems: 'flex-end',
     },
+    historyPriceLabel: {
+      fontSize: 11,
+      color: '#9CA3AF',
+      marginBottom: 2,
+    },
     historyPrice: {
       fontSize: 14,
       fontWeight: '500',

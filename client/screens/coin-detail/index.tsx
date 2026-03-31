@@ -759,6 +759,9 @@ export default function CoinDetailScreen() {
                     </Text>
                   </View>
                   <View style={styles.historyRight}>
+                    <Text style={styles.historyPriceLabel}>
+                      {item.trade_type === 'buy' ? '买入价' : '卖出价'}: ${formatPrice(item.price)}
+                    </Text>
                     <Text style={styles.historyPrice}>
                       ${parseFloat(item.total_value).toFixed(2)}
                     </Text>
