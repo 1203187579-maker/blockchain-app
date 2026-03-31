@@ -259,7 +259,7 @@ export default function StakeScreen() {
               </ThemedText>
             </View>
             <View style={styles.statItem}>
-              <ThemedText variant="stat" style={[styles.statValue, { color: '#10B981' }]}>
+              <ThemedText variant="stat" style={[styles.statValue, { color: '#F59E0B' }]}>
                 +{totalRewards.toFixed(2)}
               </ThemedText>
               <ThemedText variant="caption" style={styles.statLabel}>
@@ -267,7 +267,7 @@ export default function StakeScreen() {
               </ThemedText>
             </View>
             <TouchableOpacity style={styles.statItem} onPress={handleClaimRewards}>
-              <ThemedText variant="stat" style={[styles.statValue, { color: '#10B981' }]}>
+              <ThemedText variant="stat" style={[styles.statValue, { color: '#F59E0B' }]}>
                 +{parseFloat(pendingRewards).toFixed(2)}
               </ThemedText>
               <ThemedText variant="caption" style={styles.statLabel}>
@@ -289,7 +289,7 @@ export default function StakeScreen() {
         <View style={styles.stakeCard}>
           <View style={styles.stakeCardTop}>
             <View style={styles.stakeIconGreen}>
-              <FontAwesome6 name="leaf" size={18} color="#10B981" />
+              <FontAwesome6 name="leaf" size={18} color="#F59E0B" />
             </View>
             <View style={styles.stakeInfo}>
               <ThemedText variant="smallMedium" style={styles.stakeTitle}>
@@ -421,8 +421,8 @@ export default function StakeScreen() {
 
             {/* 灵活质押收益说明 */}
             {selectedType === 'flexible' && (
-              <View style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
-                <ThemedText variant="captionMedium" style={{ color: '#10B981', marginBottom: 8 }}>
+              <View style={{ backgroundColor: 'rgba(245,158,11,0.1)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
+                <ThemedText variant="captionMedium" style={{ color: '#F59E0B', marginBottom: 8 }}>
                   📈 收益循环递增规则
                 </ThemedText>
                 <ThemedText variant="caption" style={{ color: '#9CA3AF', lineHeight: 18 }}>

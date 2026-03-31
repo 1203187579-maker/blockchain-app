@@ -61,7 +61,7 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
     },
     sectionAction: {
-      color: '#10B981',
+      color: '#F59E0B',
       fontSize: 13,
       fontWeight: '500',
     },
@@ -80,7 +80,7 @@ export const createStyles = (theme: Theme) => {
       width: 40,
       height: 40,
       borderRadius: BorderRadius.full,
-      backgroundColor: 'rgba(16,185,129,0.15)',
+      backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
@@ -108,7 +108,7 @@ export const createStyles = (theme: Theme) => {
       fontSize: 11,
     },
     stakeApy: {
-      color: '#10B981',
+      color: '#F59E0B',
       fontSize: 14,
       fontWeight: '600',
     },
@@ -124,15 +124,15 @@ export const createStyles = (theme: Theme) => {
       fontSize: 12,
     },
     stakeButton: {
-      backgroundColor: '#10B981',
+      backgroundColor: '#F59E0B',
       paddingHorizontal: Spacing.lg,
       paddingVertical: Spacing.sm,
       borderRadius: BorderRadius.full,
     },
     stakeButtonText: {
-      color: '#FFFFFF',
+      color: '#000000',
       fontSize: 12,
-      fontWeight: '600',
+      fontWeight: '700',
     },
     
     // Record Card - 无背景，简洁风格
@@ -169,7 +169,7 @@ export const createStyles = (theme: Theme) => {
       marginBottom: 2,
     },
     recordReward: {
-      color: '#10B981',
+      color: '#F59E0B',
       fontSize: 11,
     },
     
@@ -235,15 +235,15 @@ export const createStyles = (theme: Theme) => {
       marginBottom: Spacing.sm,
     },
     submitButton: {
-      backgroundColor: '#10B981',
+      backgroundColor: '#F59E0B',
       paddingVertical: Spacing.lg,
       borderRadius: BorderRadius.lg,
       alignItems: 'center',
     },
     submitButtonText: {
-      color: '#FFFFFF',
+      color: '#000000',
       fontSize: 16,
-      fontWeight: '600',
+      fontWeight: '700',
     },
   });
 };

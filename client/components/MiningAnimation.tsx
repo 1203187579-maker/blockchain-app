@@ -345,7 +345,7 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
           <View style={styles.divider} />
           <View style={styles.infoItem}>
             <ThemedText variant="caption" style={styles.infoLabel}>每日产出</ThemedText>
-            <ThemedText variant="smallMedium" style={[styles.infoValue, { color: '#10B981' }]}>
+            <ThemedText variant="smallMedium" style={[styles.infoValue, { color: '#F59E0B' }]}>
               +{dailyReward.toFixed(4)} ARA
             </ThemedText>
           </View>
@@ -383,11 +383,11 @@ const styles = StyleSheet.create({
   bodyShape: {
     width: 50,
     height: 45,
-    backgroundColor: '#10B981',
+    backgroundColor: '#F59E0B',
     borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#10B981',
+    shadowColor: '#F59E0B',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -853,9 +853,9 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#10B981',
+    backgroundColor: '#F59E0B',
   },
   statusText: {
-    color: '#10B981',
+    color: '#F59E0B',
   },
 });
