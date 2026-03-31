@@ -81,9 +81,9 @@ async function triggerMatchingEngine(
         for (const order of matchingOrders) {
           if (remainingAmount <= 0) break;
           
-          const availableAmount = order.amount - (order.filled_amount || 0);
+          const availableAmount = parseFloat(order.amount) - parseFloat(order.filled_amount || 0);
           const matchAmount = Math.min(remainingAmount, availableAmount);
-          const matchPrice = order.price;
+          const matchPrice = parseFloat(order.price);  // 确保转换为数字
 
           // 创建成交记录（买方）
           const tradeId = `trade_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -118,8 +118,10 @@ async function triggerMatchingEngine(
           });
 
           // 更新卖单状态
-          const newFilledAmount = (order.filled_amount || 0) + matchAmount;
-          const newStatus = newFilledAmount >= order.amount ? 'filled' : 'partial';
+          const orderFilledAmount = parseFloat(order.filled_amount || 0);
+          const orderTotalAmount = parseFloat(order.amount);
+          const newFilledAmount = orderFilledAmount + matchAmount;
+          const newStatus = newFilledAmount >= orderTotalAmount ? 'filled' : 'partial';
           await client
             .from('trade_orders')
             .update({ filled_amount: newFilledAmount, status: newStatus })
@@ -157,9 +159,9 @@ async function triggerMatchingEngine(
         for (const order of matchingOrders) {
           if (remainingAmount <= 0) break;
           
-          const availableAmount = order.amount - (order.filled_amount || 0);
+          const availableAmount = parseFloat(order.amount) - parseFloat(order.filled_amount || 0);
           const matchAmount = Math.min(remainingAmount, availableAmount);
-          const matchPrice = order.price;
+          const matchPrice = parseFloat(order.price);  // 确保转换为数字
 
           // 创建成交记录（卖方）
           const tradeId = `trade_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -194,8 +196,10 @@ async function triggerMatchingEngine(
           });
 
           // 更新买单状态
-          const newFilledAmount = (order.filled_amount || 0) + matchAmount;
-          const newStatus = newFilledAmount >= order.amount ? 'filled' : 'partial';
+          const orderFilledAmount = parseFloat(order.filled_amount || 0);
+          const orderTotalAmount = parseFloat(order.amount);
+          const newFilledAmount = orderFilledAmount + matchAmount;
+          const newStatus = newFilledAmount >= orderTotalAmount ? 'filled' : 'partial';
           await client
             .from('trade_orders')
             .update({ filled_amount: newFilledAmount, status: newStatus })
@@ -213,6 +217,32 @@ async function triggerMatchingEngine(
           .from('trade_orders')
           .update({ filled_amount: newFilledAmount, status: newStatus })
           .eq('id', newOrder.id);
+      }
+    }
+
+    // === 更新最新价格 ===
+    if (matchedAmount > 0) {
+      // 获取最新成交价
+      const { data: latestTrade } = await client
+        .from('trade_history')
+        .select('price')
+        .eq('base_currency', newOrder.base_currency)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (latestTrade) {
+        const latestPrice = parseFloat(latestTrade.price);
+        // 更新 token_prices 表
+        await client
+          .from('token_prices')
+          .update({
+            price_usd: latestPrice.toFixed(8),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('token_symbol', newOrder.base_currency);
+
+        console.log(`[MatchingEngine] 更新价格: ${newOrder.base_currency} = ${latestPrice.toFixed(4)}`);
       }
     }
   } catch (error) {

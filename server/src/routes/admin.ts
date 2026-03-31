@@ -207,6 +207,30 @@ async function triggerMatching(
         updated_at: new Date().toISOString(),
       })
       .eq('id', newOrder.id);
+
+    // === 更新最新价格 ===
+    // 获取最新成交价
+    const { data: latestTrade } = await client
+      .from('trade_history')
+      .select('price')
+      .eq('base_currency', newOrder.base_currency)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (latestTrade) {
+      const latestPrice = parseFloat(latestTrade.price);
+      // 更新 token_prices 表
+      await client
+        .from('token_prices')
+        .update({
+          price_usd: latestPrice.toFixed(8),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('token_symbol', newOrder.base_currency);
+
+      console.log(`[Matching] 更新价格: ${newOrder.base_currency} = ${latestPrice.toFixed(4)}`);
+    }
   }
 
   return { matchedAmount: totalMatchedAmount, matchedValue: totalMatchedValue };
