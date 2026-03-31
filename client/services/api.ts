@@ -660,6 +660,42 @@ export const priceApi = {
     request<{ price: TokenPrice }>(`/prices/${symbol}`),
 };
 
+// ==================== 交易相关 API ====================
+
+export const tradeApi = {
+  /**
+   * 获取用户交易余额
+   * GET /api/v1/trade/balance
+   */
+  getBalance: () =>
+    request<{ usdtBalance: string; coinBalances: Record<string, string> }>('/trade/balance'),
+
+  /**
+   * 获取币种交易配置
+   * GET /api/v1/trade/config/:symbol
+   */
+  getConfig: (symbol: string) =>
+    request<{ base_currency: string; quote_currency: string; isTradingEnabled: boolean; min_trade_amount: number }>(`/trade/config/${symbol}`),
+
+  /**
+   * 执行交易（买入/卖出）
+   * POST /api/v1/trade/execute
+   * Body: tradeType, baseCurrency, amount, price
+   */
+  execute: (data: { tradeType: 'buy' | 'sell'; baseCurrency: string; amount: number; price: number }) =>
+    request<{ type: string; symbol: string; amount: number; price: number; totalUsdt?: number; receivedUsdt?: number; message: string }>('/trade/execute', {
+      method: 'POST',
+      body: data,
+    }),
+
+  /**
+   * 获取交易历史
+   * GET /api/v1/trade/history
+   */
+  getHistory: (limit: number = 20, offset: number = 0) =>
+    request<any[]>(`/trade/history?limit=${limit}&offset=${offset}`),
+};
+
 // ==================== 配置相关 API ====================
 
 export const configApi = {

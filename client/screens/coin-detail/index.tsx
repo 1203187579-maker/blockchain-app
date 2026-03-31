@@ -15,6 +15,7 @@ import { AnimatedKLine } from '@/components/AnimatedKLine';
 import TradeModal from '@/components/TradeModal';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
+import { tradeApi, priceApi } from '@/services/api';
 import { createStyles } from './styles';
 
 const EXPO_PUBLIC_BACKEND_BASE_URL = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || '';
@@ -104,10 +105,7 @@ export default function CoinDetailScreen() {
   // 获取交易配置
   const fetchTradeConfig = async () => {
     try {
-      const response = await fetch(
-        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/trade/config/${symbol}`
-      );
-      const result = await response.json();
+      const result = await tradeApi.getConfig(symbol);
       if (result.success && result.data) {
         setIsTradingEnabled(result.data.isTradingEnabled);
       }
@@ -116,13 +114,10 @@ export default function CoinDetailScreen() {
     }
   };
 
-  // 获取用户余额
+  // 获取用户余额（使用封装的API，自动携带token）
   const fetchUserBalance = async () => {
     try {
-      const response = await fetch(
-        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/trade/balance`
-      );
-      const result = await response.json();
+      const result = await tradeApi.getBalance();
       if (result.success && result.data) {
         setUsdtBalance(parseFloat(result.data.usdtBalance) || 0);
         setCoinBalance(parseFloat(result.data.coinBalances?.[symbol]) || 0);
@@ -132,35 +127,23 @@ export default function CoinDetailScreen() {
     }
   };
 
-  // 处理交易
+  // 处理交易（使用封装的API，自动携带token）
   const handleTrade = async (type: 'buy' | 'sell', amount: number, price: number) => {
     try {
-      /**
-       * 服务端文件：server/src/routes/trade.ts
-       * 接口：POST /api/v1/trade/execute
-       * Body 参数：tradeType: 'buy'|'sell', baseCurrency: string, amount: number, price: number
-       */
-      const response = await fetch(
-        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/trade/execute`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tradeType: type,
-            baseCurrency: symbol,
-            amount,
-            price,
-          }),
-        }
-      );
-      const result = await response.json();
+      const result = await tradeApi.execute({
+        tradeType: type,
+        baseCurrency: symbol,
+        amount,
+        price,
+      });
+      
       if (result.success) {
         Alert.alert('成功', `${type === 'buy' ? '买入' : '卖出'}成功`);
         // 刷新余额
         fetchUserBalance();
         return;
       } else {
-        throw new Error(result.message || '交易失败');
+        throw new Error(result.error || '交易失败');
       }
     } catch (error: any) {
       throw new Error(error.message || '交易失败');

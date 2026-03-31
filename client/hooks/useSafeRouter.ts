@@ -100,18 +100,17 @@ export function useSafeRouter() {
    * @param params - 可选参数（当 pathname 不包含动态参数值时使用）
    */
   const push = (pathname: string, params: Record<string, unknown> = {}) => {
-    // 如果路径中不包含 [ 说明是完整路径，直接使用原生 router.push
-    // 这样可以正确处理动态路由如 /chat/123
-    if (!pathname.includes('[')) {
+    // 如果有参数，使用 payload 模式传递
+    if (Object.keys(params).length > 0) {
+      const encodedPayload = serializeParams(params);
+      router.push({
+        pathname: pathname as `/${string}`,
+        params: { [PAYLOAD_KEY]: encodedPayload },
+      });
+    } else {
+      // 无参数时直接跳转
       router.push(pathname as `/${string}`);
-      return;
     }
-    // 否则使用 payload 模式传递参数
-    const encodedPayload = serializeParams(params);
-    router.push({
-      pathname: pathname as `/${string}`,
-      params: { [PAYLOAD_KEY]: encodedPayload },
-    });
   };
 
   const replace = (pathname: string, params: Record<string, unknown> = {}) => {
