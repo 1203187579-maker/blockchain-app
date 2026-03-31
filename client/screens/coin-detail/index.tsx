@@ -166,7 +166,7 @@ export default function CoinDetailScreen() {
             <AnimatedKLine
               data={closePrices}
               width={screenWidth}
-              height={160}
+              height={200}
               color="#F59E0B"
               animationDuration={2500}
               autoPlay={true}

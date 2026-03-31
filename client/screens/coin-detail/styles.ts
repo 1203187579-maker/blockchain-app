@@ -47,10 +47,11 @@ export const createStyles = (theme: Theme) => {
     },
     priceCard: {
       paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.lg,
+      paddingVertical: Spacing.md,
+      backgroundColor: '#111827',
     },
     currentPrice: {
-      fontSize: 32,
+      fontSize: 28,
       fontWeight: '700',
     },
     priceUp: {
@@ -75,8 +76,8 @@ export const createStyles = (theme: Theme) => {
     },
     statsRow: {
       flexDirection: 'row',
-      marginTop: Spacing.md,
-      gap: Spacing.xl,
+      marginTop: Spacing.sm,
+      gap: Spacing.lg,
     },
     statItem: {
       flex: 1,
