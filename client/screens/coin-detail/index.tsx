@@ -72,12 +72,27 @@ interface TradeHistoryItem {
   created_at: string;
 }
 
-// 代币信息映射
-const TOKEN_INFO: Record<string, { name: string; icon: string }> = {
-  'ARA': { name: 'Ara Token', icon: 'gem' },
-  'BTC': { name: 'Bitcoin', icon: 'bitcoin' },
-  'ETH': { name: 'Ethereum', icon: 'ethereum' },
-  'USDT': { name: 'Tether USD', icon: 'dollar-sign' },
+// 代币信息接口
+interface TokenInfo {
+  id: number;
+  symbol: string;
+  name: string;
+  description: string;
+  issueDate: string | null;
+  totalSupply: string | null;
+  consensusMechanism: string | null;
+  blockchainNetwork: string | null;
+  features: { icon: string; label: string }[];
+  websiteUrl: string | null;
+  whitepaperUrl: string | null;
+}
+
+// 代币信息映射（图标）
+const TOKEN_ICONS: Record<string, string> = {
+  'ARA': 'gem',
+  'BTC': 'bitcoin',
+  'ETH': 'ethereum',
+  'USDT': 'dollar-sign',
 };
 
 export default function CoinDetailScreen() {
@@ -103,6 +118,9 @@ export default function CoinDetailScreen() {
   // Tab 切换
   const [activeTab, setActiveTab] = useState<'info' | 'orders' | 'history'>('info');
   
+  // 代币信息
+  const [tokenInfo, setTokenInfo] = useState<TokenInfo | null>(null);
+  
   // 订单簿
   const [bids, setBids] = useState<OrderbookItem[]>([]);
   const [asks, setAsks] = useState<OrderbookItem[]>([]);
@@ -118,6 +136,21 @@ export default function CoinDetailScreen() {
   const [orderAmount, setOrderAmount] = useState('');
   const [orderPrice, setOrderPrice] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // 获取代币信息
+  const fetchTokenInfo = async () => {
+    try {
+      const response = await fetch(
+        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/market/token-info/${symbol}`
+      );
+      const result = await response.json();
+      if (result.success && result.data) {
+        setTokenInfo(result.data);
+      }
+    } catch (error) {
+      console.error('获取代币信息失败:', error);
+    }
+  };
 
   // 获取价格数据
   const fetchPriceData = async () => {
@@ -320,6 +353,7 @@ export default function CoinDetailScreen() {
     const init = async () => {
       setLoading(true);
       await Promise.all([
+        fetchTokenInfo(),
         fetchPriceData(),
         fetchKlineData(),
         fetchTradeConfig(),
@@ -555,28 +589,19 @@ export default function CoinDetailScreen() {
               <View style={styles.tokenInfoHeader}>
                 <View style={styles.tokenIconLarge}>
                   <FontAwesome6 
-                    name={TOKEN_INFO[symbol]?.icon || 'coins'} 
+                    name={TOKEN_ICONS[symbol] || 'coins'} 
                     size={32} 
                     color="#F59E0B" 
                   />
                 </View>
                 <View style={styles.tokenInfoTitle}>
-                  <Text style={styles.tokenName}>{TOKEN_INFO[symbol]?.name || symbol}</Text>
+                  <Text style={styles.tokenName}>{tokenInfo?.name || symbol}</Text>
                   <Text style={styles.tokenSymbol}>{symbol}</Text>
                 </View>
               </View>
               
               <Text style={styles.tokenDescription}>
-                {symbol === 'ARA' 
-                  ? 'ARA是平台的治理代币，持有者可参与平台决策投票，享受质押收益分红，并用于支付平台手续费。ARA总供应量有限，通过质押奖励和活动激励逐步释放。'
-                  : symbol === 'BTC'
-                  ? 'Bitcoin（比特币）是世界上第一个去中心化的加密货币，由中本聪于2009年创建。它采用工作量证明机制，具有稀缺性、去中心化和安全性等特点，被视为数字黄金。'
-                  : symbol === 'ETH'
-                  ? 'Ethereum（以太坊）是一个开源的区块链平台，支持智能合约和去中心化应用（DApp）的开发。ETH是以太坊网络的原生代币，用于支付交易费用和计算服务。'
-                  : symbol === 'USDT'
-                  ? 'Tether USD（泰达币）是一种与美元1:1锚定的稳定币，由Tether公司发行。USDT广泛用于加密货币交易和转账，提供价格稳定性和流动性。'
-                  : `${symbol}是一种数字资产，可在本平台进行交易和转账。`
-                }
+                {tokenInfo?.description || `${symbol}是一种数字资产，可在本平台进行交易和转账。`}
               </Text>
             </View>
 
@@ -622,28 +647,20 @@ export default function CoinDetailScreen() {
             </View>
 
             {/* 代币特性 */}
-            <View style={styles.tokenDataCard}>
-              <Text style={styles.cardTitle}>代币特性</Text>
-              
-              <View style={styles.featureGrid}>
-                <View style={styles.featureItem}>
-                  <FontAwesome6 name="shield-halved" size={20} color="#F59E0B" />
-                  <Text style={styles.featureLabel}>安全可靠</Text>
-                </View>
-                <View style={styles.featureItem}>
-                  <FontAwesome6 name="bolt" size={20} color="#F59E0B" />
-                  <Text style={styles.featureLabel}>快速交易</Text>
-                </View>
-                <View style={styles.featureItem}>
-                  <FontAwesome6 name="chart-line" size={20} color="#F59E0B" />
-                  <Text style={styles.featureLabel}>实时行情</Text>
-                </View>
-                <View style={styles.featureItem}>
-                  <FontAwesome6 name="lock" size={20} color="#F59E0B" />
-                  <Text style={styles.featureLabel}>资产安全</Text>
+            {tokenInfo?.features && tokenInfo.features.length > 0 && (
+              <View style={styles.tokenDataCard}>
+                <Text style={styles.cardTitle}>代币特性</Text>
+                
+                <View style={styles.featureGrid}>
+                  {tokenInfo.features.map((feature, idx) => (
+                    <View key={idx} style={styles.featureItem}>
+                      <FontAwesome6 name={feature.icon as any} size={20} color="#F59E0B" />
+                      <Text style={styles.featureLabel}>{feature.label}</Text>
+                    </View>
+                  ))}
                 </View>
               </View>
-            </View>
+            )}
 
             {/* 链上信息 */}
             <View style={styles.tokenDataCard}>
@@ -651,42 +668,22 @@ export default function CoinDetailScreen() {
               
               <View style={styles.dataRow}>
                 <Text style={styles.dataLabel}>发行时间</Text>
-                <Text style={styles.dataValue}>
-                  {symbol === 'BTC' ? '2009-01-03' : 
-                   symbol === 'ETH' ? '2015-07-30' : 
-                   symbol === 'USDT' ? '2014-10-06' : 
-                   symbol === 'ARA' ? '2024-01-01' : '--'}
-                </Text>
+                <Text style={styles.dataValue}>{tokenInfo?.issueDate || '--'}</Text>
               </View>
               
               <View style={styles.dataRow}>
                 <Text style={styles.dataLabel}>发行总量</Text>
-                <Text style={styles.dataValue}>
-                  {symbol === 'BTC' ? '2100万' : 
-                   symbol === 'ETH' ? '无上限' : 
-                   symbol === 'USDT' ? '动态增发' : 
-                   symbol === 'ARA' ? '1亿' : '--'}
-                </Text>
+                <Text style={styles.dataValue}>{tokenInfo?.totalSupply || '--'}</Text>
               </View>
               
               <View style={styles.dataRow}>
                 <Text style={styles.dataLabel}>共识机制</Text>
-                <Text style={styles.dataValue}>
-                  {symbol === 'BTC' ? '工作量证明(PoW)' : 
-                   symbol === 'ETH' ? '权益证明(PoS)' : 
-                   symbol === 'USDT' ? '中心化发行' : 
-                   symbol === 'ARA' ? '权益证明(PoS)' : '--'}
-                </Text>
+                <Text style={styles.dataValue}>{tokenInfo?.consensusMechanism || '--'}</Text>
               </View>
               
               <View style={styles.dataRow}>
                 <Text style={styles.dataLabel}>区块链网络</Text>
-                <Text style={styles.dataValue}>
-                  {symbol === 'BTC' ? 'Bitcoin' : 
-                   symbol === 'ETH' ? 'Ethereum' : 
-                   symbol === 'USDT' ? '多链' : 
-                   symbol === 'ARA' ? 'ARA Chain' : '--'}
-                </Text>
+                <Text style={styles.dataValue}>{tokenInfo?.blockchainNetwork || '--'}</Text>
               </View>
             </View>
           </View>

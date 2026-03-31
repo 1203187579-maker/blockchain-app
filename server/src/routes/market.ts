@@ -353,4 +353,218 @@ router.post('/klines/generate', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 代币信息接口 ====================
+
+/**
+ * 获取所有代币信息
+ * GET /api/v1/market/token-info
+ */
+router.get('/token-info', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('token_info')
+      .select('*')
+      .order('token_symbol');
+
+    if (error) throw error;
+
+    const tokenInfoList = data?.map((item: Record<string, unknown>) => ({
+      id: item.id,
+      symbol: item.token_symbol,
+      name: item.name,
+      description: item.description,
+      issueDate: item.issue_date,
+      totalSupply: item.total_supply,
+      consensusMechanism: item.consensus_mechanism,
+      blockchainNetwork: item.blockchain_network,
+      features: item.features || [],
+      websiteUrl: item.website_url,
+      whitepaperUrl: item.whitepaper_url,
+      updatedAt: item.updated_at,
+    })) || [];
+
+    res.json({ success: true, data: tokenInfoList });
+  } catch (error) {
+    console.error('获取代币信息失败:', error);
+    res.status(500).json({ success: false, error: '获取代币信息失败' });
+  }
+});
+
+/**
+ * 获取单个代币信息
+ * GET /api/v1/market/token-info/:symbol
+ */
+router.get('/token-info/:symbol', async (req: Request, res: Response) => {
+  try {
+    const symbol = req.params.symbol.toUpperCase();
+    const client = getSupabaseClient();
+
+    const { data, error } = await client
+      .from('token_info')
+      .select('*')
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      return res.status(404).json({ success: false, error: '代币信息不存在' });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        id: data.id,
+        symbol: data.token_symbol,
+        name: data.name,
+        description: data.description,
+        issueDate: data.issue_date,
+        totalSupply: data.total_supply,
+        consensusMechanism: data.consensus_mechanism,
+        blockchainNetwork: data.blockchain_network,
+        features: data.features || [],
+        websiteUrl: data.website_url,
+        whitepaperUrl: data.whitepaper_url,
+        updatedAt: data.updated_at,
+      },
+    });
+  } catch (error) {
+    console.error('获取代币信息失败:', error);
+    res.status(500).json({ success: false, error: '获取代币信息失败' });
+  }
+});
+
+/**
+ * 更新代币信息 (管理后台)
+ * PUT /api/v1/market/token-info/:symbol
+ * Body: name, description, issueDate, totalSupply, consensusMechanism, blockchainNetwork, features, websiteUrl, whitepaperUrl
+ */
+router.put('/token-info/:symbol', async (req: Request, res: Response) => {
+  try {
+    const symbol = req.params.symbol.toUpperCase();
+    const {
+      name,
+      description,
+      issueDate,
+      totalSupply,
+      consensusMechanism,
+      blockchainNetwork,
+      features,
+      websiteUrl,
+      whitepaperUrl,
+    } = req.body;
+
+    const client = getSupabaseClient();
+
+    const updateData: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (name !== undefined) updateData.name = name;
+    if (description !== undefined) updateData.description = description;
+    if (issueDate !== undefined) updateData.issue_date = issueDate;
+    if (totalSupply !== undefined) updateData.total_supply = totalSupply;
+    if (consensusMechanism !== undefined) updateData.consensus_mechanism = consensusMechanism;
+    if (blockchainNetwork !== undefined) updateData.blockchain_network = blockchainNetwork;
+    if (features !== undefined) updateData.features = features;
+    if (websiteUrl !== undefined) updateData.website_url = websiteUrl;
+    if (whitepaperUrl !== undefined) updateData.whitepaper_url = whitepaperUrl;
+
+    const { data, error } = await client
+      .from('token_info')
+      .update(updateData)
+      .eq('token_symbol', symbol)
+      .select()
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      return res.status(404).json({ success: false, error: '代币信息不存在' });
+    }
+
+    res.json({
+      success: true,
+      message: '更新成功',
+      data: {
+        id: data.id,
+        symbol: data.token_symbol,
+        name: data.name,
+        description: data.description,
+        issueDate: data.issue_date,
+        totalSupply: data.total_supply,
+        consensusMechanism: data.consensus_mechanism,
+        blockchainNetwork: data.blockchain_network,
+        features: data.features,
+        websiteUrl: data.website_url,
+        whitepaperUrl: data.whitepaper_url,
+      },
+    });
+  } catch (error) {
+    console.error('更新代币信息失败:', error);
+    res.status(500).json({ success: false, error: '更新代币信息失败' });
+  }
+});
+
+/**
+ * 创建代币信息 (管理后台)
+ * POST /api/v1/market/token-info
+ * Body: symbol, name, description, issueDate, totalSupply, consensusMechanism, blockchainNetwork, features, websiteUrl, whitepaperUrl
+ */
+router.post('/token-info', async (req: Request, res: Response) => {
+  try {
+    const {
+      symbol,
+      name,
+      description,
+      issueDate,
+      totalSupply,
+      consensusMechanism,
+      blockchainNetwork,
+      features,
+      websiteUrl,
+      whitepaperUrl,
+    } = req.body;
+
+    if (!symbol || !name) {
+      return res.status(400).json({ success: false, error: '缺少必要参数' });
+    }
+
+    const client = getSupabaseClient();
+
+    const { data, error } = await client
+      .from('token_info')
+      .insert({
+        token_symbol: symbol.toUpperCase(),
+        name,
+        description: description || '',
+        issue_date: issueDate || null,
+        total_supply: totalSupply || null,
+        consensus_mechanism: consensusMechanism || null,
+        blockchain_network: blockchainNetwork || null,
+        features: features || [],
+        website_url: websiteUrl || null,
+        whitepaper_url: whitepaperUrl || null,
+      })
+      .select()
+      .maybeSingle();
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      message: '创建成功',
+      data: {
+        id: data?.id,
+        symbol: data?.token_symbol,
+        name: data?.name,
+      },
+    });
+  } catch (error) {
+    console.error('创建代币信息失败:', error);
+    res.status(500).json({ success: false, error: '创建代币信息失败' });
+  }
+});
+
 export default router;
