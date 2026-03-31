@@ -23,12 +23,10 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '700',
     },
     
-    // Stats Card
+    // Stats Card - 无背景，简洁风格
     statsCard: {
-      backgroundColor: '#111827',
-      borderRadius: BorderRadius.xl,
-      padding: Spacing.xl,
-      marginBottom: Spacing.xl,
+      paddingVertical: Spacing.lg,
+      marginBottom: Spacing.lg,
     },
     statsRow: {
       flexDirection: 'row',
@@ -39,14 +37,14 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
     },
     statValue: {
-      color: '#F59E0B',
-      fontSize: 24,
+      color: '#FFFFFF',
+      fontSize: 22,
       fontWeight: '700',
       marginBottom: Spacing.xs,
     },
     statLabel: {
       color: '#6B7280',
-      fontSize: 12,
+      fontSize: 11,
     },
     
     // Section Header
@@ -55,44 +53,43 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: Spacing.lg,
+      marginTop: Spacing.lg,
     },
     sectionTitle: {
       color: '#FFFFFF',
-      fontSize: 16,
+      fontSize: 14,
       fontWeight: '600',
     },
     sectionAction: {
-      color: '#F59E0B',
-      fontSize: 14,
+      color: '#10B981',
+      fontSize: 13,
       fontWeight: '500',
     },
     
-    // Stake Card
+    // Stake Card - 无背景，简洁风格
     stakeCard: {
-      backgroundColor: '#111827',
-      borderRadius: BorderRadius.lg,
-      padding: Spacing.lg,
-      marginBottom: Spacing.md,
+      paddingVertical: Spacing.lg,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255,255,255,0.05)',
     },
     stakeCardTop: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: Spacing.md,
     },
     stakeIconGreen: {
-      width: 48,
-      height: 48,
-      borderRadius: BorderRadius.lg,
-      backgroundColor: 'rgba(16,185,129,0.2)',
+      width: 40,
+      height: 40,
+      borderRadius: BorderRadius.full,
+      backgroundColor: 'rgba(16,185,129,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
     },
-    stakeIconBlue: {
-      width: 48,
-      height: 48,
-      borderRadius: BorderRadius.lg,
-      backgroundColor: 'rgba(59,130,246,0.2)',
+    stakeIconOrange: {
+      width: 40,
+      height: 40,
+      borderRadius: BorderRadius.full,
+      backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
@@ -102,50 +99,47 @@ export const createStyles = (theme: Theme) => {
     },
     stakeTitle: {
       color: '#FFFFFF',
-      fontSize: 16,
+      fontSize: 15,
       fontWeight: '600',
       marginBottom: 2,
     },
     stakeDesc: {
       color: '#6B7280',
-      fontSize: 12,
+      fontSize: 11,
     },
     stakeApy: {
       color: '#10B981',
-      fontSize: 16,
+      fontSize: 14,
       fontWeight: '600',
     },
     stakeCardBottom: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingTop: Spacing.md,
-      borderTopWidth: 1,
-      borderTopColor: 'rgba(255,255,255,0.1)',
+      marginTop: Spacing.md,
+      marginLeft: 56,
     },
     stakeAmount: {
-      color: '#FFFFFF',
-      fontSize: 14,
-      fontWeight: '500',
+      color: '#9CA3AF',
+      fontSize: 12,
     },
     stakeButton: {
-      backgroundColor: '#F59E0B',
-      paddingHorizontal: Spacing.xl,
+      backgroundColor: '#10B981',
+      paddingHorizontal: Spacing.lg,
       paddingVertical: Spacing.sm,
-      borderRadius: BorderRadius.lg,
+      borderRadius: BorderRadius.full,
     },
     stakeButtonText: {
-      color: '#000000',
+      color: '#FFFFFF',
       fontSize: 12,
       fontWeight: '600',
     },
     
-    // Record Card
+    // Record Card - 无背景，简洁风格
     recordCard: {
-      backgroundColor: '#111827',
-      borderRadius: BorderRadius.lg,
-      padding: Spacing.lg,
-      marginBottom: Spacing.md,
+      paddingVertical: Spacing.lg,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255,255,255,0.05)',
     },
     recordRow: {
       flexDirection: 'row',
@@ -158,25 +152,25 @@ export const createStyles = (theme: Theme) => {
     recordType: {
       color: '#FFFFFF',
       fontSize: 14,
-      fontWeight: '600',
+      fontWeight: '500',
       marginBottom: 2,
     },
     recordDate: {
       color: '#6B7280',
-      fontSize: 12,
+      fontSize: 11,
     },
     recordRight: {
       alignItems: 'flex-end',
     },
     recordAmount: {
-      color: '#F59E0B',
-      fontSize: 16,
+      color: '#FFFFFF',
+      fontSize: 15,
       fontWeight: '600',
       marginBottom: 2,
     },
     recordReward: {
       color: '#10B981',
-      fontSize: 12,
+      fontSize: 11,
     },
     
     // Empty State
@@ -204,7 +198,7 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'flex-end',
     },
     modalContent: {
-      backgroundColor: '#111827',
+      backgroundColor: '#0D0D0D',
       borderTopLeftRadius: BorderRadius.xl,
       borderTopRightRadius: BorderRadius.xl,
       padding: Spacing.xl,
@@ -226,12 +220,14 @@ export const createStyles = (theme: Theme) => {
       fontSize: 24,
     },
     input: {
-      backgroundColor: '#1F2937',
+      backgroundColor: '#1A1A1A',
       borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
       marginBottom: Spacing.lg,
       color: '#FFFFFF',
       fontSize: 16,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.1)',
     },
     inputLabel: {
       color: '#9CA3AF',
@@ -239,13 +235,13 @@ export const createStyles = (theme: Theme) => {
       marginBottom: Spacing.sm,
     },
     submitButton: {
-      backgroundColor: '#F59E0B',
+      backgroundColor: '#10B981',
       paddingVertical: Spacing.lg,
       borderRadius: BorderRadius.lg,
       alignItems: 'center',
     },
     submitButtonText: {
-      color: '#000000',
+      color: '#FFFFFF',
       fontSize: 16,
       fontWeight: '600',
     },

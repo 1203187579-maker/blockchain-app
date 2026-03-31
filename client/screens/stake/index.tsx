@@ -285,17 +285,11 @@ export default function StakeScreen() {
         />
 
         {/* Stake Options */}
-        <View style={styles.sectionHeader}>
-          <ThemedText variant="title" style={styles.sectionTitle}>
-            质押产品
-          </ThemedText>
-        </View>
-
         {/* 灵活质押 */}
         <View style={styles.stakeCard}>
           <View style={styles.stakeCardTop}>
             <View style={styles.stakeIconGreen}>
-              <FontAwesome6 name="leaf" size={20} color="#10B981" />
+              <FontAwesome6 name="leaf" size={18} color="#10B981" />
             </View>
             <View style={styles.stakeInfo}>
               <ThemedText variant="smallMedium" style={styles.stakeTitle}>
@@ -327,8 +321,8 @@ export default function StakeScreen() {
         {/* 定期质押 */}
         <View style={styles.stakeCard}>
           <View style={styles.stakeCardTop}>
-            <View style={styles.stakeIconBlue}>
-              <FontAwesome6 name="lock" size={20} color="#F59E0B" />
+            <View style={styles.stakeIconOrange}>
+              <FontAwesome6 name="lock" size={18} color="#F59E0B" />
             </View>
             <View style={styles.stakeInfo}>
               <ThemedText variant="smallMedium" style={styles.stakeTitle}>
