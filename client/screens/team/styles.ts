@@ -58,37 +58,6 @@ export const createStyles = (theme: Theme) => {
       fontSize: 12,
     },
     
-    // Code Card
-    codeCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: '#1F2937',
-      borderRadius: BorderRadius.lg,
-      padding: Spacing.lg,
-      marginBottom: Spacing.lg,
-      gap: Spacing.md,
-    },
-    codeIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: 'rgba(245,158,11,0.15)',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    codeInfo: {
-      flex: 1,
-    },
-    codeLabel: {
-      color: '#9CA3AF',
-      marginBottom: 2,
-    },
-    codeValue: {
-      color: '#F59E0B',
-      fontSize: 16,
-      fontWeight: '600',
-    },
-    
     // Stake Row
     stakeRow: {
       flexDirection: 'row',

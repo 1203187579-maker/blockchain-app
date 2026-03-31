@@ -17,7 +17,6 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
-import { alert } from '@/utils/alert';
 
 type TeamMember = {
   id: string;
@@ -99,12 +98,6 @@ export default function TeamScreen() {
     setRefreshing(false);
   }, [loadData]);
 
-  const handleCopyReferralCode = () => {
-    if (user?.referral_code) {
-      alert(t('common.success'), `${t('profile.referralCode')}: ${user.referral_code}`);
-    }
-  };
-
   if (authLoading || loading) {
     return (
       <Screen backgroundColor="#000000" statusBarStyle="light">
@@ -165,22 +158,6 @@ export default function TeamScreen() {
             </ThemedText>
           </View>
         </View>
-
-        {/* Referral Code */}
-        <TouchableOpacity style={styles.codeCard} onPress={handleCopyReferralCode}>
-          <View style={styles.codeIcon}>
-            <FontAwesome6 name="gift" size={20} color="#F59E0B" />
-          </View>
-          <View style={styles.codeInfo}>
-            <ThemedText variant="caption" style={styles.codeLabel}>
-              我的邀请码
-            </ThemedText>
-            <ThemedText variant="smallMedium" style={styles.codeValue}>
-              {user?.referral_code || '-'}
-            </ThemedText>
-          </View>
-          <FontAwesome6 name="copy" size={16} color="#F59E0B" />
-        </TouchableOpacity>
 
         {/* Stake Stats */}
         <View style={styles.stakeRow}>
