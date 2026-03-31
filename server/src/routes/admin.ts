@@ -1049,10 +1049,10 @@ router.get('/wallets', async (req: Request, res: Response) => {
   }
 });
 
-// 资产管理
+// 资产管理 - 按用户聚合显示
 router.get('/assets', async (req: Request, res: Response) => {
   try {
-    const { page = 1, pageSize = 10, search, symbol } = req.query;
+    const { page = 1, pageSize = 10, search, minBalance } = req.query;
     const offset = (Number(page) - 1) * Number(pageSize);
     
     const client = getSupabaseClient();
@@ -1067,6 +1067,7 @@ router.get('/assets', async (req: Request, res: Response) => {
       userIdsFilter = (walletData || []).map((w: any) => w.user_id);
     }
     
+    // 查询所有资产
     let query = client
       .from('assets')
       .select(`
@@ -1077,7 +1078,7 @@ router.get('/assets', async (req: Request, res: Response) => {
         frozen_balance,
         updated_at,
         users!inner(nickname)
-      `, { count: 'exact' });
+      `);
     
     // 如果有钱包地址筛选
     if (userIdsFilter !== null) {
@@ -1088,14 +1089,7 @@ router.get('/assets', async (req: Request, res: Response) => {
       }
     }
     
-    // 如果有代币符号筛选
-    if (symbol) {
-      query = query.eq('token_symbol', symbol);
-    }
-    
-    const { data, count, error } = await query
-      .order('updated_at', { ascending: false })
-      .range(offset, offset + Number(pageSize) - 1);
+    const { data, error } = await query.order('updated_at', { ascending: false });
     
     if (error) throw error;
     
@@ -1107,21 +1101,78 @@ router.get('/assets', async (req: Request, res: Response) => {
       .in('user_id', userIds) : { data: [] };
     const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
     
+    // 按用户聚合资产
+    const userAssetsMap = new Map<string, {
+      userId: string;
+      walletAddress: string;
+      username: string;
+      usdtBalance: number;
+      araBalance: number;
+      btcBalance: number;
+      ethBalance: number;
+      bnbBalance: number;
+      totalBalance: number;
+      updatedAt: string;
+    }>();
+    
+    data?.forEach((asset: any) => {
+      const userId = asset.user_id;
+      const symbol = asset.token_symbol?.toUpperCase() || '';
+      const balance = parseFloat(asset.balance || '0');
+      
+      if (!userAssetsMap.has(userId)) {
+        userAssetsMap.set(userId, {
+          userId,
+          walletAddress: walletMap.get(userId) || '-',
+          username: asset.users?.nickname || '-',
+          usdtBalance: 0,
+          araBalance: 0,
+          btcBalance: 0,
+          ethBalance: 0,
+          bnbBalance: 0,
+          totalBalance: 0,
+          updatedAt: asset.updated_at || new Date().toISOString(),
+        });
+      }
+      
+      const userAsset = userAssetsMap.get(userId)!;
+      
+      // 按代币类型累加
+      if (symbol === 'USDT') userAsset.usdtBalance += balance;
+      else if (symbol === 'ARA') userAsset.araBalance += balance;
+      else if (symbol === 'BTC') userAsset.btcBalance += balance;
+      else if (symbol === 'ETH') userAsset.ethBalance += balance;
+      else if (symbol === 'BNB') userAsset.bnbBalance += balance;
+      
+      // 计算总资产（USDT价值）
+      userAsset.totalBalance += balance;
+      
+      // 更新时间
+      if (asset.updated_at && asset.updated_at > userAsset.updatedAt) {
+        userAsset.updatedAt = asset.updated_at;
+      }
+    });
+    
+    // 转换为数组
+    let userAssetsList = Array.from(userAssetsMap.values());
+    
+    // 按资产大小筛选
+    if (minBalance) {
+      const minVal = parseFloat(minBalance as string);
+      userAssetsList = userAssetsList.filter(u => u.totalBalance >= minVal);
+    }
+    
+    // 按总资产排序
+    userAssetsList.sort((a, b) => b.totalBalance - a.totalBalance);
+    
+    const total = userAssetsList.length;
+    const pagedList = userAssetsList.slice(offset, offset + Number(pageSize));
+    
     res.json({
       success: true,
       data: {
-        list: data?.map((a: any) => ({
-          id: a.id,
-          userId: a.user_id,
-          walletAddress: walletMap.get(a.user_id) || '-',
-          username: a.users?.nickname,
-          symbol: a.token_symbol,
-          balance: a.balance,
-          frozenBalance: a.frozen_balance,
-          stakedBalance: '0',
-          updatedAt: a.updated_at,
-        })) || [],
-        total: count || 0,
+        list: pagedList,
+        total,
       }
     });
   } catch (error) {

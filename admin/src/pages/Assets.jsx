@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Input, Button, Modal, Form, InputNumber, message, Select } from 'antd';
-import { SearchOutlined, EditOutlined, DollarOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Input, Button, Modal, Form, InputNumber, message, Select, Row, Col, Statistic } from 'antd';
+import { SearchOutlined, EditOutlined, DollarOutlined, WalletOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
@@ -13,19 +13,23 @@ export default function Assets() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [searchText, setSearchText] = useState('');
-  const [symbolFilter, setSymbolFilter] = useState('');
+  const [minBalance, setMinBalance] = useState('');
   const [editVisible, setEditVisible] = useState(false);
   const [currentAsset, setCurrentAsset] = useState(null);
   const [form] = Form.useForm();
 
   useEffect(() => {
     fetchAssets();
-  }, [page, pageSize, symbolFilter]);
+  }, [page, pageSize]);
 
   const fetchAssets = async () => {
     setLoading(true);
     try {
-      const res = await api.getAssets({ page, pageSize, search: searchText, symbol: symbolFilter });
+      const params = { page, pageSize };
+      if (searchText) params.search = searchText;
+      if (minBalance) params.minBalance = minBalance;
+      
+      const res = await api.getAssets(params);
       setAssets(res.data?.list || []);
       setTotal(res.data?.total || 0);
     } catch (error) {
@@ -37,13 +41,22 @@ export default function Assets() {
 
   const handleEdit = (record) => {
     setCurrentAsset(record);
-    form.setFieldsValue({ balance: record.balance });
+    form.setFieldsValue({ 
+      usdtBalance: record.usdtBalance,
+      araBalance: record.araBalance,
+    });
     setEditVisible(true);
   };
 
   const handleSaveAsset = async (values) => {
     try {
-      await api.updateAsset(currentAsset.userId, currentAsset.symbol, values);
+      // 分别更新USDT和ARA余额
+      if (values.usdtBalance !== undefined) {
+        await api.updateAsset(currentAsset.userId, 'USDT', { balance: values.usdtBalance });
+      }
+      if (values.araBalance !== undefined) {
+        await api.updateAsset(currentAsset.userId, 'ARA', { balance: values.araBalance });
+      }
       message.success('资产更新成功');
       setEditVisible(false);
       fetchAssets();
@@ -52,14 +65,20 @@ export default function Assets() {
     }
   };
 
+  const formatBalance = (balance) => {
+    if (!balance || balance === 0) return <span style={{ color: '#999' }}>0.00</span>;
+    return <span style={{ color: '#52c41a', fontWeight: 'bold' }}>{balance.toFixed(4)}</span>;
+  };
+
   const columns = [
     { 
       title: '钱包地址', 
       dataIndex: 'walletAddress',
-      width: 200,
+      width: 180,
+      fixed: 'left',
       render: (address) => (
         <span 
-          style={{ fontSize: 12, fontFamily: 'monospace', color: '#1890ff', cursor: 'pointer' }}
+          style={{ fontSize: 11, fontFamily: 'monospace', color: '#1890ff', cursor: 'pointer' }}
           onClick={() => {
             if (address && address !== '-') {
               navigator.clipboard.writeText(address);
@@ -74,43 +93,74 @@ export default function Assets() {
     { 
       title: '用户昵称', 
       dataIndex: 'username',
+      width: 100,
       render: (text) => <span style={{ fontWeight: 500 }}>{text || '-'}</span>
     },
     { 
-      title: '代币', 
-      dataIndex: 'symbol',
-      render: (symbol) => {
-        const colors = { USDT: '#F59E0B', ARA: '#FF6B35', BNB: '#1890ff', ETH: '#722ed1', BTC: '#F7931A' };
-        return (
-          <Tag color={colors[symbol] || 'blue'} style={{ fontWeight: 'bold' }}>
-            {symbol}
-          </Tag>
-        );
-      }
+      title: 'USDT余额', 
+      dataIndex: 'usdtBalance',
+      width: 120,
+      align: 'right',
+      render: (balance) => (
+        <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>
+          {(balance || 0).toFixed(2)}
+        </span>
+      )
     },
     { 
-      title: '可用余额', 
-      dataIndex: 'balance',
-      render: (balance) => <span style={{ color: '#52c41a', fontWeight: 'bold' }}>{balance || '0.00'}</span>
+      title: 'ARA余额', 
+      dataIndex: 'araBalance',
+      width: 120,
+      align: 'right',
+      render: (balance) => (
+        <span style={{ color: '#FF6B35', fontWeight: 'bold' }}>
+          {(balance || 0).toFixed(4)}
+        </span>
+      )
     },
     { 
-      title: '冻结余额', 
-      dataIndex: 'frozenBalance',
-      render: (balance) => <span style={{ color: '#ff4d4f' }}>{balance || '0.00'}</span>
+      title: 'BTC余额', 
+      dataIndex: 'btcBalance',
+      width: 100,
+      align: 'right',
+      render: (balance) => formatBalance(balance)
     },
     { 
-      title: '质押中', 
-      dataIndex: 'stakedBalance',
-      render: (balance) => <span style={{ color: '#1890ff' }}>{balance || '0.00'}</span>
+      title: 'ETH余额', 
+      dataIndex: 'ethBalance',
+      width: 100,
+      align: 'right',
+      render: (balance) => formatBalance(balance)
+    },
+    { 
+      title: 'BNB余额', 
+      dataIndex: 'bnbBalance',
+      width: 100,
+      align: 'right',
+      render: (balance) => formatBalance(balance)
+    },
+    { 
+      title: '总资产估值', 
+      dataIndex: 'totalBalance',
+      width: 120,
+      align: 'right',
+      render: (balance) => (
+        <span style={{ color: '#1890ff', fontWeight: 'bold', fontSize: 14 }}>
+          ${(balance || 0).toFixed(2)}
+        </span>
+      )
     },
     { 
       title: '更新时间', 
       dataIndex: 'updatedAt',
-      width: 180
+      width: 160,
+      render: (time) => time ? new Date(time).toLocaleString('zh-CN') : '-'
     },
     {
       title: '操作',
       key: 'action',
+      width: 80,
+      fixed: 'right',
       render: (_, record) => (
         <Button 
           type="link" 
@@ -124,16 +174,68 @@ export default function Assets() {
     },
   ];
 
+  // 计算统计数据
+  const stats = {
+    totalUsers: total,
+    totalUsdt: assets.reduce((sum, a) => sum + (a.usdtBalance || 0), 0),
+    totalAra: assets.reduce((sum, a) => sum + (a.araBalance || 0), 0),
+    totalValue: assets.reduce((sum, a) => sum + (a.totalBalance || 0), 0),
+  };
+
   return (
     <div>
       <h2 style={{ marginBottom: 24 }}>💰 资产管理</h2>
       
+      {/* 统计卡片 */}
+      <Row gutter={16} style={{ marginBottom: 16 }}>
+        <Col xs={24} sm={6}>
+          <Card style={{ borderRadius: 12 }}>
+            <Statistic
+              title="用户总数"
+              value={stats.totalUsers}
+              prefix={<WalletOutlined />}
+              valueStyle={{ color: '#1890ff' }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={6}>
+          <Card style={{ borderRadius: 12 }}>
+            <Statistic
+              title="USDT总量"
+              value={stats.totalUsdt.toFixed(2)}
+              prefix={<DollarOutlined />}
+              valueStyle={{ color: '#F59E0B' }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={6}>
+          <Card style={{ borderRadius: 12 }}>
+            <Statistic
+              title="ARA总量"
+              value={stats.totalAra.toFixed(2)}
+              prefix={<DollarOutlined />}
+              valueStyle={{ color: '#FF6B35' }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={6}>
+          <Card style={{ borderRadius: 12 }}>
+            <Statistic
+              title="总资产估值"
+              value={`$${stats.totalValue.toFixed(2)}`}
+              valueStyle={{ color: '#52c41a' }}
+            />
+          </Card>
+        </Col>
+      </Row>
+      
+      {/* 筛选栏 */}
       <Card style={{ marginBottom: 16, borderRadius: 12 }}>
         <Space wrap>
           <Search
             placeholder="搜索钱包地址"
             allowClear
-            style={{ width: 300 }}
+            style={{ width: 280 }}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             onSearch={() => { setPage(1); fetchAssets(); }}
@@ -141,16 +243,16 @@ export default function Assets() {
           />
           <Select 
             style={{ width: 150 }} 
-            placeholder="代币筛选" 
+            placeholder="最小资产" 
             allowClear
-            value={symbolFilter}
-            onChange={(value) => { setSymbolFilter(value || ''); setPage(1); }}
+            value={minBalance}
+            onChange={(value) => { setMinBalance(value || ''); }}
           >
-            <Option value="USDT">USDT</Option>
-            <Option value="ARA">ARA</Option>
-            <Option value="BNB">BNB</Option>
-            <Option value="ETH">ETH</Option>
-            <Option value="BTC">BTC</Option>
+            <Option value="100">≥ 100</Option>
+            <Option value="500">≥ 500</Option>
+            <Option value="1000">≥ 1,000</Option>
+            <Option value="5000">≥ 5,000</Option>
+            <Option value="10000">≥ 10,000</Option>
           </Select>
           <Button type="primary" onClick={() => { setPage(1); fetchAssets(); }} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
             搜索
@@ -158,12 +260,14 @@ export default function Assets() {
         </Space>
       </Card>
 
+      {/* 资产列表 */}
       <Card style={{ borderRadius: 12 }}>
         <Table
           columns={columns}
           dataSource={assets}
-          rowKey="id"
+          rowKey="userId"
           loading={loading}
+          scroll={{ x: 1200 }}
           pagination={{
             current: page,
             pageSize: pageSize,
@@ -179,21 +283,25 @@ export default function Assets() {
         />
       </Card>
 
+      {/* 编辑弹窗 */}
       <Modal
-        title={<span style={{ fontSize: 18 }}>💵 编辑资产</span>}
+        title={<span style={{ fontSize: 18 }}>💵 编辑用户资产</span>}
         open={editVisible}
         onCancel={() => setEditVisible(false)}
         footer={null}
       >
         <Form form={form} onFinish={handleSaveAsset} layout="vertical">
-          <Form.Item label="用户">
+          <Form.Item label="钱包地址">
+            <Input value={currentAsset?.walletAddress} disabled style={{ fontFamily: 'monospace' }} />
+          </Form.Item>
+          <Form.Item label="用户昵称">
             <Input value={currentAsset?.username} disabled />
           </Form.Item>
-          <Form.Item label="代币">
-            <Input value={currentAsset?.symbol} disabled />
+          <Form.Item name="usdtBalance" label="USDT余额">
+            <InputNumber style={{ width: '100%' }} min={0} precision={2} />
           </Form.Item>
-          <Form.Item name="balance" label="可用余额" rules={[{ required: true }]}>
-            <InputNumber style={{ width: '100%' }} min={0} precision={6} />
+          <Form.Item name="araBalance" label="ARA余额">
+            <InputNumber style={{ width: '100%' }} min={0} precision={4} />
           </Form.Item>
           <Form.Item>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
