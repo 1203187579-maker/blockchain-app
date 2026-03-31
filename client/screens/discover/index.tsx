@@ -14,6 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
@@ -34,6 +35,7 @@ interface Group {
 export default function DiscoverScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { t } = useTranslation();
   const router = useSafeRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
@@ -114,11 +116,11 @@ export default function DiscoverScreen() {
       if (data.success) {
         fetchGroups();
       } else {
-        alert(data.message || '加入失败');
+        alert(data.message || t('plaza.joinFailed'));
       }
     } catch (error) {
       console.error('Join group error:', error);
-      alert('加入失败，请重试');
+      alert(t('common.networkError'));
     } finally {
       setJoiningGroupId(null);
     }
@@ -147,12 +149,12 @@ export default function DiscoverScreen() {
           {item.name}
         </ThemedText>
         <ThemedText variant="small" style={styles.groupDesc} numberOfLines={2}>
-          {item.description || '暂无简介'}
+          {item.description || t('discover.noGroups')}
         </ThemedText>
         <View style={styles.groupMeta}>
           <FontAwesome6 name="users" size={12} color="#6B7280" />
           <ThemedText variant="caption" style={styles.memberCount}>
-            {item.memberCount} 人
+            {item.memberCount} {t('plaza.members')}
           </ThemedText>
         </View>
       </View>
@@ -161,7 +163,7 @@ export default function DiscoverScreen() {
       <View style={styles.groupAction}>
         {item.isJoined ? (
           <View style={styles.joinedBadge}>
-            <ThemedText variant="tiny" style={styles.joinedText}>已加入</ThemedText>
+            <ThemedText variant="tiny" style={styles.joinedText}>{t('discover.joined')}</ThemedText>
           </View>
         ) : (
           <TouchableOpacity
@@ -172,7 +174,7 @@ export default function DiscoverScreen() {
             {joiningGroupId === item.id ? (
               <ActivityIndicator size="small" color="#000000" />
             ) : (
-              <ThemedText variant="tiny" style={styles.joinButtonText}>加入</ThemedText>
+              <ThemedText variant="tiny" style={styles.joinButtonText}>{t('discover.joinGroup')}</ThemedText>
             )}
           </TouchableOpacity>
         )}
@@ -202,7 +204,7 @@ export default function DiscoverScreen() {
           <FontAwesome6 name="arrow-left" size={20} color="#FFFFFF" />
         </TouchableOpacity>
         <ThemedText variant="h4" style={styles.headerTitle}>
-          发现群组
+          {t('discover.title')}
         </ThemedText>
         <View style={styles.headerPlaceholder} />
       </View>
@@ -212,7 +214,7 @@ export default function DiscoverScreen() {
         <FontAwesome6 name="magnifying-glass" size={16} color="#6B7280" />
         <TextInput
           style={styles.searchInput}
-          placeholder="搜索群组..."
+          placeholder={t('discover.searchGroup')}
           placeholderTextColor="#6B7280"
           value={searchText}
           onChangeText={setSearchText}
@@ -244,10 +246,10 @@ export default function DiscoverScreen() {
               <FontAwesome6 name="users" size={40} color="#F59E0B" />
             </View>
             <ThemedText variant="h4" style={styles.emptyTitle}>
-              {searchText ? '未找到相关群组' : '暂无公开群组'}
+              {searchText ? t('discover.searchGroup') : t('discover.noGroups')}
             </ThemedText>
             <ThemedText variant="small" style={styles.emptyText}>
-              {searchText ? '换个关键词试试' : '成为第一个创建群组的人'}
+              {t('plaza.createGroupHint')}
             </ThemedText>
           </View>
         }

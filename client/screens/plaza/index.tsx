@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
@@ -52,6 +53,7 @@ type TabType = 'all' | 'groups' | 'private' | 'notifications';
 export default function PlazaScreen() {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { t } = useTranslation();
   const router = useSafeRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
@@ -129,7 +131,7 @@ export default function PlazaScreen() {
 
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) {
-      alert('请输入群组名称');
+      alert(t('plaza.groupName'));
       return;
     }
 
@@ -157,11 +159,11 @@ export default function PlazaScreen() {
         setNewGroupDesc('');
         fetchData();
       } else {
-        alert(data.message || '创建失败，请重试');
+        alert(data.message || t('plaza.groupCreateFailed'));
       }
     } catch (error) {
       console.error('Create group error:', error);
-      alert('创建失败，请检查网络');
+      alert(t('common.networkError'));
     } finally {
       setCreating(false);
     }
@@ -281,7 +283,7 @@ export default function PlazaScreen() {
       {/* Header */}
       <View style={styles.header}>
         <ThemedText variant="h3" style={styles.headerTitle}>
-          ARA广场
+          {t('plaza.title')}
         </ThemedText>
         <View style={styles.headerActions}>
           <TouchableOpacity 
@@ -303,10 +305,10 @@ export default function PlazaScreen() {
       <View style={styles.tabContainer}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabScrollContent}>
           {[
-            { key: 'all', label: '全部' },
-            { key: 'groups', label: '群组' },
-            { key: 'private', label: '私信' },
-            { key: 'notifications', label: '通知' },
+            { key: 'all', label: t('plaza.all') },
+            { key: 'groups', label: t('plaza.groups') },
+            { key: 'private', label: t('plaza.private') },
+            { key: 'notifications', label: t('plaza.notifications') },
           ].map((tab) => {
             const unread = tabUnreadCounts[tab.key as TabType];
             const isActive = activeTab === tab.key;
@@ -347,12 +349,12 @@ export default function PlazaScreen() {
               <FontAwesome6 name="comments" size={48} color="#F59E0B" />
             </View>
             <ThemedText variant="h4" style={styles.emptyTitle}>
-              {activeTab === 'groups' ? '暂无群组' : 
-               activeTab === 'private' ? '暂无私信' :
-               activeTab === 'notifications' ? '暂无通知' : '暂无会话'}
+              {activeTab === 'groups' ? t('plaza.noGroups') : 
+               activeTab === 'private' ? t('plaza.noPrivate') :
+               activeTab === 'notifications' ? t('plaza.noNotifications') : t('plaza.noConversation')}
             </ThemedText>
             <ThemedText variant="small" style={styles.emptyText}>
-              {activeTab === 'groups' ? '创建或加入一个群组开始聊天吧' : '快去发现更多精彩内容'}
+              {activeTab === 'groups' ? t('plaza.createGroupHint') : t('plaza.discoverMore')}
             </ThemedText>
             {activeTab === 'groups' && (
               <TouchableOpacity
@@ -360,7 +362,7 @@ export default function PlazaScreen() {
                 onPress={() => setCreateModalVisible(true)}
               >
                 <ThemedText variant="bodyMedium" style={styles.emptyButtonText}>
-                  创建群组
+                  {t('plaza.createGroup')}
                 </ThemedText>
               </TouchableOpacity>
             )}
@@ -378,7 +380,7 @@ export default function PlazaScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <ThemedText variant="h4" style={styles.modalTitle}>创建群组</ThemedText>
+              <ThemedText variant="h4" style={styles.modalTitle}>{t('plaza.createGroup')}</ThemedText>
               <TouchableOpacity
                 style={styles.modalClose}
                 onPress={() => setCreateModalVisible(false)}
@@ -389,7 +391,7 @@ export default function PlazaScreen() {
 
             <TextInput
               style={styles.input}
-              placeholder="群组名称"
+              placeholder={t('plaza.groupName')}
               placeholderTextColor="#6B7280"
               value={newGroupName}
               onChangeText={setNewGroupName}
@@ -398,7 +400,7 @@ export default function PlazaScreen() {
 
             <TextInput
               style={[styles.input, styles.textArea]}
-              placeholder="群组简介（选填）"
+              placeholder={t('plaza.groupDesc')}
               placeholderTextColor="#6B7280"
               value={newGroupDesc}
               onChangeText={setNewGroupDesc}
@@ -412,7 +414,7 @@ export default function PlazaScreen() {
                 onPress={() => setCreateModalVisible(false)}
               >
                 <ThemedText variant="bodyMedium" style={styles.cancelButtonText}>
-                  取消
+                  {t('common.cancel')}
                 </ThemedText>
               </TouchableOpacity>
               <TouchableOpacity
@@ -424,7 +426,7 @@ export default function PlazaScreen() {
                   <ActivityIndicator size="small" color="#000000" />
                 ) : (
                   <ThemedText variant="bodyMedium" style={styles.submitButtonText}>
-                    创建
+                    {t('common.confirm')}
                   </ThemedText>
                 )}
               </TouchableOpacity>
