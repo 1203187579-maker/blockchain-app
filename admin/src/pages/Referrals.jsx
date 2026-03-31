@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Descriptions, Row, Col, Statistic, Tree } from 'antd';
-import { TeamOutlined, UserOutlined, GiftOutlined, EyeOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Descriptions, Row, Col, Statistic, Tree, InputNumber, message, Popconfirm } from 'antd';
+import { TeamOutlined, UserOutlined, GiftOutlined, EyeOutlined, SettingOutlined, SaveOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 export default function Referrals() {
@@ -12,6 +12,9 @@ export default function Referrals() {
   const [stats, setStats] = useState({});
   const [treeVisible, setTreeVisible] = useState(false);
   const [referralTree, setReferralTree] = useState([]);
+  const [configVisible, setConfigVisible] = useState(false);
+  const [referralConfig, setReferralConfig] = useState([]);
+  const [configLoading, setConfigLoading] = useState(false);
 
   useEffect(() => {
     fetchReferralStats();
@@ -31,11 +34,59 @@ export default function Referrals() {
     }
   };
 
+  const fetchReferralConfig = async () => {
+    setConfigLoading(true);
+    try {
+      const res = await api.getReferralConfig();
+      setReferralConfig(res.data?.config || []);
+    } catch (error) {
+      console.error('Failed to fetch referral config:', error);
+      message.error('获取返佣配置失败');
+    } finally {
+      setConfigLoading(false);
+    }
+  };
+
   const handleViewTree = (record) => {
     // 构建推广树数据
     const treeData = buildTreeData(record);
     setReferralTree(treeData);
     setTreeVisible(true);
+  };
+
+  const handleOpenConfig = () => {
+    fetchReferralConfig();
+    setConfigVisible(true);
+  };
+
+  const handleConfigChange = (level, field, value) => {
+    setReferralConfig(prev => 
+      prev.map(item => 
+        item.level === level 
+          ? { ...item, [field]: value }
+          : item
+      )
+    );
+  };
+
+  const handleSaveConfig = async () => {
+    setConfigLoading(true);
+    try {
+      // 逐个更新配置
+      for (const config of referralConfig) {
+        await api.updateReferralConfig(config.level, {
+          reward_rate: config.reward_rate,
+          required_direct_count: config.required_direct_count,
+        });
+      }
+      message.success('配置保存成功');
+      setConfigVisible(false);
+    } catch (error) {
+      console.error('Failed to save referral config:', error);
+      message.error('保存配置失败');
+    } finally {
+      setConfigLoading(false);
+    }
   };
 
   const buildTreeData = (user) => {
@@ -49,6 +100,53 @@ export default function Referrals() {
       children: buildTreeData(ref),
     }));
   };
+
+  const configColumns = [
+    {
+      title: '层级',
+      dataIndex: 'level',
+      width: 80,
+      render: (level) => <Tag color="blue">L{level}</Tag>
+    },
+    {
+      title: '返佣比例 (%)',
+      dataIndex: 'reward_rate',
+      width: 150,
+      render: (value, record) => (
+        <InputNumber
+          min={0}
+          max={100}
+          step={0.1}
+          precision={2}
+          value={parseFloat(value) * 100}
+          onChange={(v) => handleConfigChange(record.level, 'reward_rate', v / 100)}
+          style={{ width: '100%' }}
+        />
+      )
+    },
+    {
+      title: '所需直推人数',
+      dataIndex: 'required_direct_count',
+      width: 150,
+      render: (value, record) => (
+        <InputNumber
+          min={1}
+          max={100}
+          value={value}
+          onChange={(v) => handleConfigChange(record.level, 'required_direct_count', v)}
+          style={{ width: '100%' }}
+        />
+      )
+    },
+    {
+      title: '说明',
+      render: (_, record) => (
+        <span style={{ color: '#666' }}>
+          直推 {record.required_direct_count} 人解锁，奖励质押金额的 {(parseFloat(record.reward_rate) * 100).toFixed(1)}%
+        </span>
+      )
+    },
+  ];
 
   const columns = [
     { 
@@ -80,29 +178,27 @@ export default function Referrals() {
       render: (code) => <Tag color="blue">{code}</Tag>
     },
     { 
-      title: '一级下线', 
-      dataIndex: 'level1Count',
-      render: (count) => <span style={{ color: '#1890ff', fontWeight: 'bold' }}>{count || 0}</span>
-    },
-    { 
-      title: '二级下线', 
-      dataIndex: 'level2Count',
-      render: (count) => <span style={{ color: '#52c41a' }}>{count || 0}</span>
-    },
-    { 
-      title: '三级下线', 
-      dataIndex: 'level3Count',
-      render: (count) => <span style={{ color: '#fa8c16' }}>{count || 0}</span>
-    },
-    { 
-      title: '总推广人数', 
-      dataIndex: 'totalReferrals',
+      title: '直推人数', 
+      dataIndex: 'directCount',
       render: (count) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>{count || 0}</span>
     },
     { 
-      title: '推广奖励', 
+      title: '解锁层级', 
+      dataIndex: 'unlockedLevel',
+      render: (level) => {
+        const colors = ['gold', 'orange', 'green', 'cyan', 'blue', 'purple', 'magenta', 'red', 'volcano', 'geekblue'];
+        return <Tag color={colors[Math.min(level - 1, 9)]}>L1-L{level || 0}</Tag>;
+      }
+    },
+    { 
+      title: '团队人数', 
+      dataIndex: 'teamCount',
+      render: (count) => <span style={{ color: '#52c41a' }}>{count || 0}</span>
+    },
+    { 
+      title: '累计奖励 (GPU)', 
       dataIndex: 'totalReward',
-      render: (reward) => <span style={{ color: '#52c41a', fontWeight: 'bold' }}>{reward || '0.00'} USDT</span>
+      render: (reward) => <span style={{ color: '#52c41a', fontWeight: 'bold' }}>{reward || '0.00000000'}</span>
     },
     { 
       title: '注册时间', 
@@ -127,7 +223,16 @@ export default function Referrals() {
 
   return (
     <div>
-      <h2 style={{ marginBottom: 24 }}>👥 推广体系管理</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <h2 style={{ margin: 0 }}>👥 推广体系管理</h2>
+        <Button 
+          type="primary" 
+          icon={<SettingOutlined />}
+          onClick={handleOpenConfig}
+        >
+          返佣配置
+        </Button>
+      </div>
       
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} sm={6}>
@@ -154,7 +259,7 @@ export default function Referrals() {
             <Statistic
               title="发放奖励总额"
               value={stats.totalRewards || 0}
-              suffix="USDT"
+              suffix="GPU"
               valueStyle={{ color: '#F59E0B' }}
               prefix={<GiftOutlined />}
             />
@@ -183,7 +288,7 @@ export default function Referrals() {
               <div style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 8 }}>
                 {stats.topPromoters?.[0]?.username || '-'}
               </div>
-              <Tag color="gold">{stats.topPromoters?.[0]?.totalReferrals || 0} 人</Tag>
+              <Tag color="gold">{stats.topPromoters?.[0]?.directCount || 0} 人</Tag>
             </div>
           </Col>
           <Col span={8}>
@@ -192,7 +297,7 @@ export default function Referrals() {
               <div style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 8 }}>
                 {stats.topPromoters?.[1]?.username || '-'}
               </div>
-              <Tag color="silver">{stats.topPromoters?.[1]?.totalReferrals || 0} 人</Tag>
+              <Tag color="silver">{stats.topPromoters?.[1]?.directCount || 0} 人</Tag>
             </div>
           </Col>
           <Col span={8}>
@@ -201,7 +306,7 @@ export default function Referrals() {
               <div style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 8 }}>
                 {stats.topPromoters?.[2]?.username || '-'}
               </div>
-              <Tag color="orange">{stats.topPromoters?.[2]?.totalReferrals || 0} 人</Tag>
+              <Tag color="orange">{stats.topPromoters?.[2]?.directCount || 0} 人</Tag>
             </div>
           </Col>
         </Row>
@@ -228,6 +333,7 @@ export default function Referrals() {
         />
       </Card>
 
+      {/* 推广树弹窗 */}
       <Modal
         title={<span style={{ fontSize: 18 }}>🌳 推广树</span>}
         open={treeVisible}
@@ -250,6 +356,45 @@ export default function Referrals() {
             暂无下线用户
           </div>
         )}
+      </Modal>
+
+      {/* 返佣配置弹窗 */}
+      <Modal
+        title={<span style={{ fontSize: 18 }}>⚙️ 返佣配置</span>}
+        open={configVisible}
+        onCancel={() => setConfigVisible(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setConfigVisible(false)}>
+            取消
+          </Button>,
+          <Button 
+            key="save" 
+            type="primary" 
+            icon={<SaveOutlined />}
+            loading={configLoading}
+            onClick={handleSaveConfig}
+          >
+            保存配置
+          </Button>,
+        ]}
+        width={700}
+      >
+        <div style={{ marginBottom: 16, padding: 12, background: '#f5f5f5', borderRadius: 8 }}>
+          <div style={{ fontWeight: 'bold', marginBottom: 8 }}>📌 配置说明：</div>
+          <ul style={{ margin: 0, paddingLeft: 20 }}>
+            <li><strong>层级</strong>：返佣层级，最多10层</li>
+            <li><strong>返佣比例</strong>：用户质押时，上级获得的GPU奖励比例（如 10% = 质押金额 × 0.1）</li>
+            <li><strong>所需直推人数</strong>：解锁该层级所需的直推人数</li>
+            <li><strong>示例</strong>：直推3人，解锁L1-L3，可获得1-3层的返佣奖励</li>
+          </ul>
+        </div>
+        <Table
+          columns={configColumns}
+          dataSource={referralConfig}
+          rowKey="level"
+          pagination={false}
+          size="small"
+        />
       </Modal>
     </div>
   );

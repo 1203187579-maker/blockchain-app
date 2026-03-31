@@ -4467,4 +4467,167 @@ router.put('/tokens/:symbol', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 返佣配置管理 ====================
+
+// 获取返佣配置
+router.get('/referral-config', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    
+    const { data, error } = await client
+      .from('referral_config')
+      .select('*')
+      .order('level', { ascending: true });
+    
+    if (error) throw error;
+    
+    res.json({
+      success: true,
+      data: {
+        config: data || [],
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch referral config:', error);
+    res.status(500).json({ success: false, message: '获取返佣配置失败' });
+  }
+});
+
+// 更新单层返佣配置
+router.put('/referral-config/:level', async (req: Request, res: Response) => {
+  try {
+    const { level } = req.params;
+    const { reward_rate, required_direct_count } = req.body;
+    const client = getSupabaseClient();
+    
+    const updateData: any = {
+      updated_at: new Date().toISOString(),
+    };
+    
+    if (reward_rate !== undefined) {
+      updateData.reward_rate = reward_rate;
+    }
+    if (required_direct_count !== undefined) {
+      updateData.required_direct_count = required_direct_count;
+    }
+    
+    const { error } = await client
+      .from('referral_config')
+      .update(updateData)
+      .eq('level', Number(level));
+    
+    if (error) throw error;
+    
+    res.json({ success: true, message: '更新成功' });
+  } catch (error) {
+    console.error('Failed to update referral config:', error);
+    res.status(500).json({ success: false, message: '更新失败' });
+  }
+});
+
+// 获取推广统计列表
+router.get('/referrals', async (req: Request, res: Response) => {
+  try {
+    const { page = 1, pageSize = 10 } = req.query;
+    const offset = (Number(page) - 1) * Number(pageSize);
+    
+    const client = getSupabaseClient();
+    
+    // 获取用户列表，包含推荐统计和钱包地址
+    const { data: users, count, error } = await client
+      .from('users')
+      .select(`
+        id,
+        nickname,
+        phone,
+        referral_code,
+        referred_by,
+        is_kyc_verified,
+        created_at,
+        referral_stats(direct_count, team_count, total_reward)
+      `, { count: 'exact' })
+      .not('referral_code', 'is', null)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + Number(pageSize) - 1);
+    
+    if (error) throw error;
+    
+    // 获取钱包地址
+    const userIds = (users || []).map((u: any) => u.id);
+    const { data: wallets } = userIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds) : { data: [] };
+    const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+    
+    // 获取所有用户的总奖励
+    const { data: totalRewardsData } = await client
+      .from('referral_rewards')
+      .select('amount');
+    
+    const totalRewards = totalRewardsData?.reduce(
+      (sum: number, r: any) => sum + parseFloat(r.amount || '0'), 0
+    ) || 0;
+    
+    // 获取总推广人数
+    const { count: totalReferrals } = await client
+      .from('users')
+      .select('*', { count: 'exact', head: true })
+      .not('referred_by', 'is', null);
+    
+    // 获取推广用户数
+    const { count: totalPromoters } = await client
+      .from('users')
+      .select('*', { count: 'exact', head: true })
+      .not('referral_code', 'is', null);
+    
+    // 获取平均推广人数
+    const { data: avgData } = await client
+      .from('referral_stats')
+      .select('direct_count');
+    
+    const avgReferrals = avgData && avgData.length > 0
+      ? avgData.reduce((sum: number, s: any) => sum + (s.direct_count || 0), 0) / avgData.length
+      : 0;
+    
+    // 获取TOP 3推广者
+    const { data: topPromoters } = await client
+      .from('referral_stats')
+      .select('user_id, direct_count, users(nickname)')
+      .order('direct_count', { ascending: false })
+      .limit(3);
+    
+    res.json({
+      success: true,
+      data: {
+        list: (users || []).map((u: any) => ({
+          id: u.id,
+          walletAddress: walletMap.get(u.id) || '-',
+          username: u.nickname || u.phone || 'Unknown',
+          referralCode: u.referral_code,
+          directCount: u.referral_stats?.[0]?.direct_count || 0,
+          teamCount: u.referral_stats?.[0]?.team_count || 0,
+          totalReward: u.referral_stats?.[0]?.total_reward || '0.00000000',
+          unlockedLevel: u.referral_stats?.[0]?.direct_count || 0, // 直推几人解锁几层
+          createdAt: u.created_at,
+        })),
+        total: count || 0,
+        stats: {
+          totalPromoters: totalPromoters || 0,
+          totalReferrals: totalReferrals || 0,
+          totalRewards: totalRewards.toFixed(8),
+          avgReferrals: avgReferrals.toFixed(1),
+          topPromoters: (topPromoters || []).map((p: any) => ({
+            username: p.users?.nickname || 'Unknown',
+            directCount: p.direct_count || 0,
+          })),
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch referrals:', error);
+    res.status(500).json({ success: false, message: '获取推广数据失败' });
+  }
+});
+
 export default router;

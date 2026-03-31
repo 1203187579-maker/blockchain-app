@@ -659,7 +659,12 @@ router.post('/redeem', async (req: Request, res: Response) => {
   }
 });
 
-// 辅助函数：更新推荐统计
+// 辅助函数：多层返佣逻辑
+// 规则：
+// 1. 向上查找所有上级（最多10层）
+// 2. 检查每个上级的直推人数是否解锁对应层级
+// 3. 如果解锁了，计算奖励并写入 referral_rewards 表
+// 4. 奖励GPU代币
 async function updateReferralStats(userId: string, stakeAmount: number, client: any) {
   // 获取用户推荐信息
   const { data: user } = await client
@@ -670,18 +675,127 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
 
   if (!user?.referred_by) return;
 
-  // 更新推荐人的直推质押
-  const { data: referrerStats } = await client
+  // 获取返佣配置
+  const { data: referralConfig } = await client
+    .from('referral_config')
+    .select('*')
+    .order('level', { ascending: true });
+
+  if (!referralConfig || referralConfig.length === 0) return;
+
+  // 向上遍历所有上级（最多10层）
+  let currentUserId = userId;
+  let level = 1;
+  const maxLevel = 10;
+
+  while (level <= maxLevel) {
+    // 获取当前用户的推荐人
+    const { data: currentUser } = await client
+      .from('users')
+      .select('id, referred_by')
+      .eq('id', currentUserId)
+      .maybeSingle();
+
+    if (!currentUser?.referred_by) break;
+
+    const referrerId = currentUser.referred_by;
+
+    // 获取推荐人的直推人数
+    const { data: referrerStats } = await client
+      .from('referral_stats')
+      .select('direct_count')
+      .eq('user_id', referrerId)
+      .maybeSingle();
+
+    const directCount = referrerStats?.direct_count || 0;
+
+    // 获取当前层级的配置
+    const levelConfig = referralConfig.find((c: any) => c.level === level);
+    
+    if (levelConfig) {
+      const requiredDirect = levelConfig.required_direct_count || level;
+      const rewardRate = parseFloat(levelConfig.reward_rate) || 0;
+
+      // 检查是否解锁该层级
+      // 直推人数 >= 所需直推人数 = 解锁
+      // 例如：直推3人，解锁L1、L2、L3
+      if (directCount >= requiredDirect && rewardRate > 0) {
+        // 计算奖励
+        const rewardAmount = stakeAmount * rewardRate;
+
+        // 写入奖励记录
+        await client.from('referral_rewards').insert({
+          id: generateId(),
+          user_id: referrerId,
+          from_user_id: userId,
+          level: level,
+          amount: rewardAmount.toFixed(8),
+          source_type: 'stake',
+          source_id: null,
+        });
+
+        // 更新推荐人的累计奖励
+        const { data: currentStats } = await client
+          .from('referral_stats')
+          .select('total_reward')
+          .eq('user_id', referrerId)
+          .maybeSingle();
+
+        const currentTotal = parseFloat(currentStats?.total_reward || '0');
+        await client
+          .from('referral_stats')
+          .update({
+            total_reward: (currentTotal + rewardAmount).toFixed(8),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', referrerId);
+
+        // 给推荐人增加GPU余额
+        const { data: referrerAsset } = await client
+          .from('assets')
+          .select('id, balance')
+          .eq('user_id', referrerId)
+          .eq('token_symbol', 'GPU')
+          .maybeSingle();
+
+        if (referrerAsset) {
+          const newBalance = parseFloat(referrerAsset.balance) + rewardAmount;
+          await client
+            .from('assets')
+            .update({ balance: newBalance.toFixed(8) })
+            .eq('id', referrerAsset.id);
+
+          // 记录交易流水
+          await client.from('transactions').insert({
+            id: generateId(),
+            user_id: referrerId,
+            type: 'referral_reward',
+            amount: rewardAmount.toFixed(8),
+            token_symbol: 'GPU',
+            status: 'completed',
+            description: `L${level}层质押返佣`,
+          });
+        }
+      }
+    }
+
+    // 继续向上查找
+    currentUserId = referrerId;
+    level++;
+  }
+
+  // 更新直推人的直推质押统计
+  const { data: directReferrerStats } = await client
     .from('referral_stats')
     .select('*')
     .eq('user_id', user.referred_by)
     .maybeSingle();
 
-  if (referrerStats) {
+  if (directReferrerStats) {
     await client
       .from('referral_stats')
       .update({
-        direct_stake: (parseFloat(referrerStats.direct_stake) + stakeAmount).toString(),
+        direct_stake: (parseFloat(directReferrerStats.direct_stake) + stakeAmount).toString(),
         updated_at: new Date().toISOString(),
       })
       .eq('user_id', user.referred_by);

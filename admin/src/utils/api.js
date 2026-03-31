@@ -76,6 +76,9 @@ export const rejectKYC = (id, reason) => api.put('/admin/kyc/' + id + '/reject',
 
 // 推广管理
 export const getReferralStats = (params) => api.get('/admin/referrals', { params });
+export const getReferralConfig = () => api.get('/admin/referral-config');
+export const updateReferralConfig = (level, data) => 
+  api.put(`/admin/referral-config/${level}`, data);
 
 // 系统配置
 export const getSystemConfig = () => api.get('/admin/config');
