@@ -245,7 +245,11 @@ export default function HomeScreen() {
         </View>
 
         {/* Asset Card - Orange Background */}
-        <View style={styles.assetCard}>
+        <TouchableOpacity 
+          style={styles.assetCard}
+          onPress={() => router.push('/wallet')}
+          activeOpacity={0.8}
+        >
           <View style={styles.assetCardHeader}>
             <ThemedText variant="label" style={styles.totalAssetLabel}>
               {t('home.totalAssets')}
@@ -264,9 +268,9 @@ export default function HomeScreen() {
             <ThemedText variant="small" style={styles.walletAddressText}>
               {walletAddress || '0x1234...5678'}
             </ThemedText>
-            <FontAwesome6 name="copy" size={14} color="rgba(0,0,0,0.6)" />
+            <FontAwesome6 name="chevron-right" size={14} color="rgba(0,0,0,0.6)" />
           </View>
-        </View>
+        </TouchableOpacity>
 
         {/* Quick Actions - 4 Buttons */}
         <View style={styles.quickActions}>
