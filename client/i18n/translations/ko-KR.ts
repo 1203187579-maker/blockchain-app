@@ -235,6 +235,12 @@ export default {
     paymentConfirmed: '결제 확인됨',
     confirmFailed: '확인 실패',
     pleaseRetry: '나중에 다시 시도해 주세요',
+    subtitle: '안전하고 편리한 장외 거래',
+    publishBuyDesc: '구매 주문 게시 및 판매자 대기',
+    noSellOrders: '판매 가능한 구매 주문 없음',
+    autoMatch: '구매 주문 자동 매칭',
+    orderDetail: '주문 상세',
+    orderClosed: '주문 종료, 채팅에 들어갈 수 없음',
   },
 
   // 프로필

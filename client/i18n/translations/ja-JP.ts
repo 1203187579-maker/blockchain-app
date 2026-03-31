@@ -224,6 +224,12 @@ export default {
     paymentConfirmed: '支払い確認済み',
     confirmFailed: '確認失敗',
     pleaseRetry: '後でもう一度お試しください',
+    subtitle: '安全で便利な店外取引',
+    publishBuyDesc: '買い注文を投稿して売り手を待つ',
+    noSellOrders: '販売可能な買い注文がありません',
+    autoMatch: '買い注文を自動マッチング',
+    orderDetail: '注文詳細',
+    orderClosed: '注文は終了しました、チャットに入れません',
   },
 
   // プロフィール

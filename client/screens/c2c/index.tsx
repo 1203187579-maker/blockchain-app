@@ -818,10 +818,10 @@ export default function C2CScreen() {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <ThemedText variant="h2" style={styles.headerTitle}>
-              C2C 交易
+              {t('c2c.title')}
             </ThemedText>
             <ThemedText variant="caption" style={styles.headerSubtitle}>
-              安全便捷的场外交易
+              {t('c2c.subtitle')}
             </ThemedText>
           </View>
           <TouchableOpacity 
@@ -842,10 +842,10 @@ export default function C2CScreen() {
               <FontAwesome6 name="cart-plus" size={24} color="#F59E0B" />
             </View>
             <ThemedText variant="smallMedium" style={styles.buyButtonTitle}>
-              发布求购
+              {t('c2c.publishBuy')}
             </ThemedText>
             <ThemedText variant="caption" style={styles.buyButtonDesc}>
-              发布买单等待卖家
+              {t('c2c.publishBuyDesc')}
             </ThemedText>
           </TouchableOpacity>
 
@@ -856,7 +856,7 @@ export default function C2CScreen() {
                 setSelectedOrder(buyOrders[0]);
                 setShowSellModal(true);
               } else {
-                showAlert('提示', '当前没有可出售的求购单');
+                showAlert(t('common.hint'), t('c2c.noSellOrders'));
               }
             }}
           >
@@ -864,10 +864,10 @@ export default function C2CScreen() {
               <FontAwesome6 name="coins" size={24} color="#000000" />
             </View>
             <ThemedText variant="smallMedium" style={styles.sellButtonTitle}>
-              出售 ARA
+              {t('c2c.sellAra')}
             </ThemedText>
             <ThemedText variant="caption" style={styles.sellButtonDesc}>
-              自动匹配求购单
+              {t('c2c.autoMatch')}
             </ThemedText>
           </TouchableOpacity>
         </View>
@@ -879,7 +879,7 @@ export default function C2CScreen() {
             onPress={() => setZoneType('newbie')}
           >
             <ThemedText style={zoneType === 'newbie' ? styles.zoneTextActive : styles.zoneText}>
-              新人区
+              {t('c2c.newbieZone')}
             </ThemedText>
           </TouchableOpacity>
           <TouchableOpacity 
@@ -887,7 +887,7 @@ export default function C2CScreen() {
             onPress={() => setZoneType('big')}
           >
             <ThemedText style={zoneType === 'big' ? styles.zoneTextActive : styles.zoneText}>
-              大单区
+              {t('c2c.bigZone')}
             </ThemedText>
           </TouchableOpacity>
         </View>
@@ -908,7 +908,7 @@ export default function C2CScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.orderDetailModal}>
             <View style={styles.modalHeader}>
-              <ThemedText variant="title" style={styles.modalTitle}>订单详情</ThemedText>
+              <ThemedText variant="title" style={styles.modalTitle}>{t('c2c.orderDetail')}</ThemedText>
               <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowOrderDetail(false)}>
                 <FontAwesome6 name="xmark" size={16} color="#FFFFFF" />
               </TouchableOpacity>
@@ -953,7 +953,7 @@ export default function C2CScreen() {
                         activeOpacity={0.8}
                         onPress={() => {
                           if (isOrderClosed) {
-                            showAlert('提示', '订单已结束，无法进入聊天');
+                            showAlert(t('common.hint'), t('c2c.orderClosed'));
                             return;
                           }
                           openOrderChat(order);
@@ -969,7 +969,7 @@ export default function C2CScreen() {
                                 {order.amount} ARA · ¥{order.total_price}
                               </ThemedText>
                               <ThemedText variant="caption" style={styles.orderTime}>
-                                {new Date(order.created_at).toLocaleDateString()} · {isOrderSeller ? '卖家' : '买家'}
+                                {new Date(order.created_at).toLocaleDateString()} · {isOrderSeller ? t('c2c.seller') : t('c2c.buyer')}
                               </ThemedText>
                             </View>
                           </View>
@@ -988,7 +988,7 @@ export default function C2CScreen() {
                           <FontAwesome6 name="receipt" size={32} color="#4B5563" />
                         </View>
                         <ThemedText variant="small" style={styles.emptyText}>
-                          暂无订单
+                          {t('c2c.noOrders')}
                         </ThemedText>
                       </View>
                     )

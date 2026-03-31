@@ -235,6 +235,12 @@ export default {
     paymentConfirmed: '已确认付款',
     confirmFailed: '确认失败',
     pleaseRetry: '请稍后重试',
+    subtitle: '安全便捷的场外交易',
+    publishBuyDesc: '发布买单等待卖家',
+    noSellOrders: '当前没有可出售的求购单',
+    autoMatch: '自动匹配求购单',
+    orderDetail: '订单详情',
+    orderClosed: '订单已结束，无法进入聊天',
   },
 
   // 个人中心

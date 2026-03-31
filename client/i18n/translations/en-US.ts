@@ -235,6 +235,12 @@ export default {
     paymentConfirmed: 'Payment Confirmed',
     confirmFailed: 'Confirm Failed',
     pleaseRetry: 'Please retry later',
+    subtitle: 'Safe and convenient OTC trading',
+    publishBuyDesc: 'Post buy order and wait for sellers',
+    noSellOrders: 'No buy orders available to sell',
+    autoMatch: 'Auto-match buy orders',
+    orderDetail: 'Order Details',
+    orderClosed: 'Order closed, cannot enter chat',
   },
 
   // Profile
