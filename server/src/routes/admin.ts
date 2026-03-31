@@ -2297,49 +2297,53 @@ router.delete('/banned-words/:id', async (req: Request, res: Response) => {
 
 /**
  * GET /api/v1/admin/market-cap/config
- * 获取AI市值调控配置
+ * 获取AI市值调控配置（包含所有管理的代币）
  */
 router.get('/market-cap/config', async (req: Request, res: Response) => {
   try {
     const client = getSupabaseClient();
     
-    // 从system_config获取配置
-    const { data: configs, error } = await client
+    // 获取所有代币价格
+    const { data: prices, error: pricesError } = await client
+      .from('token_prices')
+      .select('*');
+
+    if (pricesError) throw pricesError;
+
+    // 从system_config获取已配置的代币列表
+    const { data: tokensConfig, error } = await client
       .from('system_config')
       .select('*')
-      .like('config_key', 'market_cap_%');
+      .eq('config_key', 'market_cap_tokens')
+      .maybeSingle();
 
-    if (error) throw error;
-
-    // 转换为配置对象
-    const configMap: Record<string, any> = {};
-    (configs || []).forEach((c: any) => {
-      const key = c.config_key.replace('market_cap_', '');
-      // 尝试解析JSON，如果失败则直接使用字符串
+    let tokens: any[] = [];
+    
+    if (tokensConfig?.config_value) {
       try {
-        configMap[key] = JSON.parse(c.config_value);
-      } catch {
-        configMap[key] = c.config_value;
+        tokens = JSON.parse(tokensConfig.config_value);
+      } catch (e) {
+        console.log('解析代币配置失败:', e);
       }
-    });
+    }
 
-    // 默认配置
-    const defaultConfig = {
-      enabled: configMap.enabled === true || configMap.enabled === 'true',
-      autoAdjust: configMap.autoAdjust !== false && configMap.autoAdjust !== 'false',
-      targetMarketCap: Number(configMap.targetMarketCap) || 1000000,
-      minPrice: Number(configMap.minPrice) || 0.001,
-      maxPrice: Number(configMap.maxPrice) || 0.1,
-      adjustFrequency: configMap.adjustFrequency || 'hourly',
-      maxAdjustPercent: Number(configMap.maxAdjustPercent) || 5,
-      stopLossPercent: Number(configMap.stopLossPercent) || 10,
-      takeProfitPercent: Number(configMap.takeProfitPercent) || 50,
-      strategy: configMap.strategy || 'gradual',
-    };
+    // 更新代币当前价格
+    tokens = tokens.map(token => {
+      const priceInfo = prices?.find(p => p.token_symbol === token.symbol);
+      return {
+        ...token,
+        currentPrice: priceInfo ? parseFloat(priceInfo.price_usd || '0') : token.currentPrice || 0,
+      };
+    });
 
     res.json({
       success: true,
-      data: defaultConfig,
+      data: {
+        tokens,
+        globalConfig: {
+          enabled: true,
+        },
+      },
     });
   } catch (error) {
     console.error('Get market cap config error:', error);
@@ -2348,49 +2352,182 @@ router.get('/market-cap/config', async (req: Request, res: Response) => {
 });
 
 /**
- * PUT /api/v1/admin/market-cap/config
- * 更新AI市值调控配置
+ * POST /api/v1/admin/market-cap/tokens
+ * 添加代币到市值管理
  */
-router.put('/market-cap/config', async (req: Request, res: Response) => {
+router.post('/market-cap/tokens', async (req: Request, res: Response) => {
   try {
     const client = getSupabaseClient();
-    
-    const configFields = [
-      'enabled', 'autoAdjust', 'targetMarketCap', 'minPrice', 'maxPrice',
-      'adjustFrequency', 'maxAdjustPercent', 'stopLossPercent', 
-      'takeProfitPercent', 'strategy'
-    ];
+    const {
+      symbol, name, circulatingSupply, targetMarketCap,
+      minPrice, maxPrice, adjustFrequency, maxAdjustPercent,
+      stopLossPercent, takeProfitPercent, strategy
+    } = req.body;
 
-    for (const field of configFields) {
-      if (req.body[field] !== undefined) {
-        const value = typeof req.body[field] === 'object' 
-          ? JSON.stringify(req.body[field]) 
-          : String(req.body[field]);
-        
-        // 检查是否存在
-        const { data: existing } = await client
-          .from('system_config')
-          .select('id')
-          .eq('config_key', `market_cap_${field}`)
-          .maybeSingle();
-
-        if (existing) {
-          await client
-            .from('system_config')
-            .update({ config_value: value, updated_at: new Date().toISOString() })
-            .eq('config_key', `market_cap_${field}`);
-        } else {
-          await client
-            .from('system_config')
-            .insert({ config_key: `market_cap_${field}`, config_value: value });
-        }
-      }
+    if (!symbol) {
+      return res.status(400).json({ success: false, message: '代币符号不能为空' });
     }
 
-    res.json({ success: true, message: '配置更新成功' });
+    // 获取当前价格
+    const { data: priceInfo } = await client
+      .from('token_prices')
+      .select('price_usd')
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+
+    const currentPrice = priceInfo ? parseFloat(priceInfo.price_usd || '0') : 0;
+
+    // 获取现有配置
+    const { data: existingConfig } = await client
+      .from('system_config')
+      .select('*')
+      .eq('config_key', 'market_cap_tokens')
+      .maybeSingle();
+
+    let tokens: any[] = [];
+    if (existingConfig?.config_value) {
+      try {
+        tokens = JSON.parse(existingConfig.config_value);
+      } catch (e) {}
+    }
+
+    // 检查是否已存在
+    if (tokens.find(t => t.symbol === symbol)) {
+      return res.status(400).json({ success: false, message: '该代币已在管理列表中' });
+    }
+
+    // 添加新代币
+    const newToken = {
+      symbol,
+      name: name || symbol,
+      currentPrice,
+      circulatingSupply: circulatingSupply || 1000000000,
+      targetMarketCap: targetMarketCap || 1000000,
+      minPrice: minPrice || 0.001,
+      maxPrice: maxPrice || 1,
+      enabled: false,
+      autoAdjust: true,
+      adjustFrequency: adjustFrequency || 'hourly',
+      maxAdjustPercent: maxAdjustPercent || 5,
+      stopLossPercent: stopLossPercent || 10,
+      takeProfitPercent: takeProfitPercent || 50,
+      strategy: strategy || 'gradual',
+      createdAt: new Date().toISOString(),
+    };
+
+    tokens.push(newToken);
+
+    // 保存配置
+    if (existingConfig) {
+      await client
+        .from('system_config')
+        .update({ config_value: JSON.stringify(tokens), updated_at: new Date().toISOString() })
+        .eq('config_key', 'market_cap_tokens');
+    } else {
+      await client
+        .from('system_config')
+        .insert({ config_key: 'market_cap_tokens', config_value: JSON.stringify(tokens) });
+    }
+
+    res.json({ success: true, data: newToken });
   } catch (error) {
-    console.error('Update market cap config error:', error);
+    console.error('Add market cap token error:', error);
+    res.status(500).json({ success: false, message: '添加代币失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/market-cap/tokens/:symbol
+ * 更新代币市值管理配置
+ */
+router.put('/market-cap/tokens/:symbol', async (req: Request, res: Response) => {
+  try {
+    const { symbol } = req.params;
+    const client = getSupabaseClient();
+
+    // 获取现有配置
+    const { data: existingConfig } = await client
+      .from('system_config')
+      .select('*')
+      .eq('config_key', 'market_cap_tokens')
+      .maybeSingle();
+
+    if (!existingConfig?.config_value) {
+      return res.status(404).json({ success: false, message: '配置不存在' });
+    }
+
+    let tokens: any[] = [];
+    try {
+      tokens = JSON.parse(existingConfig.config_value);
+    } catch (e) {}
+
+    const tokenIndex = tokens.findIndex(t => t.symbol === symbol);
+    if (tokenIndex === -1) {
+      return res.status(404).json({ success: false, message: '代币不存在' });
+    }
+
+    // 更新代币配置
+    tokens[tokenIndex] = {
+      ...tokens[tokenIndex],
+      ...req.body,
+      symbol, // 确保symbol不被修改
+      updatedAt: new Date().toISOString(),
+    };
+
+    // 保存配置
+    await client
+      .from('system_config')
+      .update({ config_value: JSON.stringify(tokens), updated_at: new Date().toISOString() })
+      .eq('config_key', 'market_cap_tokens');
+
+    res.json({ success: true, data: tokens[tokenIndex] });
+  } catch (error) {
+    console.error('Update market cap token error:', error);
     res.status(500).json({ success: false, message: '更新配置失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/admin/market-cap/tokens/:symbol
+ * 从市值管理中移除代币
+ */
+router.delete('/market-cap/tokens/:symbol', async (req: Request, res: Response) => {
+  try {
+    const { symbol } = req.params;
+    const client = getSupabaseClient();
+
+    // 获取现有配置
+    const { data: existingConfig } = await client
+      .from('system_config')
+      .select('*')
+      .eq('config_key', 'market_cap_tokens')
+      .maybeSingle();
+
+    if (!existingConfig?.config_value) {
+      return res.status(404).json({ success: false, message: '配置不存在' });
+    }
+
+    let tokens: any[] = [];
+    try {
+      tokens = JSON.parse(existingConfig.config_value);
+    } catch (e) {}
+
+    const filteredTokens = tokens.filter(t => t.symbol !== symbol);
+    
+    if (filteredTokens.length === tokens.length) {
+      return res.status(404).json({ success: false, message: '代币不存在' });
+    }
+
+    // 保存配置
+    await client
+      .from('system_config')
+      .update({ config_value: JSON.stringify(filteredTokens), updated_at: new Date().toISOString() })
+      .eq('config_key', 'market_cap_tokens');
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Remove market cap token error:', error);
+    res.status(500).json({ success: false, message: '移除代币失败' });
   }
 });
 
@@ -2400,39 +2537,39 @@ router.put('/market-cap/config', async (req: Request, res: Response) => {
  */
 router.get('/market-cap/history', async (req: Request, res: Response) => {
   try {
-    const { limit = 50 } = req.query;
+    const { limit = 50, symbol } = req.query;
     const client = getSupabaseClient();
 
-    // 查询价格调整历史，筛选出与市值调控相关的记录
-    const { data: history, error } = await client
+    // 查询价格调整历史
+    let query = client
       .from('ara_price_history')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(Number(limit));
 
+    if (symbol) {
+      query = query.eq('token_symbol', symbol);
+    }
+
+    const { data: history, error } = await query;
+
     if (error) {
-      // 如果表不存在，返回空数据
       if (error.message?.includes('Could not find')) {
-        return res.json({
-          success: true,
-          data: [],
-        });
+        return res.json({ success: true, data: [] });
       }
       throw error;
     }
 
-    // 计算市值变化（假设流通量10亿）
-    const circulatingSupply = 1000000000;
-    
     res.json({
       success: true,
       data: (history || []).map((h: any) => ({
         id: h.id,
+        symbol: h.token_symbol || 'ARA',
         created_at: h.created_at,
-        old_market_cap: h.old_price ? parseFloat(h.old_price) * circulatingSupply : null,
-        new_market_cap: h.new_price ? parseFloat(h.new_price) * circulatingSupply : null,
+        old_price: h.old_price,
+        new_price: h.new_price,
         price_change_percent: h.price_change_percent,
-        action_type: h.adjustment_type === 'ai_auto' ? 'price_up' : 'price_up', // 简化处理
+        action_type: h.adjustment_type === 'ai_auto' ? 'price_up' : 'price_up',
         trigger_type: h.adjustment_type || 'manual',
         remark: h.reason,
       })),
@@ -2449,25 +2586,27 @@ router.get('/market-cap/history', async (req: Request, res: Response) => {
  */
 router.post('/market-cap/adjust', async (req: Request, res: Response) => {
   try {
-    const { action_type, adjust_percent, remark } = req.body;
+    const { symbol, action_type, adjust_percent, remark } = req.body;
     const client = getSupabaseClient();
 
     if (!action_type || !adjust_percent) {
       return res.status(400).json({ success: false, message: '操作类型和调整幅度不能为空' });
     }
 
-    // 获取当前ARA价格
-    const { data: araPrice } = await client
+    const tokenSymbol = symbol || 'ARA';
+
+    // 获取当前价格
+    const { data: tokenPrice } = await client
       .from('token_prices')
       .select('*')
-      .eq('token_symbol', 'ARA')
+      .eq('token_symbol', tokenSymbol)
       .maybeSingle();
 
-    if (!araPrice) {
-      return res.status(404).json({ success: false, message: 'ARA价格不存在' });
+    if (!tokenPrice) {
+      return res.status(404).json({ success: false, message: '代币价格不存在' });
     }
 
-    const currentPrice = parseFloat(araPrice.price_usd || '0');
+    const currentPrice = parseFloat(tokenPrice.price_usd || '0');
     let newPrice = currentPrice;
     
     // 根据操作类型计算新价格
@@ -2476,7 +2615,6 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
     } else if (action_type === 'price_down') {
       newPrice = currentPrice * (1 - parseFloat(adjust_percent) / 100);
     } else if (action_type === 'buy_wall') {
-      // 买入托底：轻微上调
       newPrice = currentPrice * (1 + parseFloat(adjust_percent) / 100 * 0.5);
     }
 
@@ -2487,7 +2625,7 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
         price_usd: String(newPrice.toFixed(8)),
         updated_at: new Date().toISOString(),
       })
-      .eq('token_symbol', 'ARA');
+      .eq('token_symbol', tokenSymbol);
 
     // 记录历史
     try {
@@ -2495,6 +2633,7 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
         .from('ara_price_history')
         .insert({
           id: `mch_${Date.now()}`,
+          token_symbol: tokenSymbol,
           old_price: String(currentPrice),
           new_price: String(newPrice.toFixed(8)),
           price_change_percent: String(((newPrice - currentPrice) / currentPrice * 100).toFixed(4)),
@@ -2509,6 +2648,7 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
       success: true,
       message: '调整成功',
       data: {
+        symbol: tokenSymbol,
         oldPrice: currentPrice,
         newPrice: newPrice.toFixed(8),
         changePercent: ((newPrice - currentPrice) / currentPrice * 100).toFixed(4),

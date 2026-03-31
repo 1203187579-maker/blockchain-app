@@ -2,103 +2,74 @@ import React, { useState, useEffect } from 'react';
 import {
   Card, Space, Button, Modal, Form, InputNumber, message, Row, Col,
   Statistic, Switch, Table, Tag, Typography, Divider, Spin, Result,
-  Progress, Tooltip, Badge, Input, Select, Timeline, Alert
+  Progress, Tooltip, Input, Select, Alert, Tabs, Badge, List, Empty
 } from 'antd';
 import {
   RobotOutlined, SettingOutlined, HistoryOutlined, ReloadOutlined,
   RiseOutlined, FallOutlined, ThunderboltOutlined, SafetyCertificateOutlined,
   PauseCircleOutlined, PlayCircleOutlined, DollarOutlined, LineChartOutlined,
-  InfoCircleOutlined, WarningOutlined
+  PlusOutlined, DeleteOutlined, EditOutlined, CheckCircleOutlined, CloseCircleOutlined
 } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
 
+// 代币颜色映射
+const TOKEN_COLORS = {
+  'ARA': '#F59E0B',
+  'BTC': '#F7931A',
+  'ETH': '#627EEA',
+  'USDT': '#26A17B',
+  'BNB': '#F0B90B',
+  'SOL': '#00FFA3',
+  'DOGE': '#C2A633',
+};
+
 export default function MarketCap() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // 市值数据
-  const [marketCapData, setMarketCapData] = useState({
-    currentMarketCap: 0,
-    targetMarketCap: 0,
-    circulatingSupply: 0,
-    currentPrice: 0,
-    change24h: 0,
-    progress: 0,
-  });
-
-  // AI调控配置
-  const [aiConfig, setAiConfig] = useState({
-    enabled: false,
-    autoAdjust: true,
-    targetMarketCap: 1000000,
-    minPrice: 0.001,
-    maxPrice: 0.1,
-    adjustFrequency: 'hourly',
-    maxAdjustPercent: 5,
-    stopLossPercent: 10,
-    takeProfitPercent: 50,
-    strategy: 'gradual', // gradual, aggressive, conservative
-  });
-
-  // 调控历史
-  const [adjustmentHistory, setAdjustmentHistory] = useState([]);
+  // 所有可用代币
+  const [allTokens, setAllTokens] = useState([]);
+  
+  // 已配置市值管理的代币列表
+  const [managedTokens, setManagedTokens] = useState([]);
+  
+  // 当前选中的代币
+  const [selectedToken, setSelectedToken] = useState(null);
 
   // 弹窗状态
+  const [addTokenModalVisible, setAddTokenModalVisible] = useState(false);
   const [configModalVisible, setConfigModalVisible] = useState(false);
   const [manualAdjustModalVisible, setManualAdjustModalVisible] = useState(false);
+  const [editingToken, setEditingToken] = useState(null);
+  
+  const [addTokenForm] = Form.useForm();
   const [configForm] = Form.useForm();
   const [manualForm] = Form.useForm();
 
   useEffect(() => {
     fetchData();
-    // 设置定时刷新
-    const interval = setInterval(fetchData, 30000); // 30秒刷新一次
-    return () => clearInterval(interval);
   }, []);
 
   const fetchData = async () => {
     try {
-      // 获取ARA价格和市值数据
+      setLoading(true);
+      
+      // 获取所有代币价格
       const pricesRes = await api.getTokenPrices();
       if (pricesRes?.data) {
-        const ara = pricesRes.data.find(p => p.symbol === 'ARA');
-        if (ara) {
-          // 模拟市值计算 (实际应该从后端获取)
-          const circulatingSupply = 1000000000; // 10亿
-          const currentMarketCap = (ara.price || 0) * circulatingSupply;
-          
-          setMarketCapData({
-            currentMarketCap,
-            targetMarketCap: aiConfig.targetMarketCap,
-            circulatingSupply,
-            currentPrice: ara.price || 0,
-            change24h: ara.change24h || 0,
-            progress: Math.min((currentMarketCap / aiConfig.targetMarketCap) * 100, 100),
-          });
-        }
+        setAllTokens(pricesRes.data);
       }
 
-      // 获取AI调控配置
-      try {
-        const configRes = await api.getMarketCapConfig();
-        if (configRes?.data) {
-          setAiConfig(prev => ({ ...prev, ...configRes.data }));
+      // 获取已配置市值管理的代币
+      const configRes = await api.getMarketCapConfig();
+      if (configRes?.data?.tokens) {
+        setManagedTokens(configRes.data.tokens);
+        if (configRes.data.tokens.length > 0) {
+          setSelectedToken(configRes.data.tokens[0]);
         }
-      } catch (err) {
-        console.log('获取配置失败，使用默认配置');
-      }
-
-      // 获取调控历史
-      try {
-        const historyRes = await api.getMarketCapHistory(20);
-        if (historyRes?.data) {
-          setAdjustmentHistory(historyRes.data);
-        }
-      } catch (err) {
-        console.log('获取历史失败');
       }
 
       setError(null);
@@ -110,27 +81,100 @@ export default function MarketCap() {
     }
   };
 
-  // 保存AI配置
-  const handleSaveConfig = async (values) => {
+  // 添加代币到市值管理
+  const handleAddToken = async (values) => {
     try {
-      const res = await api.updateMarketCapConfig(values);
+      const token = allTokens.find(t => t.symbol === values.symbol);
+      if (!token) {
+        return message.error('代币不存在');
+      }
+
+      // 检查是否已添加
+      if (managedTokens.find(t => t.symbol === values.symbol)) {
+        return message.error('该代币已在管理列表中');
+      }
+
+      const newToken = {
+        symbol: token.symbol,
+        name: token.name || token.symbol,
+        currentPrice: token.price || 0,
+        circulatingSupply: values.circulatingSupply || 1000000000,
+        targetMarketCap: values.targetMarketCap || 1000000,
+        minPrice: values.minPrice || 0.001,
+        maxPrice: values.maxPrice || 1,
+        enabled: false,
+        autoAdjust: true,
+        adjustFrequency: values.adjustFrequency || 'hourly',
+        maxAdjustPercent: values.maxAdjustPercent || 5,
+        stopLossPercent: values.stopLossPercent || 10,
+        takeProfitPercent: values.takeProfitPercent || 50,
+        strategy: values.strategy || 'gradual',
+      };
+
+      // 保存到后端
+      const res = await api.addMarketCapToken(newToken);
       if (res?.success) {
-        message.success('配置保存成功');
-        setAiConfig(prev => ({ ...prev, ...values }));
+        message.success(`已添加 ${token.symbol} 到市值管理`);
+        setAddTokenModalVisible(false);
+        addTokenForm.resetFields();
+        fetchData();
+      }
+    } catch (err) {
+      message.error('添加失败');
+    }
+  };
+
+  // 更新代币配置
+  const handleUpdateConfig = async (values) => {
+    try {
+      const res = await api.updateMarketCapToken(selectedToken.symbol, values);
+      if (res?.success) {
+        message.success('配置更新成功');
         setConfigModalVisible(false);
         fetchData();
       }
     } catch (err) {
-      message.error('保存失败');
+      message.error('更新失败');
     }
   };
 
-  // 手动调整市值
+  // 删除代币
+  const handleRemoveToken = async (symbol) => {
+    try {
+      const res = await api.removeMarketCapToken(symbol);
+      if (res?.success) {
+        message.success('已移除');
+        fetchData();
+      }
+    } catch (err) {
+      message.error('移除失败');
+    }
+  };
+
+  // 切换AI开关
+  const handleToggleAI = async (symbol, enabled) => {
+    try {
+      const res = await api.updateMarketCapToken(symbol, { enabled });
+      if (res?.success) {
+        message.success(enabled ? 'AI调控已启动' : 'AI调控已暂停');
+        fetchData();
+      }
+    } catch (err) {
+      message.error('操作失败');
+    }
+  };
+
+  // 手动调整
   const handleManualAdjust = async (values) => {
     try {
-      const res = await api.manualMarketCapAdjust(values);
+      const res = await api.manualMarketCapAdjust({
+        symbol: selectedToken.symbol,
+        action_type: values.action_type,
+        adjust_percent: values.adjust_percent,
+        remark: values.remark,
+      });
       if (res?.success) {
-        message.success('调整任务已提交');
+        message.success('调整成功');
         setManualAdjustModalVisible(false);
         manualForm.resetFields();
         fetchData();
@@ -140,34 +184,36 @@ export default function MarketCap() {
     }
   };
 
-  // 切换AI开关
-  const handleToggleAI = async (enabled) => {
-    try {
-      const res = await api.updateMarketCapConfig({ enabled });
-      if (res?.success) {
-        setAiConfig(prev => ({ ...prev, enabled }));
-        message.success(enabled ? 'AI调控已启动' : 'AI调控已暂停');
-      }
-    } catch (err) {
-      message.error('操作失败');
-    }
-  };
-
   // 格式化金额
   const formatMoney = (value) => {
+    if (!value) return '$0';
     if (value >= 1000000) {
       return `$${(value / 1000000).toFixed(2)}M`;
     } else if (value >= 1000) {
       return `$${(value / 1000).toFixed(2)}K`;
     }
-    return `$${value?.toFixed(2) || '0'}`;
+    return `$${value.toFixed(2)}`;
   };
 
-  if (loading && !marketCapData.currentMarketCap) {
+  // 计算当前市值
+  const getCurrentMarketCap = (token) => {
+    const price = token.currentPrice || 0;
+    const supply = token.circulatingSupply || 1000000000;
+    return price * supply;
+  };
+
+  // 计算进度
+  const getProgress = (token) => {
+    const current = getCurrentMarketCap(token);
+    const target = token.targetMarketCap || 1000000;
+    return Math.min((current / target) * 100, 100);
+  };
+
+  if (loading && allTokens.length === 0) {
     return (
       <div style={{ textAlign: 'center', padding: 50 }}>
         <Spin size="large" />
-        <div style={{ marginTop: 16, color: '#666' }}>加载AI市值管理数据...</div>
+        <div style={{ marginTop: 16, color: '#666' }}>加载中...</div>
       </div>
     );
   }
@@ -187,71 +233,117 @@ export default function MarketCap() {
     );
   }
 
-  // 历史表格列
-  const historyColumns = [
+  // 代币列表表格列
+  const tokenColumns = [
     {
-      title: '时间',
-      dataIndex: 'created_at',
-      width: 180,
-      render: (v) => v ? new Date(v).toLocaleString() : '-',
+      title: '代币',
+      dataIndex: 'symbol',
+      render: (symbol, record) => (
+        <Space>
+          <div style={{
+            width: 36,
+            height: 36,
+            borderRadius: '50%',
+            background: TOKEN_COLORS[symbol] || '#666',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#fff',
+            fontWeight: 'bold',
+            fontSize: 12
+          }}>
+            {symbol?.slice(0, 2) || '??'}
+          </div>
+          <div>
+            <div style={{ fontWeight: 'bold' }}>{symbol}</div>
+            <Text type="secondary" style={{ fontSize: 12 }}>{record.name || symbol}</Text>
+          </div>
+        </Space>
+      )
     },
     {
-      title: '操作类型',
-      dataIndex: 'action_type',
-      render: (v) => {
-        const colors = {
-          'price_up': 'green',
-          'price_down': 'red',
-          'buy_wall': 'blue',
-          'sell_wall': 'orange',
-          'target_reach': 'gold',
-        };
-        const labels = {
-          'price_up': '拉升价格',
-          'price_down': '下调价格',
-          'buy_wall': '买入托底',
-          'sell_wall': '卖出压制',
-          'target_reach': '目标达成',
-        };
-        return <Tag color={colors[v] || 'default'}>{labels[v] || v}</Tag>;
-      },
+      title: '当前价格',
+      dataIndex: 'currentPrice',
+      render: (price) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>${price?.toFixed(6) || '0'}</span>
     },
     {
-      title: '调整前市值',
-      dataIndex: 'old_market_cap',
-      render: (v) => formatMoney(v),
+      title: '当前市值',
+      render: (_, record) => formatMoney(getCurrentMarketCap(record))
     },
     {
-      title: '调整后市值',
-      dataIndex: 'new_market_cap',
-      render: (v) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>{formatMoney(v)}</span>,
+      title: '目标市值',
+      dataIndex: 'targetMarketCap',
+      render: (v) => formatMoney(v)
     },
     {
-      title: '价格变化',
-      dataIndex: 'price_change_percent',
-      render: (v) => {
-        if (!v) return '-';
-        const val = parseFloat(v);
-        return (
-          <span style={{ color: val >= 0 ? '#52c41a' : '#ff4d4f' }}>
-            {val >= 0 ? <RiseOutlined /> : <FallOutlined />} {val >= 0 ? '+' : ''}{val.toFixed(2)}%
-          </span>
-        );
-      },
+      title: '进度',
+      render: (_, record) => (
+        <Progress 
+          percent={getProgress(record)} 
+          size="small"
+          style={{ width: 100 }}
+          strokeColor={{
+            '0%': '#F59E0B',
+            '100%': '#52c41a',
+          }}
+        />
+      )
     },
     {
-      title: '触发方式',
-      dataIndex: 'trigger_type',
-      render: (v) => (
-        <Tag color={v === 'ai_auto' ? 'blue' : 'purple'}>
-          {v === 'ai_auto' ? '🤖 AI自动' : '👤 手动'}
-        </Tag>
-      ),
+      title: 'AI状态',
+      dataIndex: 'enabled',
+      render: (enabled, record) => (
+        <Switch
+          checked={enabled}
+          onChange={(checked) => handleToggleAI(record.symbol, checked)}
+          checkedChildren={<><RobotOutlined /> ON</>}
+          unCheckedChildren="OFF"
+          size="small"
+        />
+      )
     },
     {
-      title: '备注',
-      dataIndex: 'remark',
-      render: (v) => v || '-',
+      title: '策略',
+      dataIndex: 'strategy',
+      render: (strategy) => {
+        const colors = { conservative: 'green', gradual: 'blue', aggressive: 'red' };
+        const labels = { conservative: '保守', gradual: '稳健', aggressive: '激进' };
+        return <Tag color={colors[strategy] || 'default'}>{labels[strategy] || strategy}</Tag>;
+      }
+    },
+    {
+      title: '操作',
+      render: (_, record) => (
+        <Space size="small">
+          <Button 
+            type="link" 
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => {
+              setSelectedToken(record);
+              configForm.setFieldsValue(record);
+              setConfigModalVisible(true);
+            }}
+          >
+            配置
+          </Button>
+          <Button 
+            type="link" 
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => {
+              Modal.confirm({
+                title: '确认移除',
+                content: `确定要将 ${record.symbol} 从市值管理中移除吗？`,
+                onOk: () => handleRemoveToken(record.symbol),
+              });
+            }}
+          >
+            移除
+          </Button>
+        </Space>
+      )
     },
   ];
 
@@ -264,11 +356,26 @@ export default function MarketCap() {
           AI市值管理
         </Title>
         <Space>
-          <Button icon={<SettingOutlined />} onClick={() => {
-            configForm.setFieldsValue(aiConfig);
-            setConfigModalVisible(true);
-          }}>
-            策略配置
+          <Button 
+            type="primary" 
+            icon={<PlusOutlined />}
+            style={{ background: '#F59E0B', borderColor: '#F59E0B' }}
+            onClick={() => {
+              addTokenForm.setFieldsValue({
+                circulatingSupply: 1000000000,
+                targetMarketCap: 1000000,
+                minPrice: 0.001,
+                maxPrice: 1,
+                adjustFrequency: 'hourly',
+                maxAdjustPercent: 5,
+                stopLossPercent: 10,
+                takeProfitPercent: 50,
+                strategy: 'gradual',
+              });
+              setAddTokenModalVisible(true);
+            }}
+          >
+            添加代币
           </Button>
           <Button icon={<ReloadOutlined />} onClick={fetchData}>
             刷新
@@ -276,258 +383,278 @@ export default function MarketCap() {
         </Space>
       </div>
 
-      {/* AI状态提示 */}
+      {/* 说明 */}
       <Alert
-        message={
-          <Space>
-            {aiConfig.enabled ? (
-              <>
-                <Badge status="processing" />
-                <Text>AI市值调控运行中</Text>
-                <Text type="secondary">| 策略: {aiConfig.strategy === 'gradual' ? '稳健型' : aiConfig.strategy === 'aggressive' ? '激进型' : '保守型'}</Text>
-              </>
-            ) : (
-              <>
-                <Badge status="warning" />
-                <Text>AI市值调控已暂停</Text>
-              </>
-            )}
-          </Space>
-        }
-        type={aiConfig.enabled ? 'info' : 'warning'}
+        message="功能说明"
+        description="添加需要AI市值管理的代币，配置目标市值和调控策略后，系统将自动调整价格以维持市值稳定。"
+        type="info"
+        showIcon
         style={{ marginBottom: 24 }}
-        action={
-          <Switch
-            checked={aiConfig.enabled}
-            onChange={handleToggleAI}
-            checkedChildren={<><RobotOutlined /> 运行中</>}
-            unCheckedChildren={<><PauseCircleOutlined /> 已暂停</>}
-          />
-        }
       />
 
-      {/* 市值概览卡片 */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card style={{ borderRadius: 12 }}>
-            <Statistic
-              title={<Text type="secondary">当前市值</Text>}
-              value={marketCapData.currentMarketCap}
-              formatter={(value) => formatMoney(value)}
-              valueStyle={{ color: '#F59E0B', fontWeight: 'bold', fontSize: 28 }}
-              prefix={<DollarOutlined />}
-            />
-            <div style={{ marginTop: 8 }}>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                24h: 
-                <span style={{ 
-                  color: marketCapData.change24h >= 0 ? '#52c41a' : '#ff4d4f',
-                  marginLeft: 4 
-                }}>
-                  {marketCapData.change24h >= 0 ? '+' : ''}{marketCapData.change24h}%
-                </span>
-              </Text>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card style={{ borderRadius: 12 }}>
-            <Statistic
-              title={<Text type="secondary">目标市值</Text>}
-              value={aiConfig.targetMarketCap}
-              formatter={(value) => formatMoney(value)}
-              valueStyle={{ color: '#1890ff', fontWeight: 'bold', fontSize: 28 }}
-              prefix={<LineChartOutlined />}
-            />
-            <div style={{ marginTop: 8 }}>
-              <Progress 
-                percent={marketCapData.progress} 
-                size="small"
-                strokeColor={{
-                  '0%': '#F59E0B',
-                  '100%': '#52c41a',
-                }}
-                format={(percent) => `${percent?.toFixed(1)}%`}
-              />
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card style={{ borderRadius: 12 }}>
-            <Statistic
-              title={<Text type="secondary">当前价格</Text>}
-              value={marketCapData.currentPrice}
-              precision={6}
-              prefix="$"
-              valueStyle={{ fontWeight: 'bold', fontSize: 28 }}
-            />
-            <div style={{ marginTop: 8 }}>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                价格区间: ${aiConfig.minPrice} - ${aiConfig.maxPrice}
-              </Text>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card style={{ borderRadius: 12 }}>
-            <Statistic
-              title={<Text type="secondary">流通供应</Text>}
-              value={marketCapData.circulatingSupply}
-              formatter={(value) => `${(value / 1000000).toFixed(0)}M`}
-              valueStyle={{ fontWeight: 'bold', fontSize: 28 }}
-            />
-            <div style={{ marginTop: 8 }}>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                ARA 代币
-              </Text>
-            </div>
-          </Card>
-        </Col>
-      </Row>
+      {managedTokens.length === 0 ? (
+        <Card style={{ borderRadius: 12, textAlign: 'center', padding: 40 }}>
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              <span>
+                暂无管理中的代币
+                <br />
+                <Text type="secondary">点击上方"添加代币"按钮开始配置</Text>
+              </span>
+            }
+          />
+        </Card>
+      ) : (
+        <>
+          {/* 代币概览卡片 */}
+          <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+            {managedTokens.map(token => (
+              <Col xs={24} sm={12} lg={6} key={token.symbol}>
+                <Card 
+                  style={{ 
+                    borderRadius: 12,
+                    cursor: 'pointer',
+                    border: selectedToken?.symbol === token.symbol ? '2px solid #F59E0B' : undefined,
+                  }}
+                  onClick={() => setSelectedToken(token)}
+                  hoverable
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <Space>
+                      <div style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: '50%',
+                        background: TOKEN_COLORS[token.symbol] || '#666',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#fff',
+                        fontWeight: 'bold',
+                        fontSize: 10
+                      }}>
+                        {token.symbol?.slice(0, 2) || '??'}
+                      </div>
+                      <Text strong>{token.symbol}</Text>
+                    </Space>
+                    <Badge status={token.enabled ? 'processing' : 'default'} text={token.enabled ? '运行中' : '已暂停'} />
+                  </div>
+                  <Statistic
+                    value={getCurrentMarketCap(token)}
+                    formatter={(value) => formatMoney(value)}
+                    valueStyle={{ fontSize: 20, fontWeight: 'bold', color: '#F59E0B' }}
+                    prefix={<DollarOutlined />}
+                  />
+                  <Progress 
+                    percent={getProgress(token)} 
+                    size="small"
+                    showInfo={false}
+                    style={{ marginTop: 8 }}
+                  />
+                </Card>
+              </Col>
+            ))}
+          </Row>
 
-      {/* 策略状态 & 操作 */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col xs={24} lg={12}>
-          <Card 
-            title={<><SafetyCertificateOutlined /> 调控参数</>}
-            style={{ borderRadius: 12 }}
-          >
-            <Row gutter={[16, 16]}>
-              <Col span={12}>
-                <Text type="secondary">单次最大调整</Text>
-                <div style={{ fontSize: 20, fontWeight: 'bold', color: '#F59E0B' }}>
-                  {aiConfig.maxAdjustPercent}%
-                </div>
-              </Col>
-              <Col span={12}>
-                <Text type="secondary">调整频率</Text>
-                <div style={{ fontSize: 20, fontWeight: 'bold' }}>
-                  {aiConfig.adjustFrequency === 'hourly' ? '每小时' : 
-                   aiConfig.adjustFrequency === 'daily' ? '每日' : '实时'}
-                </div>
-              </Col>
-              <Col span={12}>
-                <Text type="secondary">止损线</Text>
-                <div style={{ fontSize: 20, fontWeight: 'bold', color: '#ff4d4f' }}>
-                  -{aiConfig.stopLossPercent}%
-                </div>
-              </Col>
-              <Col span={12}>
-                <Text type="secondary">止盈线</Text>
-                <div style={{ fontSize: 20, fontWeight: 'bold', color: '#52c41a' }}>
-                  +{aiConfig.takeProfitPercent}%
-                </div>
-              </Col>
-            </Row>
+          {/* 代币列表 */}
+          <Card style={{ borderRadius: 12 }}>
+            <Table
+              columns={tokenColumns}
+              dataSource={managedTokens}
+              rowKey="symbol"
+              pagination={false}
+              onRow={(record) => ({
+                onClick: () => setSelectedToken(record),
+                style: { 
+                  cursor: 'pointer',
+                  background: selectedToken?.symbol === record.symbol ? '#fffbe6' : undefined,
+                }
+              })}
+            />
           </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card 
-            title={<><ThunderboltOutlined /> 快速操作</>}
-            style={{ borderRadius: 12 }}
-          >
-            <Space direction="vertical" style={{ width: '100%' }} size="middle">
-              <Button 
-                type="primary" 
-                block 
-                size="large"
-                icon={<RiseOutlined />}
-                style={{ background: '#52c41a', borderColor: '#52c41a' }}
-                onClick={() => {
-                  manualForm.setFieldsValue({ action_type: 'price_up', adjust_percent: 2 });
-                  setManualAdjustModalVisible(true);
-                }}
-              >
-                手动拉升
-              </Button>
-              <Button 
-                block 
-                size="large"
-                icon={<FallOutlined />}
-                danger
-                onClick={() => {
-                  manualForm.setFieldsValue({ action_type: 'price_down', adjust_percent: 2 });
-                  setManualAdjustModalVisible(true);
-                }}
-              >
-                手动下调
-              </Button>
-              <Button 
-                block 
-                size="large"
-                icon={<SettingOutlined />}
-                onClick={() => {
-                  configForm.setFieldsValue(aiConfig);
-                  setConfigModalVisible(true);
-                }}
-              >
-                修改策略
-              </Button>
-            </Space>
-          </Card>
-        </Col>
-      </Row>
 
-      {/* 调控历史 */}
-      <Card 
-        title={<><HistoryOutlined /> 调控历史</>}
-        style={{ borderRadius: 12 }}
-        extra={
-          <Text type="secondary">
-            最近 {adjustmentHistory.length} 条记录
-          </Text>
-        }
-      >
-        <Table
-          columns={historyColumns}
-          dataSource={adjustmentHistory}
-          rowKey="id"
-          pagination={{ pageSize: 10 }}
-          locale={{ emptyText: '暂无调控记录' }}
-        />
-      </Card>
+          {/* 选中代币的详细操作 */}
+          {selectedToken && (
+            <Card 
+              title={
+                <Space>
+                  <div style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: '50%',
+                    background: TOKEN_COLORS[selectedToken.symbol] || '#666',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#fff',
+                    fontWeight: 'bold',
+                    fontSize: 10
+                  }}>
+                    {selectedToken.symbol?.slice(0, 2) || '??'}
+                  </div>
+                  {selectedToken.symbol} 详细操作
+                </Space>
+              }
+              style={{ borderRadius: 12, marginTop: 24 }}
+              extra={
+                <Space>
+                  <Button 
+                    type="primary" 
+                    icon={<RiseOutlined />}
+                    style={{ background: '#52c41a', borderColor: '#52c41a' }}
+                    onClick={() => {
+                      manualForm.setFieldsValue({ action_type: 'price_up', adjust_percent: 2 });
+                      setManualAdjustModalVisible(true);
+                    }}
+                  >
+                    手动拉升
+                  </Button>
+                  <Button 
+                    danger
+                    icon={<FallOutlined />}
+                    onClick={() => {
+                      manualForm.setFieldsValue({ action_type: 'price_down', adjust_percent: 2 });
+                      setManualAdjustModalVisible(true);
+                    }}
+                  >
+                    手动下调
+                  </Button>
+                  <Button 
+                    icon={<SettingOutlined />}
+                    onClick={() => {
+                      configForm.setFieldsValue(selectedToken);
+                      setConfigModalVisible(true);
+                    }}
+                  >
+                    配置参数
+                  </Button>
+                </Space>
+              }
+            >
+              <Row gutter={[24, 16]}>
+                <Col span={6}>
+                  <Text type="secondary">当前价格</Text>
+                  <div style={{ fontSize: 20, fontWeight: 'bold' }}>${selectedToken.currentPrice?.toFixed(6) || '0'}</div>
+                </Col>
+                <Col span={6}>
+                  <Text type="secondary">当前市值</Text>
+                  <div style={{ fontSize: 20, fontWeight: 'bold', color: '#F59E0B' }}>{formatMoney(getCurrentMarketCap(selectedToken))}</div>
+                </Col>
+                <Col span={6}>
+                  <Text type="secondary">目标市值</Text>
+                  <div style={{ fontSize: 20, fontWeight: 'bold' }}>{formatMoney(selectedToken.targetMarketCap)}</div>
+                </Col>
+                <Col span={6}>
+                  <Text type="secondary">流通量</Text>
+                  <div style={{ fontSize: 20, fontWeight: 'bold' }}>{(selectedToken.circulatingSupply / 1000000).toFixed(0)}M</div>
+                </Col>
+                <Col span={6}>
+                  <Text type="secondary">单次最大调整</Text>
+                  <div style={{ fontSize: 20, fontWeight: 'bold', color: '#F59E0B' }}>{selectedToken.maxAdjustPercent}%</div>
+                </Col>
+                <Col span={6}>
+                  <Text type="secondary">调整频率</Text>
+                  <div style={{ fontSize: 20, fontWeight: 'bold' }}>
+                    {selectedToken.adjustFrequency === 'hourly' ? '每小时' : 
+                     selectedToken.adjustFrequency === 'daily' ? '每日' : '实时'}
+                  </div>
+                </Col>
+                <Col span={6}>
+                  <Text type="secondary">止损线</Text>
+                  <div style={{ fontSize: 20, fontWeight: 'bold', color: '#ff4d4f' }}>-{selectedToken.stopLossPercent}%</div>
+                </Col>
+                <Col span={6}>
+                  <Text type="secondary">止盈线</Text>
+                  <div style={{ fontSize: 20, fontWeight: 'bold', color: '#52c41a' }}>+{selectedToken.takeProfitPercent}%</div>
+                </Col>
+              </Row>
+            </Card>
+          )}
+        </>
+      )}
 
-      {/* 策略配置弹窗 */}
+      {/* 添加代币弹窗 */}
       <Modal
-        title={<><SettingOutlined /> AI市值调控策略配置</>}
-        open={configModalVisible}
-        onCancel={() => setConfigModalVisible(false)}
+        title={<><PlusOutlined /> 添加代币到市值管理</>}
+        open={addTokenModalVisible}
+        onCancel={() => setAddTokenModalVisible(false)}
         footer={null}
         width={600}
       >
         <Form 
-          form={configForm} 
-          onFinish={handleSaveConfig} 
+          form={addTokenForm} 
+          onFinish={handleAddToken} 
           layout="vertical"
-          initialValues={aiConfig}
         >
-          <Alert
-            message="配置说明"
-            description="AI将根据目标市值和当前市场情况，自动调整ARA价格以维持市值稳定。"
-            type="info"
-            showIcon
-            style={{ marginBottom: 16 }}
-          />
-
-          <Form.Item name="targetMarketCap" label="目标市值 ($)" rules={[{ required: true }]}>
-            <InputNumber 
-              style={{ width: '100%' }} 
-              min={10000} 
-              max={10000000000}
-              formatter={value => `$${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-              parser={value => value.replace(/\$\s?|(,*)/g, '')}
-            />
+          <Form.Item name="symbol" label="选择代币" rules={[{ required: true }]}>
+            <Select 
+              placeholder="请选择要管理的代币"
+              showSearch
+              filterOption={(input, option) => 
+                option.children?.toString().toLowerCase().includes(input.toLowerCase())
+              }
+            >
+              {allTokens
+                .filter(t => !managedTokens.find(m => m.symbol === t.symbol))
+                .map(token => (
+                  <Option key={token.symbol} value={token.symbol}>
+                    <Space>
+                      <div style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: '50%',
+                        background: TOKEN_COLORS[token.symbol] || '#666',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#fff',
+                        fontWeight: 'bold',
+                        fontSize: 8
+                      }}>
+                        {token.symbol?.slice(0, 2)}
+                      </div>
+                      {token.symbol} - {token.name || token.symbol}
+                      <Text type="secondary">(${token.price?.toFixed(6) || '0'})</Text>
+                    </Space>
+                  </Option>
+                ))
+              }
+            </Select>
           </Form.Item>
 
           <Row gutter={16}>
             <Col span={12}>
+              <Form.Item name="circulatingSupply" label="流通供应量" rules={[{ required: true }]}>
+                <InputNumber 
+                  style={{ width: '100%' }} 
+                  min={1} 
+                  formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  parser={value => value.replace(/\,/g, '')}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="targetMarketCap" label="目标市值 ($)" rules={[{ required: true }]}>
+                <InputNumber 
+                  style={{ width: '100%' }} 
+                  min={10000} 
+                  formatter={value => `$${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  parser={value => value.replace(/\$\s?|(,*)/g, '')}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
               <Form.Item name="minPrice" label="最低价格 ($)" rules={[{ required: true }]}>
-                <InputNumber style={{ width: '100%' }} min={0.00001} precision={6} />
+                <InputNumber style={{ width: '100%' }} min={0.00001} precision={8} />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="maxPrice" label="最高价格 ($)" rules={[{ required: true }]}>
-                <InputNumber style={{ width: '100%' }} min={0.00001} precision={6} />
+                <InputNumber style={{ width: '100%' }} min={0.00001} precision={8} />
               </Form.Item>
             </Col>
           </Row>
@@ -555,7 +682,7 @@ export default function MarketCap() {
             </Select>
           </Form.Item>
 
-          <Form.Item name="adjustFrequency" label="调整频率" rules={[{ required: true }]}>
+          <Form.Item name="adjustFrequency" label="调整频率">
             <Select>
               <Option value="realtime">实时 (每分钟检测)</Option>
               <Option value="hourly">每小时</Option>
@@ -563,31 +690,122 @@ export default function MarketCap() {
             </Select>
           </Form.Item>
 
-          <Form.Item name="maxAdjustPercent" label="单次最大调整比例 (%)" rules={[{ required: true }]}>
-            <InputNumber style={{ width: '100%' }} min={0.1} max={20} precision={1} />
-          </Form.Item>
+          <Row gutter={16}>
+            <Col span={8}>
+              <Form.Item name="maxAdjustPercent" label="单次最大调整 (%)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={0.1} max={20} precision={1} />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="stopLossPercent" label="止损线 (%)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={1} max={50} precision={1} />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="takeProfitPercent" label="止盈线 (%)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={1} max={100} precision={1} />
+              </Form.Item>
+            </Col>
+          </Row>
 
+          <Divider />
+
+          <Form.Item>
+            <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
+              <Button onClick={() => setAddTokenModalVisible(false)}>取消</Button>
+              <Button type="primary" htmlType="submit" style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
+                添加代币
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* 配置参数弹窗 */}
+      <Modal
+        title={<><SettingOutlined /> 配置参数 - {selectedToken?.symbol}</>}
+        open={configModalVisible}
+        onCancel={() => setConfigModalVisible(false)}
+        footer={null}
+        width={600}
+      >
+        <Form 
+          form={configForm} 
+          onFinish={handleUpdateConfig} 
+          layout="vertical"
+        >
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="stopLossPercent" label="止损线 (%)" rules={[{ required: true }]}>
+              <Form.Item name="circulatingSupply" label="流通供应量" rules={[{ required: true }]}>
                 <InputNumber 
                   style={{ width: '100%' }} 
                   min={1} 
-                  max={50} 
-                  precision={1}
-                  addonBefore="-"
+                  formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  parser={value => value.replace(/\,/g, '')}
                 />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="takeProfitPercent" label="止盈线 (%)" rules={[{ required: true }]}>
+              <Form.Item name="targetMarketCap" label="目标市值 ($)" rules={[{ required: true }]}>
                 <InputNumber 
                   style={{ width: '100%' }} 
-                  min={1} 
-                  max={100} 
-                  precision={1}
-                  addonBefore="+"
+                  min={10000} 
+                  formatter={value => `$${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  parser={value => value.replace(/\$\s?|(,*)/g, '')}
                 />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="minPrice" label="最低价格 ($)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={0.00001} precision={8} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="maxPrice" label="最高价格 ($)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={0.00001} precision={8} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item name="strategy" label="调控策略" rules={[{ required: true }]}>
+            <Select>
+              <Option value="conservative">
+                <Space><SafetyCertificateOutlined style={{ color: '#52c41a' }} /> 保守型</Space>
+              </Option>
+              <Option value="gradual">
+                <Space><LineChartOutlined style={{ color: '#1890ff' }} /> 稳健型</Space>
+              </Option>
+              <Option value="aggressive">
+                <Space><ThunderboltOutlined style={{ color: '#ff4d4f' }} /> 激进型</Space>
+              </Option>
+            </Select>
+          </Form.Item>
+
+          <Form.Item name="adjustFrequency" label="调整频率">
+            <Select>
+              <Option value="realtime">实时</Option>
+              <Option value="hourly">每小时</Option>
+              <Option value="daily">每日</Option>
+            </Select>
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col span={8}>
+              <Form.Item name="maxAdjustPercent" label="单次最大调整 (%)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={0.1} max={20} precision={1} />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="stopLossPercent" label="止损线 (%)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={1} max={50} precision={1} />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="takeProfitPercent" label="止盈线 (%)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={1} max={100} precision={1} />
               </Form.Item>
             </Col>
           </Row>
@@ -607,7 +825,7 @@ export default function MarketCap() {
 
       {/* 手动调整弹窗 */}
       <Modal
-        title={<><ThunderboltOutlined /> 手动市值调整</>}
+        title={<><ThunderboltOutlined /> 手动调整 - {selectedToken?.symbol}</>}
         open={manualAdjustModalVisible}
         onCancel={() => setManualAdjustModalVisible(false)}
         footer={null}

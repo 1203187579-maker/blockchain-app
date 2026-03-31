@@ -116,4 +116,12 @@ export const getMarketCapHistory = (limit = 50) =>
 export const manualMarketCapAdjust = (data) => 
   api.post('/admin/market-cap/adjust', data);
 
+// 多代币市值管理
+export const addMarketCapToken = (data) => 
+  api.post('/admin/market-cap/tokens', data);
+export const updateMarketCapToken = (symbol, data) => 
+  api.put(`/admin/market-cap/tokens/${symbol}`, data);
+export const removeMarketCapToken = (symbol) => 
+  api.delete(`/admin/market-cap/tokens/${symbol}`);
+
 export default api;
