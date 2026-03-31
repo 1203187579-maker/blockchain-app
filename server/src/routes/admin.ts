@@ -1674,16 +1674,31 @@ router.put('/prices/:symbol', async (req: Request, res: Response) => {
     
     const client = getSupabaseClient();
     
+    // 获取当前价格和开盘价
+    const { data: priceData } = await client
+      .from('token_prices')
+      .select('price_usd, open_24h')
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+    
+    const newPrice = parseFloat(price);
+    const openPrice = priceData?.open_24h ? parseFloat(priceData.open_24h) : newPrice;
+    
+    // 计算涨跌幅（如果未提供）
+    const calculatedChange24h = change24h !== undefined 
+      ? parseFloat(change24h) 
+      : (openPrice > 0 ? ((newPrice - openPrice) / openPrice) * 100 : 0);
+    
     await client
       .from('token_prices')
       .update({ 
         price_usd: String(price), 
-        change_24h: String(change24h),
+        change_24h: String(calculatedChange24h.toFixed(4)),
         updated_at: new Date().toISOString() 
       })
       .eq('token_symbol', symbol);
     
-    res.json({ success: true, message: '价格更新成功' });
+    res.json({ success: true, message: '价格更新成功', data: { change24h: calculatedChange24h } });
   } catch (error) {
     console.error('Failed to update price:', error);
     res.status(500).json({ success: false, message: '更新失败' });
@@ -2860,6 +2875,7 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
     }
 
     const currentPrice = parseFloat(tokenPrice.price_usd || '0');
+    const openPrice = tokenPrice.open_24h ? parseFloat(tokenPrice.open_24h) : currentPrice;
     let newPrice = currentPrice;
     
     // 根据操作类型计算新价格
@@ -2871,11 +2887,16 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
       newPrice = currentPrice * (1 + parseFloat(adjust_percent) / 100 * 0.5);
     }
 
+    // 计算涨跌幅
+    const change24h = openPrice > 0 ? ((newPrice - openPrice) / openPrice) * 100 : 0;
+
     // 更新价格
     await client
       .from('token_prices')
       .update({
         price_usd: String(newPrice.toFixed(8)),
+        open_24h: openPrice.toFixed(8),
+        change_24h: change24h.toFixed(4),
         updated_at: new Date().toISOString(),
       })
       .eq('token_symbol', tokenSymbol);
@@ -2905,6 +2926,7 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
         oldPrice: currentPrice,
         newPrice: newPrice.toFixed(8),
         changePercent: ((newPrice - currentPrice) / currentPrice * 100).toFixed(4),
+        change24h: change24h.toFixed(2),
       },
     });
   } catch (error) {
