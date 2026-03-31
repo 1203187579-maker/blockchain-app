@@ -15,7 +15,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
-import { getBaseUrl } from '@/services/api';
+import { getBaseUrl, assetApi, walletApi } from '@/services/api';
 import { createStyles } from './styles';
 import { confirm, alert } from '@/utils/alert';
 
@@ -26,9 +26,13 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
-  const { user, referralStats, isLoading: authLoading, logout, refreshUser } = useAuth();
+  const { user, referralStats, isLoading: authLoading, logout, refreshUser, wallet: authWallet } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [kycStatus, setKycStatus] = useState<KYCStatusType>('none');
+  
+  // 资产数据
+  const [totalValueUsd, setTotalValueUsd] = useState<string>('0');
+  const [walletAddress, setWalletAddress] = useState<string>('');
 
   // 菜单项
   const MENU_ITEMS = [
@@ -70,11 +74,43 @@ export default function ProfileScreen() {
     }
   }, [user]);
 
-  // 页面聚焦时刷新KYC状态
+  // 加载资产数据
+  const loadAssetData = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      const [assetsResult, walletsResult] = await Promise.all([
+        assetApi.getList(),
+        walletApi.getList(),
+      ]);
+
+      if (assetsResult.success && assetsResult.data) {
+        setTotalValueUsd(assetsResult.data.total_value_usd || '0');
+      }
+      if (walletsResult.success && walletsResult.data && walletsResult.data.wallets && walletsResult.data.wallets.length > 0) {
+        const addr = walletsResult.data.wallets[0].address;
+        setWalletAddress(`${addr.slice(0, 6)}...${addr.slice(-4)}`);
+      } else if (authWallet) {
+        const addr = authWallet.address;
+        setWalletAddress(`${addr.slice(0, 6)}...${addr.slice(-4)}`);
+      }
+    } catch (error) {
+      console.error('Load asset data error:', error);
+    }
+  }, [user, authWallet]);
+
+  // 计算总资产
+  const totalBalance = useMemo(() => {
+    const value = parseFloat(totalValueUsd);
+    return isNaN(value) ? 0 : value;
+  }, [totalValueUsd]);
+
+  // 页面聚焦时刷新数据
   useFocusEffect(
     useCallback(() => {
       fetchKYCStatus();
-    }, [fetchKYCStatus])
+      loadAssetData();
+    }, [fetchKYCStatus, loadAssetData])
   );
 
   const onRefresh = async () => {
@@ -82,6 +118,7 @@ export default function ProfileScreen() {
     await Promise.all([
       refreshUser(),
       fetchKYCStatus(),
+      loadAssetData(),
     ]);
     setRefreshing(false);
   };
@@ -168,23 +205,50 @@ export default function ProfileScreen() {
           </ThemedText>
         </View>
 
-        {/* Profile Card */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <FontAwesome6 name="user" size={32} color="#F59E0B" />
-          </View>
-          <ThemedText variant="title" style={styles.nickname}>
-            {user.nickname || t('profile.defaultNickname')}
-          </ThemedText>
-          <ThemedText variant="small" style={styles.phone}>
-            {user.wallet_address || user.phone || t('profile.defaultNickname')}
-          </ThemedText>
-          <TouchableOpacity style={styles.referralCode} onPress={handleCopyReferralCode}>
-            <ThemedText variant="smallMedium" style={styles.referralCodeText}>
-              {t('profile.referralCode')}: {user.referral_code}
+        {/* Asset Card - Orange Background */}
+        <TouchableOpacity 
+          style={styles.assetCard}
+          onPress={() => router.push('/wallet')}
+          activeOpacity={0.8}
+        >
+          <View style={styles.assetCardHeader}>
+            <ThemedText variant="label" style={styles.totalAssetLabel}>
+              {t('home.totalAssets')}
             </ThemedText>
-            <FontAwesome6 name="copy" size={12} color="#F59E0B" />
-          </TouchableOpacity>
+            <View style={styles.chainTag}>
+              <View style={styles.chainDot} />
+              <ThemedText variant="captionMedium" style={styles.chainText}>
+                BoostAra
+              </ThemedText>
+            </View>
+          </View>
+          <ThemedText variant="statLarge" style={styles.totalBalance}>
+            ${totalBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+          </ThemedText>
+          <View style={styles.walletAddress}>
+            <ThemedText variant="small" style={styles.walletAddressText}>
+              {walletAddress || '0x1234...5678'}
+            </ThemedText>
+            <FontAwesome6 name="chevron-right" size={14} color="rgba(0,0,0,0.6)" />
+          </View>
+        </TouchableOpacity>
+
+        {/* User Info Row */}
+        <View style={styles.userInfoRow}>
+          <View style={styles.avatar}>
+            <FontAwesome6 name="user" size={20} color="#F59E0B" />
+          </View>
+          <View style={styles.userInfoText}>
+            <ThemedText variant="title" style={styles.nickname}>
+              {user.nickname || t('profile.defaultNickname')}
+            </ThemedText>
+            <TouchableOpacity style={styles.referralCode} onPress={handleCopyReferralCode}>
+              <ThemedText variant="caption" style={styles.referralCodeText}>
+                {t('profile.referralCode')}: {user.referral_code}
+              </ThemedText>
+              <FontAwesome6 name="copy" size={10} color="#F59E0B" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Stats Card */}

@@ -23,47 +23,104 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '700',
     },
     
-    // Profile Card
-    profileCard: {
-      backgroundColor: '#111827',
+    // Asset Card (Orange gradient background)
+    assetCard: {
+      backgroundColor: '#F59E0B',
       borderRadius: BorderRadius.xl,
       padding: Spacing.xl,
-      marginBottom: Spacing.xl,
+      marginBottom: Spacing.lg,
+      ...Platform.select({
+        web: {
+          boxShadow: '0px 4px 20px rgba(245,158,11,0.3)',
+        },
+        default: {
+          shadowColor: '#F59E0B',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.3,
+          shadowRadius: 20,
+          elevation: 8,
+        },
+      }),
+    },
+    assetCardHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginBottom: Spacing.md,
+    },
+    totalAssetLabel: {
+      color: 'rgba(0,0,0,0.7)',
+      fontSize: 14,
+      fontWeight: '500',
+    },
+    chainTag: {
+      flexDirection: 'row',
       alignItems: 'center',
+      backgroundColor: 'rgba(139,69,19,0.4)',
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.full,
+      gap: Spacing.xs,
+    },
+    chainDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: '#22C55E',
+    },
+    chainText: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: '500',
+    },
+    totalBalance: {
+      color: '#000000',
+      fontSize: 36,
+      fontWeight: '700',
+      marginBottom: Spacing.lg,
+    },
+    walletAddress: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+    },
+    walletAddressText: {
+      color: 'rgba(0,0,0,0.7)',
+      fontSize: 14,
+    },
+    
+    // User info below asset card
+    userInfoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: Spacing.xl,
+      gap: Spacing.md,
     },
     avatar: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
+      width: 48,
+      height: 48,
+      borderRadius: 24,
       backgroundColor: 'rgba(245,158,11,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: Spacing.lg,
+    },
+    userInfoText: {
+      flex: 1,
     },
     nickname: {
       color: '#FFFFFF',
-      fontSize: 18,
+      fontSize: 16,
       fontWeight: '600',
-      marginBottom: Spacing.xs,
-    },
-    phone: {
-      color: '#6B7280',
-      fontSize: 14,
-      marginBottom: Spacing.lg,
+      marginBottom: 2,
     },
     referralCode: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: 'rgba(245,158,11,0.1)',
-      paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.md,
-      borderRadius: BorderRadius.lg,
+      gap: Spacing.xs,
     },
     referralCodeText: {
-      color: '#F59E0B',
-      fontSize: 14,
-      fontWeight: '500',
-      marginRight: Spacing.sm,
+      color: '#9CA3AF',
+      fontSize: 12,
     },
     
     // Stats Card
