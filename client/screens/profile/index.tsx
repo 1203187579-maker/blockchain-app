@@ -36,7 +36,6 @@ export default function ProfileScreen() {
 
   // 菜单项
   const MENU_ITEMS = [
-    { icon: 'wallet', label: t('wallet.title'), route: '/wallet' },
     { icon: 'money-bill-transfer', label: t('profile.bindPhone'), route: '/payment-info' },
     { icon: 'book-open', label: t('profile.help'), route: '/education' },
     { icon: 'clock-rotate-left', label: t('assets.history'), route: '/transactions' },
