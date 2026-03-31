@@ -42,6 +42,18 @@ interface KLineData {
   volume: number;
 }
 
+interface TradeHistoryItem {
+  id: string;
+  trade_type: 'buy' | 'sell';
+  base_currency: string;
+  quote_currency: string;
+  amount: string;
+  price: string;
+  total_value: string;
+  status: string;
+  created_at: string;
+}
+
 // 代币信息映射
 const TOKEN_INFO: Record<string, { name: string; icon: string }> = {
   'ARA': { name: 'Ara Token', icon: 'gem' },
@@ -68,6 +80,10 @@ export default function CoinDetailScreen() {
   const [usdtBalance, setUsdtBalance] = useState(0);
   const [coinBalance, setCoinBalance] = useState(0);
   const [isTradingEnabled, setIsTradingEnabled] = useState(true);
+  
+  // 交易历史
+  const [tradeHistory, setTradeHistory] = useState<TradeHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   // 获取价格数据
   const fetchPriceData = async () => {
@@ -127,6 +143,25 @@ export default function CoinDetailScreen() {
     }
   };
 
+  // 获取交易历史
+  const fetchTradeHistory = async () => {
+    setHistoryLoading(true);
+    try {
+      const result = await tradeApi.getHistory(20, 0);
+      if (result.success && result.data) {
+        // 只显示当前币种的交易记录
+        const filtered = (result.data as TradeHistoryItem[]).filter(
+          item => item.base_currency === symbol
+        );
+        setTradeHistory(filtered);
+      }
+    } catch (error) {
+      console.error('获取交易历史失败:', error);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   // 处理交易（使用封装的API，自动携带token）
   const handleTrade = async (type: 'buy' | 'sell', amount: number, price: number) => {
     try {
@@ -139,8 +174,9 @@ export default function CoinDetailScreen() {
       
       if (result.success) {
         Alert.alert('成功', `${type === 'buy' ? '买入' : '卖出'}成功`);
-        // 刷新余额
+        // 刷新余额和历史
         fetchUserBalance();
+        fetchTradeHistory();
         return;
       } else {
         throw new Error(result.error || '交易失败');
@@ -159,6 +195,7 @@ export default function CoinDetailScreen() {
         fetchKlineData(),
         fetchTradeConfig(),
         fetchUserBalance(),
+        fetchTradeHistory(),
       ]);
       setLoading(false);
     };
@@ -170,6 +207,7 @@ export default function CoinDetailScreen() {
     useCallback(() => {
       fetchPriceData();
       fetchUserBalance();
+      fetchTradeHistory();
     }, [symbol])
   );
 
@@ -196,6 +234,19 @@ export default function CoinDetailScreen() {
     if (volume >= 1e6) return `${(volume / 1e6).toFixed(2)}M`;
     if (volume >= 1e3) return `${(volume / 1e3).toFixed(2)}K`;
     return volume.toFixed(2);
+  };
+
+  // 格式化时间
+  const formatTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    
+    if (diffMins < 1) return '刚刚';
+    if (diffMins < 60) return `${diffMins}分钟前`;
+    if (diffMins < 1440) return `${Math.floor(diffMins / 60)}小时前`;
+    return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
   };
 
   // 从K线数据提取收盘价用于动态图表
@@ -271,6 +322,52 @@ export default function CoinDetailScreen() {
             <Text style={styles.statValue}>${formatVolume(priceData?.volume24h)}</Text>
           </View>
         </View>
+
+        {/* 交易历史 */}
+        <View style={styles.historySection}>
+          <View style={styles.historyHeader}>
+            <Text style={styles.historyTitle}>交易记录</Text>
+          </View>
+          
+          {historyLoading ? (
+            <ActivityIndicator size="small" color="#F59E0B" />
+          ) : tradeHistory.length === 0 ? (
+            <View style={styles.historyEmpty}>
+              <FontAwesome6 name="receipt" size={24} color="#4B5563" />
+              <Text style={styles.historyEmptyText}>暂无交易记录</Text>
+            </View>
+          ) : (
+            tradeHistory.map((item) => (
+              <View key={item.id} style={styles.historyItem}>
+                <View style={styles.historyLeft}>
+                  <View style={[
+                    styles.historyTypeBadge,
+                    item.trade_type === 'buy' ? styles.historyTypeBuy : styles.historyTypeSell
+                  ]}>
+                    <Text style={[
+                      styles.historyTypeText,
+                      { color: item.trade_type === 'buy' ? '#22C55E' : '#EF4444' }
+                    ]}>
+                      {item.trade_type === 'buy' ? '买入' : '卖出'}
+                    </Text>
+                  </View>
+                  <Text style={styles.historyAmount}>
+                    {parseFloat(item.amount).toFixed(4)} {item.base_currency}
+                  </Text>
+                </View>
+                <View style={styles.historyRight}>
+                  <Text style={styles.historyPrice}>
+                    ${parseFloat(item.total_value).toFixed(2)}
+                  </Text>
+                  <Text style={styles.historyTime}>{formatTime(item.created_at)}</Text>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+
+        {/* 底部占位，避免被交易按钮遮挡 */}
+        <View style={{ height: 100 }} />
       </ScrollView>
 
       {/* 底部交易按钮 */}

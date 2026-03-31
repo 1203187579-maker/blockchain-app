@@ -108,5 +108,79 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
       color: '#FFFFFF',
     },
+    // 交易历史区域
+    historySection: {
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: Spacing.xl,
+    },
+    historyHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: Spacing.md,
+    },
+    historyTitle: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    historyEmpty: {
+      alignItems: 'center',
+      paddingVertical: Spacing.xl,
+    },
+    historyEmptyText: {
+      fontSize: 14,
+      color: '#6B7280',
+      marginTop: Spacing.sm,
+    },
+    historyItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderRadius: BorderRadius.md,
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.md,
+      marginBottom: Spacing.sm,
+    },
+    historyLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+    },
+    historyTypeBadge: {
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 2,
+      borderRadius: 4,
+      marginRight: Spacing.sm,
+    },
+    historyTypeBuy: {
+      backgroundColor: 'rgba(34,197,94,0.2)',
+    },
+    historyTypeSell: {
+      backgroundColor: 'rgba(239,68,68,0.2)',
+    },
+    historyTypeText: {
+      fontSize: 12,
+      fontWeight: '500',
+    },
+    historyAmount: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: '#FFFFFF',
+    },
+    historyRight: {
+      alignItems: 'flex-end',
+    },
+    historyPrice: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: '#FFFFFF',
+    },
+    historyTime: {
+      fontSize: 11,
+      color: '#6B7280',
+      marginTop: 2,
+    },
   });
 };
