@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
   mountainPosition: {
     position: 'absolute',
     left: width / 2 + 5,
-    bottom: 25,
+    bottom: 55,
   },
 
   mountainContainer: {
