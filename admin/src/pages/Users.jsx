@@ -153,9 +153,14 @@ export default function Users() {
       dataIndex: 'walletAddress',
       width: 180,
       render: (address) => address ? (
-        <code style={{ fontSize: 11, color: '#666' }}>
-          {address.slice(0, 6)}...{address.slice(-4)}
-        </code>
+        <Tooltip title="点击复制">
+          <Space size={4} style={{ cursor: 'pointer' }} onClick={() => handleCopy(address)}>
+            <code style={{ fontSize: 11, color: '#666' }}>
+              {address.slice(0, 6)}...{address.slice(-4)}
+            </code>
+            <CopyOutlined style={{ fontSize: 12, color: '#999' }} />
+          </Space>
+        </Tooltip>
       ) : '-'
     },
     { 
@@ -249,9 +254,9 @@ export default function Users() {
       <Card style={{ marginBottom: 16, borderRadius: 12 }}>
         <Space wrap>
           <Search
-            placeholder="搜索ID/用户名/邮箱/手机"
+            placeholder="搜索ID/用户名/邮箱/手机/钱包地址"
             allowClear
-            style={{ width: 320 }}
+            style={{ width: 360 }}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             onSearch={handleSearch}
