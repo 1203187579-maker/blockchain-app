@@ -429,7 +429,14 @@ export default function C2C() {
             style={{ width: 280 }}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            onSearch={() => { setPage(1); fetchOrders(); }}
+            onSearch={() => { 
+              setPage(1); 
+              if (activeTab === 'buy') {
+                fetchBuyOrders();
+              } else {
+                fetchOrders();
+              }
+            }}
           />
           <Select
             style={{ width: 150 }}
@@ -442,7 +449,14 @@ export default function C2C() {
             <Option value="cancelled">已取消</Option>
             <Option value="appealing">申诉中</Option>
           </Select>
-          <Button type="primary" onClick={() => { setPage(1); fetchOrders(); }} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
+          <Button type="primary" onClick={() => { 
+            setPage(1); 
+            if (activeTab === 'buy') {
+              fetchBuyOrders();
+            } else {
+              fetchOrders();
+            }
+          }} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
             搜索
           </Button>
         </Space>
