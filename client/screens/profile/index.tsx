@@ -123,12 +123,6 @@ export default function ProfileScreen() {
     setRefreshing(false);
   };
 
-  const handleCopyReferralCode = () => {
-    if (user?.referral_code) {
-      alert(t('common.success'), `${t('profile.referralCode')}: ${user.referral_code}`);
-    }
-  };
-
   const handleKYC = () => {
     if (kycStatus === 'pending') {
       alert(t('common.notice'), t('kyc.underReview'));
@@ -225,24 +219,6 @@ export default function ProfileScreen() {
             <FontAwesome6 name="chevron-right" size={14} color="rgba(0,0,0,0.6)" />
           </View>
         </TouchableOpacity>
-
-        {/* User Info Row */}
-        <View style={styles.userInfoRow}>
-          <View style={styles.avatar}>
-            <FontAwesome6 name="user" size={20} color="#F59E0B" />
-          </View>
-          <View style={styles.userInfoText}>
-            <ThemedText variant="title" style={styles.nickname}>
-              {user.nickname || t('profile.defaultNickname')}
-            </ThemedText>
-            <TouchableOpacity style={styles.referralCode} onPress={handleCopyReferralCode}>
-              <ThemedText variant="caption" style={styles.referralCodeText}>
-                {t('profile.referralCode')}: {user.referral_code}
-              </ThemedText>
-              <FontAwesome6 name="copy" size={10} color="#F59E0B" />
-            </TouchableOpacity>
-          </View>
-        </View>
 
         {/* Stats Card */}
         <View style={styles.statsCard}>

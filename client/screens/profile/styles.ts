@@ -79,40 +79,6 @@ export const createStyles = (theme: Theme) => {
       fontSize: 14,
     },
     
-    // User info below asset card
-    userInfoRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: Spacing.xl,
-      gap: Spacing.md,
-    },
-    avatar: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: 'rgba(245,158,11,0.15)',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    userInfoText: {
-      flex: 1,
-    },
-    nickname: {
-      color: '#FFFFFF',
-      fontSize: 16,
-      fontWeight: '600',
-      marginBottom: 2,
-    },
-    referralCode: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: Spacing.xs,
-    },
-    referralCodeText: {
-      color: '#9CA3AF',
-      fontSize: 12,
-    },
-    
     // Stats Card
     statsCard: {
       backgroundColor: '#111827',
