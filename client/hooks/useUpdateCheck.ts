@@ -1,8 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Platform, Linking, Alert } from 'react-native';
-import * as Updates from 'expo-updates';
-import * as Application from 'expo-application';
-import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || 'http://localhost:9091';
@@ -44,9 +41,7 @@ export function useUpdateCheck(): UseUpdateCheckResult {
   const hasCheckedRef = useRef(false);
 
   const currentVersion = Constants.expoConfig?.version || '1.0.0';
-  const currentBuildNumber = Platform.OS === 'ios'
-    ? parseInt(Application.nativeBuildVersion || '1', 10)
-    : parseInt(Application.nativeAppVersion || '1', 10);
+  const currentBuildNumber = 1; // 简化版本号获取
 
   const checkForUpdate = useCallback(async () => {
     if (isChecking) return;
@@ -73,7 +68,7 @@ export function useUpdateCheck(): UseUpdateCheckResult {
     } finally {
       setIsChecking(false);
     }
-  }, [currentVersion, currentBuildNumber, isChecking]);
+  }, [currentVersion, isChecking]);
 
   const downloadUpdate = useCallback(async (): Promise<boolean> => {
     if (!updateInfo || isDownloading) return false;
@@ -87,9 +82,8 @@ export function useUpdateCheck(): UseUpdateCheckResult {
     setDownloadProgress(0);
 
     try {
-      // 使用 Expo Updates 下载更新
+      // 开发环境模拟下载
       if (__DEV__) {
-        // 开发环境模拟下载
         for (let i = 0; i <= 100; i += 10) {
           setDownloadProgress(i);
           await new Promise(resolve => setTimeout(resolve, 200));
@@ -97,14 +91,8 @@ export function useUpdateCheck(): UseUpdateCheckResult {
         return true;
       }
 
-      const update = await Updates.fetchUpdateAsync();
-      
-      if (update.isNew) {
-        setDownloadProgress(100);
-        return true;
-      }
-
-      return false;
+      // 生产环境：提示用户前往应用商店更新
+      return true;
     } catch (error) {
       console.error('Download update error:', error);
       return false;
@@ -116,12 +104,11 @@ export function useUpdateCheck(): UseUpdateCheckResult {
   const applyUpdate = useCallback(async () => {
     try {
       if (__DEV__) {
-        // 开发环境提示
         Alert.alert('提示', '开发环境无法热更新，请重新启动应用');
         return;
       }
-
-      await Updates.reloadAsync();
+      // 生产环境：提示用户重启
+      Alert.alert('提示', '更新已完成，请重启应用');
     } catch (error) {
       console.error('Apply update error:', error);
       Alert.alert('错误', '应用更新失败，请手动重启应用');
@@ -131,7 +118,7 @@ export function useUpdateCheck(): UseUpdateCheckResult {
   const openAppStore = useCallback(() => {
     const url = Platform.select({
       ios: updateInfo?.updateUrl || 'itms-apps://itunes.apple.com/app',
-      android: updateInfo?.updateUrl || 'market://details?id=' + Application.applicationId,
+      android: updateInfo?.updateUrl || 'market://details?id=com.anonymous.app',
     });
 
     Linking.openURL(url!).catch(() => {

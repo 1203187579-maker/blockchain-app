@@ -69,25 +69,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           "microphonePermission": `高效原生App需要访问麦克风以录制视频声音。`,
           "recordAudioAndroid": true
         }
-      ],
-      [
-        "expo-updates",
-        {
-          "username": "anonymous"
-        }
       ]
     ],
     "experiments": {
       "typedRoutes": true
-    },
-    "updates": {
-      "enabled": true,
-      "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 30000,
-      "url": `${backendUrl}/api/v1/updates/check`
-    },
-    "runtimeVersion": {
-      "policy": "appVersion"
     }
   }
 }
