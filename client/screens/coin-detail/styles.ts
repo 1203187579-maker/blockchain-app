@@ -9,46 +9,28 @@ export const createStyles = (theme: Theme) => {
     },
     header: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
       paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.md,
+      paddingVertical: Spacing.lg,
     },
-    backButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: 'rgba(255,255,255,0.1)',
-      justifyContent: 'center',
+    headerLeft: {
+      flexDirection: 'row',
       alignItems: 'center',
-      marginRight: Spacing.md,
-    },
-    headerTitle: {
       flex: 1,
+    },
+    headerTopRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: Spacing.sm,
     },
     pairName: {
       fontSize: 18,
       fontWeight: '700',
       color: '#FFFFFF',
     },
-    pairFullName: {
-      fontSize: 12,
-      color: '#6B7280',
-      marginTop: 2,
-    },
-    favoriteButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: 'rgba(255,255,255,0.1)',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    priceCard: {
-      paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.md,
-    },
     currentPrice: {
-      fontSize: 28,
+      fontSize: 24,
       fontWeight: '700',
     },
     priceUp: {
@@ -57,22 +39,26 @@ export const createStyles = (theme: Theme) => {
     priceDown: {
       color: '#EF4444',
     },
-    animatedChartContainer: {
-      // 无框，直接融入黑色背景
+    priceChangeText: {
+      fontSize: 14,
+      fontWeight: '500',
     },
-    priceChangeRow: {
+    headerActions: {
       flexDirection: 'row',
-      alignItems: 'center',
-      marginTop: Spacing.sm,
       gap: Spacing.sm,
     },
-    priceChangeText: {
-      fontSize: 16,
-      fontWeight: '500',
+    iconButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: 'rgba(255,255,255,0.1)',
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     statsRow: {
       flexDirection: 'row',
-      marginTop: Spacing.sm,
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
       gap: Spacing.lg,
     },
     statItem: {

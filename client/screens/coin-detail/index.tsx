@@ -146,22 +146,33 @@ export default function CoinDetailScreen() {
   return (
     <Screen backgroundColor="#000000" statusBarStyle="light">
       <ScrollView style={styles.container} bounces={false}>
-        {/* Header */}
+        {/* Header - 价格在左上角 */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <FontAwesome6 name="arrow-left" size={18} color="#FFFFFF" />
-          </TouchableOpacity>
-          <View style={styles.headerTitle}>
-            <Text style={styles.pairName}>{symbol}/USDT</Text>
-            <Text style={styles.pairFullName}>{tokenInfo.name}</Text>
+          <View style={styles.headerLeft}>
+            <TouchableOpacity style={styles.iconButton} onPress={() => router.back()}>
+              <FontAwesome6 name="arrow-left" size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+            <View style={{ marginLeft: 12 }}>
+              <Text style={styles.pairName}>{symbol}/USDT</Text>
+              <View style={styles.headerTopRow}>
+                <Text style={[styles.currentPrice, isPositive ? styles.priceUp : styles.priceDown]}>
+                  ${formatPrice(priceData?.priceUsd)}
+                </Text>
+                <Text style={[styles.priceChangeText, isPositive ? styles.priceUp : styles.priceDown]}>
+                  {isPositive ? '+' : ''}{changeValue.toFixed(2)}%
+                </Text>
+              </View>
+            </View>
           </View>
-          <TouchableOpacity style={styles.favoriteButton}>
-            <FontAwesome6 name="star" size={18} color="#F59E0B" />
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={styles.iconButton}>
+              <FontAwesome6 name="star" size={18} color="#F59E0B" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* 动态金色山形K线图 */}
-        <View style={styles.animatedChartContainer}>
+        <View>
           {closePrices.length > 0 ? (
             <AnimatedKLine
               data={closePrices}
@@ -174,30 +185,19 @@ export default function CoinDetailScreen() {
           ) : null}
         </View>
 
-        {/* Price Info */}
-        <View style={styles.priceCard}>
-          <Text style={[styles.currentPrice, isPositive ? styles.priceUp : styles.priceDown]}>
-            ${formatPrice(priceData?.priceUsd)}
-          </Text>
-          <View style={styles.priceChangeRow}>
-            <Text style={[styles.priceChangeText, isPositive ? styles.priceUp : styles.priceDown]}>
-              {isPositive ? '+' : ''}{changeValue.toFixed(2)}%
-            </Text>
-            <Text style={{ color: '#6B7280', fontSize: 14 }}>24h</Text>
+        {/* 统计数据 */}
+        <View style={styles.statsRow}>
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>24h最高</Text>
+            <Text style={styles.statValue}>${formatPrice(priceData?.high24h)}</Text>
           </View>
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statLabel}>24h最高</Text>
-              <Text style={styles.statValue}>${formatPrice(priceData?.high24h)}</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statLabel}>24h最低</Text>
-              <Text style={styles.statValue}>${formatPrice(priceData?.low24h)}</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statLabel}>24h成交</Text>
-              <Text style={styles.statValue}>${formatVolume(priceData?.volume24h)}</Text>
-            </View>
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>24h最低</Text>
+            <Text style={styles.statValue}>${formatPrice(priceData?.low24h)}</Text>
+          </View>
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>24h成交</Text>
+            <Text style={styles.statValue}>${formatVolume(priceData?.volume24h)}</Text>
           </View>
         </View>
       </ScrollView>
