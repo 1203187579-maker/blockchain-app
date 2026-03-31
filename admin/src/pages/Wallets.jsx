@@ -38,16 +38,6 @@ export default function Wallets() {
 
   const columns = [
     { 
-      title: 'ID', 
-      dataIndex: 'id', 
-      width: 80 
-    },
-    { 
-      title: '用户', 
-      dataIndex: 'username',
-      render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>
-    },
-    { 
       title: '钱包地址', 
       dataIndex: 'address',
       render: (address) => (
@@ -63,6 +53,11 @@ export default function Wallets() {
           )}
         </Space>
       )
+    },
+    { 
+      title: '用户昵称', 
+      dataIndex: 'username',
+      render: (text) => <span style={{ fontWeight: 500 }}>{text || '-'}</span>
     },
     { 
       title: '类型', 
