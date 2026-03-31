@@ -19,7 +19,31 @@ router.get('/', async (req: Request, res: Response) => {
 
     if (error) throw error;
 
-    res.json(successResponse({ prices }));
+    // 获取交易对配置（包含 is_viewable）
+    const { data: pairs } = await client
+      .from('trading_pairs')
+      .select('base_currency, is_viewable, is_trading_enabled')
+      .eq('is_active', true);
+
+    // 构建代币配置映射
+    const pairConfigMap = new Map(
+      (pairs || []).map((p: Record<string, unknown>) => [
+        p.base_currency as string,
+        { isViewable: p.is_viewable ?? true, isTradingEnabled: p.is_trading_enabled ?? true }
+      ])
+    );
+
+    // 添加 isViewable 和 isTradingEnabled 字段
+    const pricesWithConfig = (prices || []).map((item: Record<string, unknown>) => {
+      const config = pairConfigMap.get(item.token_symbol as string) || { isViewable: true, isTradingEnabled: true };
+      return {
+        ...item,
+        isViewable: config.isViewable,
+        isTradingEnabled: config.isTradingEnabled,
+      };
+    });
+
+    res.json(successResponse({ prices: pricesWithConfig }));
   } catch (error: any) {
     console.error('Get prices error:', error);
     res.status(500).json(errorResponse(error.message || '获取价格失败'));
