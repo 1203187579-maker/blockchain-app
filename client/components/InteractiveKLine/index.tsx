@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, Dimensions, ScrollView, Text, TouchableOpacity } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -8,11 +8,10 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import Svg, { Path, Defs, LinearGradient, Stop, ClipPath, Rect, G, Line, Text as SvgText } from 'react-native-svg';
-import { GestureDetector, Gesture, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
-const AnimatedG = Animated.createAnimatedComponent(G);
 
 // K线周期配置
 export type KLineInterval = '1m' | '5m' | '15m' | '1h' | '4h' | '1d' | '1w' | '1M';
@@ -44,7 +43,6 @@ interface InteractiveKLineProps {
   color?: string;
   animationDuration?: number;
   autoPlay?: boolean;
-  showVolume?: boolean;
   interval: KLineInterval;
   onIntervalChange: (interval: KLineInterval) => void;
 }
@@ -56,7 +54,6 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
   color = '#F59E0B',
   animationDuration = 2000,
   autoPlay = true,
-  showVolume = true,
   interval,
   onIntervalChange,
 }) => {
@@ -75,103 +72,55 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
   const progress = useSharedValue(0);
   const clipWidth = useSharedValue(0);
 
-  // 计算蜡烛图路径和统计数据
-  const { candlePaths, volumePaths, linePath, areaPath, maxPrice, minPrice, maxVolume, priceRange } = useMemo(() => {
-    if (!data || data.length < 1) {
-      return { candlePaths: [], volumePaths: [], linePath: '', areaPath: '', maxPrice: 0, minPrice: 0, maxVolume: 0, priceRange: 0 };
+  // 从K线数据提取收盘价用于平滑曲线
+  const closePrices = useMemo(() => {
+    return data.map(d => d.close);
+  }, [data]);
+
+  // 计算路径（平滑曲线）
+  const { linePath, areaPath, points, minPrice, maxPrice } = useMemo(() => {
+    if (!closePrices || closePrices.length < 2) {
+      return { linePath: '', areaPath: '', points: [], minPrice: 0, maxPrice: 0 };
     }
 
-    const padding = { top: 20, bottom: showVolume ? 60 : 20, left: 10, right: 10 };
+    const padding = { top: 20, bottom: 20, left: 10, right: 10 };
     const chartWidth = width - padding.left - padding.right;
     const chartHeight = height - padding.top - padding.bottom;
-    const volumeHeight = showVolume ? 40 : 0;
-    const priceChartHeight = chartHeight - volumeHeight;
 
-    const prices = data.flatMap(d => [d.high, d.low]);
-    const maxP = Math.max(...prices);
-    const minP = Math.min(...prices);
-    const range = maxP - minP || 1;
+    const minVal = Math.min(...closePrices);
+    const maxVal = Math.max(...closePrices);
+    const range = maxVal - minVal || 1;
 
-    const maxVol = Math.max(...data.map(d => d.volume), 0.001);
-
-    // 计算蜡烛图路径
-    const candleW = Math.max(chartWidth / data.length * 0.8, 2);
-    const candleGap = chartWidth / data.length;
-
-    const candles: { path: string; color: string; x: number }[] = [];
-    const volumes: { path: string; color: string }[] = [];
-
-    data.forEach((candle, i) => {
-      const x = padding.left + i * candleGap + candleGap / 2;
-      const isGreen = candle.close >= candle.open;
-      const candleColor = isGreen ? '#22C55E' : '#EF4444';
-
-      // 开盘价和收盘价的Y坐标
-      const openY = padding.top + priceChartHeight - ((candle.open - minP) / range) * priceChartHeight;
-      const closeY = padding.top + priceChartHeight - ((candle.close - minP) / range) * priceChartHeight;
-      const highY = padding.top + priceChartHeight - ((candle.high - minP) / range) * priceChartHeight;
-      const lowY = padding.top + priceChartHeight - ((candle.low - minP) / range) * priceChartHeight;
-
-      // 蜡烛身体
-      const bodyTop = Math.min(openY, closeY);
-      const bodyHeight = Math.max(Math.abs(closeY - openY), 1);
-
-      // 蜡烛路径
-      const candlePath = `
-        M ${x} ${highY}
-        L ${x} ${bodyTop}
-        M ${x} ${bodyTop + bodyHeight}
-        L ${x} ${lowY}
-        M ${x - candleW / 2} ${bodyTop}
-        L ${x + candleW / 2} ${bodyTop}
-        L ${x + candleW / 2} ${bodyTop + bodyHeight}
-        L ${x - candleW / 2} ${bodyTop + bodyHeight}
-        Z
-      `;
-
-      candles.push({ path: candlePath, color: candleColor, x });
-
-      // 成交量柱
-      const volHeight = (candle.volume / maxVol) * volumeHeight;
-      const volY = height - padding.bottom - volHeight;
-      const volPath = `
-        M ${x - candleW / 2} ${volY}
-        L ${x + candleW / 2} ${volY}
-        L ${x + candleW / 2} ${height - padding.bottom}
-        L ${x - candleW / 2} ${height - padding.bottom}
-        Z
-      `;
-      volumes.push({ path: volPath, color: candleColor });
-    });
-
-    // 收盘价折线路径
-    const closePoints = data.map((candle, i) => {
-      const x = padding.left + i * candleGap + candleGap / 2;
-      const y = padding.top + priceChartHeight - ((candle.close - minP) / range) * priceChartHeight;
+    // 计算点位置
+    const pts = closePrices.map((value, index) => {
+      const x = padding.left + (index / (closePrices.length - 1)) * chartWidth;
+      const y = padding.top + chartHeight - ((value - minVal) / range) * chartHeight;
       return { x, y };
     });
 
-    let lineD = '';
-    let areaD = '';
-    if (closePoints.length > 0) {
-      lineD = `M ${closePoints[0].x} ${closePoints[0].y}`;
-      for (let i = 1; i < closePoints.length; i++) {
-        lineD += ` L ${closePoints[i].x} ${closePoints[i].y}`;
+    // 生成平滑曲线路径（使用贝塞尔曲线）
+    let lineD = `M ${pts[0].x} ${pts[0].y}`;
+    
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const curr = pts[i];
+      
+      // 计算控制点使曲线更平滑
+      const midX = (prev.x + curr.x) / 2;
+      const midY = (prev.y + curr.y) / 2;
+      
+      // 使用二次贝塞尔曲线
+      lineD += ` Q ${prev.x} ${midY}, ${midX} ${midY}`;
+      if (i === pts.length - 1) {
+        lineD += ` L ${curr.x} ${curr.y}`;
       }
-      areaD = `${lineD} L ${closePoints[closePoints.length - 1].x} ${padding.top + priceChartHeight} L ${closePoints[0].x} ${padding.top + priceChartHeight} Z`;
     }
 
-    return { 
-      candlePaths: candles, 
-      volumePaths: volumes, 
-      linePath: lineD, 
-      areaPath: areaD, 
-      maxPrice: maxP, 
-      minPrice: minP, 
-      maxVolume: maxVol,
-      priceRange: range 
-    };
-  }, [data, width, height, showVolume]);
+    // 面积路径（填充到底部）
+    const areaD = `${lineD} L ${pts[pts.length - 1].x} ${height - padding.bottom} L ${pts[0].x} ${height - padding.bottom} Z`;
+
+    return { linePath: lineD, areaPath: areaD, points: pts, minPrice: minVal, maxPrice: maxVal };
+  }, [closePrices, width, height]);
 
   // 手势处理
   const pinchGesture = Gesture.Pinch()
@@ -209,12 +158,12 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
   const priceLabels = useMemo(() => {
     if (!maxPrice || !minPrice) return [];
     const labels = [];
-    const steps = 4;
+    const steps = 3;
     for (let i = 0; i <= steps; i++) {
       const price = minPrice + (maxPrice - minPrice) * (1 - i / steps);
       labels.push({
         price: formatPriceLabel(price),
-        y: 20 + (height - 80) * (i / steps),
+        y: 20 + (height - 40) * (i / steps),
       });
     }
     return labels;
@@ -229,6 +178,24 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
   const animatedClipProps = useAnimatedProps(() => {
     return { width: clipWidth.value };
   });
+
+  // 启动动画
+  useEffect(() => {
+    if (autoPlay && closePrices && closePrices.length >= 2) {
+      progress.value = 0;
+      clipWidth.value = 0;
+      
+      progress.value = withTiming(1, {
+        duration: animationDuration,
+        easing: Easing.out(Easing.quad),
+      });
+      
+      clipWidth.value = withDelay(100, withTiming(width, {
+        duration: animationDuration - 100,
+        easing: Easing.out(Easing.quad),
+      }));
+    }
+  }, [closePrices, autoPlay, animationDuration, width]);
 
   // 周期选择器
   const intervals: KLineInterval[] = ['1m', '5m', '15m', '1h', '4h', '1d', '1w', '1M'];
@@ -255,20 +222,31 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
       {/* K线图区域 */}
       <GestureDetector gesture={composedGesture}>
         <Animated.View style={[styles.chartContainer, { transform: [{ scale }, { translateX }] }]}>
-          {data && data.length > 0 ? (
+          {closePrices && closePrices.length >= 2 ? (
             <Svg width={width} height={height - 35}>
               <Defs>
+                {/* 金色渐变 */}
                 <LinearGradient id="goldGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <Stop offset="0%" stopColor={color} stopOpacity="0.3" />
+                  <Stop offset="0%" stopColor={color} stopOpacity="0.6" />
+                  <Stop offset="50%" stopColor={color} stopOpacity="0.3" />
                   <Stop offset="100%" stopColor={color} stopOpacity="0.05" />
                 </LinearGradient>
+                
+                {/* 线条发光渐变 */}
                 <LinearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <Stop offset="0%" stopColor={color} stopOpacity="0.5" />
+                  <Stop offset="0%" stopColor={color} stopOpacity="0.3" />
                   <Stop offset="50%" stopColor={color} stopOpacity="1" />
                   <Stop offset="100%" stopColor={color} stopOpacity="0.8" />
                 </LinearGradient>
+                
+                {/* 裁剪区域 */}
                 <ClipPath id="revealClip">
-                  <AnimatedRect x={0} y={0} animatedProps={animatedClipProps} height={height} />
+                  <AnimatedRect
+                    x={0}
+                    y={0}
+                    animatedProps={animatedClipProps}
+                    height={height}
+                  />
                 </ClipPath>
               </Defs>
 
@@ -295,46 +273,39 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
                   </SvgText>
                 </G>
               ))}
-
-              {/* 成交量柱 */}
-              {showVolume && volumePaths.map((vol, i) => (
-                <Path
-                  key={`vol-${i}`}
-                  d={vol.path}
-                  fill={vol.color}
-                  opacity={0.5}
-                />
-              ))}
-
-              {/* 蜡烛图 */}
-              {candlePaths.map((candle, i) => (
-                <Path
-                  key={`candle-${i}`}
-                  d={candle.path}
-                  fill={candle.color}
-                  stroke={candle.color}
-                  strokeWidth={1}
-                />
-              ))}
-
-              {/* 收盘价折线（覆盖） */}
-              {linePath && (
-                <>
-                  <Path
-                    d={areaPath}
-                    fill="url(#goldGradient)"
-                    clipPath="url(#revealClip)"
-                  />
-                  <AnimatedPath
-                    d={linePath}
-                    stroke="url(#lineGradient)"
-                    strokeWidth={1.5}
-                    fill="none"
-                    strokeDasharray={linePath.length}
-                    animatedProps={animatedLineProps}
-                  />
-                </>
-              )}
+              
+              {/* 背景区域填充（带裁剪动画） */}
+              <Path
+                d={areaPath}
+                fill="url(#goldGradient)"
+                clipPath="url(#revealClip)"
+              />
+              
+              {/* 线条（带描边动画） */}
+              <AnimatedPath
+                d={linePath}
+                stroke="url(#lineGradient)"
+                strokeWidth={2.5}
+                fill="none"
+                strokeDasharray={linePath.length}
+                animatedProps={animatedLineProps}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              
+              {/* 发光效果层 */}
+              <AnimatedPath
+                d={linePath}
+                stroke={color}
+                strokeWidth={5}
+                fill="none"
+                strokeDasharray={linePath.length}
+                animatedProps={animatedLineProps}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.3}
+                clipPath="url(#revealClip)"
+              />
             </Svg>
           ) : (
             <View style={[styles.noData, { height: height - 35 }]}>
@@ -347,7 +318,7 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
       {/* 缩放提示 */}
       {isZoomed && (
         <View style={styles.zoomHint}>
-          <Text style={styles.zoomHintText}>双指缩放中 | 双击重置</Text>
+          <Text style={styles.zoomHintText}>双指缩放中</Text>
         </View>
       )}
     </View>
