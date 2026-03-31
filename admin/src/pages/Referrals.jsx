@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Descriptions, Row, Col, Statistic, Tree, InputNumber, message, Popconfirm } from 'antd';
-import { TeamOutlined, UserOutlined, GiftOutlined, EyeOutlined, SettingOutlined, SaveOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Descriptions, Row, Col, Statistic, Tree, InputNumber, message, Popconfirm, Alert } from 'antd';
+import { TeamOutlined, UserOutlined, GiftOutlined, EyeOutlined, SettingOutlined, SaveOutlined, PlusOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 export default function Referrals() {
@@ -14,6 +14,7 @@ export default function Referrals() {
   const [referralTree, setReferralTree] = useState([]);
   const [configVisible, setConfigVisible] = useState(false);
   const [referralConfig, setReferralConfig] = useState([]);
+  const [maxLevel, setMaxLevel] = useState(10);
   const [configLoading, setConfigLoading] = useState(false);
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export default function Referrals() {
     try {
       const res = await api.getReferralConfig();
       setReferralConfig(res.data?.config || []);
+      setMaxLevel(res.data?.maxLevel || 10);
     } catch (error) {
       console.error('Failed to fetch referral config:', error);
       message.error('获取返佣配置失败');
@@ -48,7 +50,6 @@ export default function Referrals() {
   };
 
   const handleViewTree = (record) => {
-    // 构建推广树数据
     const treeData = buildTreeData(record);
     setReferralTree(treeData);
     setTreeVisible(true);
@@ -57,6 +58,34 @@ export default function Referrals() {
   const handleOpenConfig = () => {
     fetchReferralConfig();
     setConfigVisible(true);
+  };
+
+  const handleMaxLevelChange = async (value) => {
+    if (value < 1 || value > 20) {
+      message.warning('层级数必须在 1-20 之间');
+      return;
+    }
+    
+    setMaxLevel(value);
+    
+    // 自动补全层级配置
+    const newConfig = [];
+    for (let level = 1; level <= value; level++) {
+      const existing = referralConfig.find(c => c.level === level);
+      if (existing) {
+        newConfig.push(existing);
+      } else {
+        // 添加默认配置，比例递减
+        const defaultRate = Math.max(0.1, 0.1 - (level - 1) * 0.01);
+        newConfig.push({
+          id: null,
+          level: level,
+          reward_rate: defaultRate,
+          required_direct_count: level,
+        });
+      }
+    }
+    setReferralConfig(newConfig);
   };
 
   const handleConfigChange = (level, field, value) => {
@@ -72,13 +101,19 @@ export default function Referrals() {
   const handleSaveConfig = async () => {
     setConfigLoading(true);
     try {
-      // 逐个更新配置
+      // 先更新最大层级
+      await api.updateReferralMaxLevel(maxLevel);
+      
+      // 再逐个更新配置
       for (const config of referralConfig) {
-        await api.updateReferralConfig(config.level, {
-          reward_rate: config.reward_rate,
-          required_direct_count: config.required_direct_count,
-        });
+        if (config.id) {
+          await api.updateReferralConfig(config.level, {
+            reward_rate: config.reward_rate,
+            required_direct_count: config.required_direct_count,
+          });
+        }
       }
+      
       message.success('配置保存成功');
       setConfigVisible(false);
     } catch (error) {
@@ -186,8 +221,9 @@ export default function Referrals() {
       title: '解锁层级', 
       dataIndex: 'unlockedLevel',
       render: (level) => {
+        if (!level || level === 0) return <Tag color="default">未解锁</Tag>;
         const colors = ['gold', 'orange', 'green', 'cyan', 'blue', 'purple', 'magenta', 'red', 'volcano', 'geekblue'];
-        return <Tag color={colors[Math.min(level - 1, 9)]}>L1-L{level || 0}</Tag>;
+        return <Tag color={colors[Math.min(level - 1, 9)]}>L1-L{level}</Tag>;
       }
     },
     { 
@@ -377,23 +413,42 @@ export default function Referrals() {
             保存配置
           </Button>,
         ]}
-        width={700}
+        width={800}
       >
-        <div style={{ marginBottom: 16, padding: 12, background: '#f5f5f5', borderRadius: 8 }}>
-          <div style={{ fontWeight: 'bold', marginBottom: 8 }}>📌 配置说明：</div>
-          <ul style={{ margin: 0, paddingLeft: 20 }}>
-            <li><strong>层级</strong>：返佣层级，最多10层</li>
-            <li><strong>返佣比例</strong>：用户质押时，上级获得的GPU奖励比例（如 10% = 质押金额 × 0.1）</li>
-            <li><strong>所需直推人数</strong>：解锁该层级所需的直推人数</li>
-            <li><strong>示例</strong>：直推3人，解锁L1-L3，可获得1-3层的返佣奖励</li>
-          </ul>
+        <Alert
+          message="配置说明"
+          description={
+            <ul style={{ margin: 0, paddingLeft: 20 }}>
+              <li><strong>层级数</strong>：设置最大返佣层级（1-20层）</li>
+              <li><strong>返佣比例</strong>：用户质押时，上级获得的GPU奖励比例（如 10% = 质押金额 × 0.1）</li>
+              <li><strong>所需直推人数</strong>：解锁该层级所需的直推人数</li>
+              <li><strong>示例</strong>：直推3人，解锁L1-L3，可获得1-3层的返佣奖励</li>
+            </ul>
+          }
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
+        
+        <div style={{ marginBottom: 16, padding: 16, background: '#fafafa', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 16 }}>
+          <span style={{ fontWeight: 'bold' }}>最大层级数：</span>
+          <InputNumber
+            min={1}
+            max={20}
+            value={maxLevel}
+            onChange={handleMaxLevelChange}
+            style={{ width: 100 }}
+          />
+          <span style={{ color: '#999' }}>(1-20层，修改后自动增删层级配置)</span>
         </div>
+
         <Table
           columns={configColumns}
           dataSource={referralConfig}
           rowKey="level"
           pagination={false}
           size="small"
+          scroll={{ y: 400 }}
         />
       </Modal>
     </div>

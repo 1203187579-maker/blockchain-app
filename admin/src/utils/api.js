@@ -79,6 +79,10 @@ export const getReferralStats = (params) => api.get('/admin/referrals', { params
 export const getReferralConfig = () => api.get('/admin/referral-config');
 export const updateReferralConfig = (level, data) => 
   api.put(`/admin/referral-config/${level}`, data);
+export const updateReferralMaxLevel = (maxLevel) => 
+  api.put('/admin/referral-config/max-level', { maxLevel });
+export const batchUpdateReferralConfig = (data) => 
+  api.post('/admin/referral-config/batch', data);
 
 // 系统配置
 export const getSystemConfig = () => api.get('/admin/config');

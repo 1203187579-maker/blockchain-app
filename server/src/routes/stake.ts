@@ -683,10 +683,18 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
 
   if (!referralConfig || referralConfig.length === 0) return;
 
-  // 向上遍历所有上级（最多10层）
+  // 获取最大层级配置
+  const { data: maxLevelConfig } = await client
+    .from('system_config')
+    .select('config_value')
+    .eq('config_key', 'max_referral_levels')
+    .maybeSingle();
+
+  const maxLevel = parseInt(maxLevelConfig?.config_value || '10', 10);
+
+  // 向上遍历所有上级
   let currentUserId = userId;
   let level = 1;
-  const maxLevel = 10;
 
   while (level <= maxLevel) {
     // 获取当前用户的推荐人

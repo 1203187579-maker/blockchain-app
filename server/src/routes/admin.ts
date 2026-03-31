@@ -4469,11 +4469,12 @@ router.put('/tokens/:symbol', async (req: Request, res: Response) => {
 
 // ==================== 返佣配置管理 ====================
 
-// 获取返佣配置
+// 获取返佣配置（包含最大层级）
 router.get('/referral-config', async (req: Request, res: Response) => {
   try {
     const client = getSupabaseClient();
     
+    // 获取层级配置
     const { data, error } = await client
       .from('referral_config')
       .select('*')
@@ -4481,15 +4482,79 @@ router.get('/referral-config', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 获取最大层级配置
+    const { data: maxLevelConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'max_referral_levels')
+      .maybeSingle();
+    
+    const maxLevel = parseInt(maxLevelConfig?.config_value || '10', 10);
+    
     res.json({
       success: true,
       data: {
         config: data || [],
+        maxLevel: maxLevel,
       }
     });
   } catch (error) {
     console.error('Failed to fetch referral config:', error);
     res.status(500).json({ success: false, message: '获取返佣配置失败' });
+  }
+});
+
+// 更新最大层级配置
+router.put('/referral-config/max-level', async (req: Request, res: Response) => {
+  try {
+    const { maxLevel } = req.body;
+    
+    if (!maxLevel || maxLevel < 1 || maxLevel > 20) {
+      return res.status(400).json({ success: false, message: '层级数必须在 1-20 之间' });
+    }
+    
+    const client = getSupabaseClient();
+    
+    // 更新最大层级配置
+    await client
+      .from('system_config')
+      .update({ 
+        config_value: String(maxLevel),
+        updated_at: new Date().toISOString() 
+      })
+      .eq('config_key', 'max_referral_levels');
+    
+    // 检查并补充缺失的层级配置
+    const { data: existingConfig } = await client
+      .from('referral_config')
+      .select('level');
+    
+    const existingLevels = new Set((existingConfig || []).map((c: any) => c.level));
+    
+    for (let level = 1; level <= maxLevel; level++) {
+      if (!existingLevels.has(level)) {
+        // 添加默认配置
+        await client
+          .from('referral_config')
+          .insert({
+            id: generateId(),
+            level: level,
+            reward_rate: 0.01, // 默认1%
+            required_direct_count: level,
+          });
+      }
+    }
+    
+    // 删除超出最大层级的配置
+    await client
+      .from('referral_config')
+      .delete()
+      .gt('level', maxLevel);
+    
+    res.json({ success: true, message: '更新成功', maxLevel });
+  } catch (error) {
+    console.error('Failed to update max level:', error);
+    res.status(500).json({ success: false, message: '更新失败' });
   }
 });
 
@@ -4522,6 +4587,45 @@ router.put('/referral-config/:level', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Failed to update referral config:', error);
     res.status(500).json({ success: false, message: '更新失败' });
+  }
+});
+
+// 批量更新返佣配置
+router.post('/referral-config/batch', async (req: Request, res: Response) => {
+  try {
+    const { config, maxLevel } = req.body;
+    const client = getSupabaseClient();
+    
+    // 更新最大层级
+    if (maxLevel !== undefined) {
+      await client
+        .from('system_config')
+        .update({ 
+          config_value: String(maxLevel),
+          updated_at: new Date().toISOString() 
+        })
+        .eq('config_key', 'max_referral_levels');
+    }
+    
+    // 批量更新各层级配置
+    if (config && Array.isArray(config)) {
+      for (const item of config) {
+        await client
+          .from('referral_config')
+          .upsert({
+            id: item.id || generateId(),
+            level: item.level,
+            reward_rate: item.reward_rate,
+            required_direct_count: item.required_direct_count,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'level' });
+      }
+    }
+    
+    res.json({ success: true, message: '批量更新成功' });
+  } catch (error) {
+    console.error('Failed to batch update referral config:', error);
+    res.status(500).json({ success: false, message: '批量更新失败' });
   }
 });
 
