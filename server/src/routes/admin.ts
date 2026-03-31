@@ -3081,14 +3081,21 @@ router.get('/bot-trading/trade-history', async (req: Request, res: Response) => 
     
     if (error) throw error;
     
-    // 获取用户信息
+    // 获取用户信息（包含钱包地址）
     const userIds = [...new Set(trades?.map(t => t.user_id) || [])];
     const { data: users } = await client
       .from('users')
       .select('id, nickname, phone')
       .in('id', userIds);
     
+    // 获取钱包地址
+    const { data: wallets } = await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds);
+    
     const userMap = new Map(users?.map(u => [u.id, u]) || []);
+    const walletMap = new Map(wallets?.map(w => [w.user_id, w.address]) || []);
     
     // 格式化数据
     const formattedTrades = trades?.map(trade => {
@@ -3096,6 +3103,7 @@ router.get('/bot-trading/trade-history', async (req: Request, res: Response) => 
       return {
         id: trade.id,
         userId: trade.user_id,
+        walletAddress: walletMap.get(trade.user_id) || '-',
         userNickname: userMap.get(trade.user_id)?.nickname || (isBot ? 'Trading Bot' : '-'),
         userPhone: userMap.get(trade.user_id)?.phone || '-',
         tradeType: trade.trade_type,
@@ -3171,18 +3179,26 @@ router.get('/bot-trading/user-stats', async (req: Request, res: Response) => {
 
     if (error) throw error;
     
-    // 获取用户信息
+    // 获取用户信息（包含钱包地址）
     const userIds = [...new Set(trades?.map(t => t.user_id) || [])];
     const { data: users } = await client
       .from('users')
       .select('id, nickname, phone')
       .in('id', userIds);
     
+    // 获取钱包地址
+    const { data: wallets } = await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds);
+    
     const userMap = new Map(users?.map(u => [u.id, u]) || []);
+    const walletMap = new Map(wallets?.map(w => [w.user_id, w.address]) || []);
     
     // 按用户分组统计
     const userStatsMap = new Map<string, {
       userId: string;
+      walletAddress: string;
       userNickname: string;
       userPhone: string;
       traderType: string;
@@ -3204,6 +3220,7 @@ router.get('/bot-trading/user-stats', async (req: Request, res: Response) => {
       if (!userStatsMap.has(userId)) {
         userStatsMap.set(userId, {
           userId,
+          walletAddress: walletMap.get(userId) || '-',
           userNickname: userMap.get(userId)?.nickname || (isBot ? 'Trading Bot' : '-'),
           userPhone: userMap.get(userId)?.phone || '-',
           traderType: isBot ? 'bot' : 'user',

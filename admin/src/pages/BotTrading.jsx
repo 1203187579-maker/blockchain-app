@@ -765,14 +765,28 @@ export default function BotTrading() {
                 title: '交易者',
                 dataIndex: 'traderType',
                 key: 'traderType',
-                width: 100,
+                width: 140,
                 render: (type, record) => (
                   <div>
                     <Tag color={type === 'bot' ? 'purple' : 'blue'}>
                       {type === 'bot' ? '机器人' : '用户'}
                     </Tag>
-                    <div style={{ fontSize: 11, color: '#999', marginTop: 4 }}>
-                      {record.userNickname || record.userId?.slice(0, 8)}
+                    <div 
+                      style={{ 
+                        fontSize: 10, 
+                        color: '#1890ff', 
+                        marginTop: 4,
+                        cursor: 'pointer',
+                        fontFamily: 'monospace',
+                      }}
+                      onClick={() => {
+                        if (record.walletAddress && record.walletAddress !== '-') {
+                          navigator.clipboard.writeText(record.walletAddress);
+                          message.success('已复制钱包地址');
+                        }
+                      }}
+                    >
+                      {record.walletAddress ? `${record.walletAddress.slice(0, 8)}...${record.walletAddress.slice(-6)}` : '-'}
                     </div>
                   </div>
                 ),
@@ -883,11 +897,11 @@ export default function BotTrading() {
             dataSource={userStats.filter(s => userStatsTraderType === 'all' || s.traderType === userStatsTraderType)}
             columns={[
               {
-                title: '用户ID',
-                dataIndex: 'userId',
-                key: 'userId',
-                width: 220,
-                render: (id) => (
+                title: '钱包地址',
+                dataIndex: 'walletAddress',
+                key: 'walletAddress',
+                width: 280,
+                render: (address) => (
                   <Tooltip title="点击复制">
                     <span 
                       style={{ 
@@ -897,11 +911,11 @@ export default function BotTrading() {
                         color: '#1890ff',
                       }}
                       onClick={() => {
-                        navigator.clipboard.writeText(id);
+                        navigator.clipboard.writeText(address);
                         message.success('已复制');
                       }}
                     >
-                      {id}
+                      {address}
                     </span>
                   </Tooltip>
                 ),
