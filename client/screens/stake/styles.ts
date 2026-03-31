@@ -111,6 +111,8 @@ export const createStyles = (theme: Theme) => {
       color: '#F59E0B',
       fontSize: 14,
       fontWeight: '600',
+      minWidth: 80,
+      textAlign: 'right',
     },
     stakeCardBottom: {
       flexDirection: 'row',
@@ -122,6 +124,7 @@ export const createStyles = (theme: Theme) => {
     stakeAmount: {
       color: '#9CA3AF',
       fontSize: 12,
+      flex: 1,
     },
     stakeButton: {
       backgroundColor: '#F59E0B',
