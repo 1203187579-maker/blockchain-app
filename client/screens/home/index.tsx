@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
@@ -276,7 +277,10 @@ export default function HomeScreen() {
         <View style={styles.quickActions}>
           <TouchableOpacity 
             style={styles.quickActionBtn}
-            onPress={() => router.push('/wallet-send')}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push('/wallet-send');
+            }}
           >
             <View style={styles.quickActionIcon}>
               <FontAwesome6 name="paper-plane" size={20} color="#F59E0B" />
@@ -288,7 +292,10 @@ export default function HomeScreen() {
 
           <TouchableOpacity 
             style={styles.quickActionBtn}
-            onPress={() => router.push('/wallet-receive')}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push('/wallet-receive');
+            }}
           >
             <View style={styles.quickActionIcon}>
               <FontAwesome6 name="qrcode" size={20} color="#F59E0B" />
@@ -300,7 +307,10 @@ export default function HomeScreen() {
 
           <TouchableOpacity 
             style={styles.quickActionBtn}
-            onPress={() => router.push('/plaza')}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push('/plaza');
+            }}
           >
             <View style={styles.quickActionIcon}>
               <FontAwesome6 name="users" size={20} color="#F59E0B" />
@@ -312,7 +322,10 @@ export default function HomeScreen() {
 
           <TouchableOpacity 
             style={styles.quickActionBtn}
-            onPress={() => router.push('/stake')}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push('/stake');
+            }}
           >
             <View style={styles.quickActionIcon}>
               <FontAwesome6 name="leaf" size={20} color="#F59E0B" />
