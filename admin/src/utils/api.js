@@ -108,4 +108,12 @@ export const sendSupportMessage = (userId, message) =>
 export const getSupportSettings = () => api.get('/admin/support/settings');
 export const updateSupportSettings = (data) => api.post('/admin/support/settings', data);
 
+// AI市值管理
+export const getMarketCapConfig = () => api.get('/admin/market-cap/config');
+export const updateMarketCapConfig = (data) => api.put('/admin/market-cap/config', data);
+export const getMarketCapHistory = (limit = 50) => 
+  api.get(`/admin/market-cap/history?limit=${limit}`);
+export const manualMarketCapAdjust = (data) => 
+  api.post('/admin/market-cap/adjust', data);
+
 export default api;

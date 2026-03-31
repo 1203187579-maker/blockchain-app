@@ -2293,4 +2293,231 @@ router.delete('/banned-words/:id', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== AI市值管理 ====================
+
+/**
+ * GET /api/v1/admin/market-cap/config
+ * 获取AI市值调控配置
+ */
+router.get('/market-cap/config', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    
+    // 从system_config获取配置
+    const { data: configs, error } = await client
+      .from('system_config')
+      .select('*')
+      .like('config_key', 'market_cap_%');
+
+    if (error) throw error;
+
+    // 转换为配置对象
+    const configMap: Record<string, any> = {};
+    (configs || []).forEach((c: any) => {
+      const key = c.config_key.replace('market_cap_', '');
+      // 尝试解析JSON，如果失败则直接使用字符串
+      try {
+        configMap[key] = JSON.parse(c.config_value);
+      } catch {
+        configMap[key] = c.config_value;
+      }
+    });
+
+    // 默认配置
+    const defaultConfig = {
+      enabled: configMap.enabled === true || configMap.enabled === 'true',
+      autoAdjust: configMap.autoAdjust !== false && configMap.autoAdjust !== 'false',
+      targetMarketCap: Number(configMap.targetMarketCap) || 1000000,
+      minPrice: Number(configMap.minPrice) || 0.001,
+      maxPrice: Number(configMap.maxPrice) || 0.1,
+      adjustFrequency: configMap.adjustFrequency || 'hourly',
+      maxAdjustPercent: Number(configMap.maxAdjustPercent) || 5,
+      stopLossPercent: Number(configMap.stopLossPercent) || 10,
+      takeProfitPercent: Number(configMap.takeProfitPercent) || 50,
+      strategy: configMap.strategy || 'gradual',
+    };
+
+    res.json({
+      success: true,
+      data: defaultConfig,
+    });
+  } catch (error) {
+    console.error('Get market cap config error:', error);
+    res.status(500).json({ success: false, message: '获取市值配置失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/market-cap/config
+ * 更新AI市值调控配置
+ */
+router.put('/market-cap/config', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    
+    const configFields = [
+      'enabled', 'autoAdjust', 'targetMarketCap', 'minPrice', 'maxPrice',
+      'adjustFrequency', 'maxAdjustPercent', 'stopLossPercent', 
+      'takeProfitPercent', 'strategy'
+    ];
+
+    for (const field of configFields) {
+      if (req.body[field] !== undefined) {
+        const value = typeof req.body[field] === 'object' 
+          ? JSON.stringify(req.body[field]) 
+          : String(req.body[field]);
+        
+        // 检查是否存在
+        const { data: existing } = await client
+          .from('system_config')
+          .select('id')
+          .eq('config_key', `market_cap_${field}`)
+          .maybeSingle();
+
+        if (existing) {
+          await client
+            .from('system_config')
+            .update({ config_value: value, updated_at: new Date().toISOString() })
+            .eq('config_key', `market_cap_${field}`);
+        } else {
+          await client
+            .from('system_config')
+            .insert({ config_key: `market_cap_${field}`, config_value: value });
+        }
+      }
+    }
+
+    res.json({ success: true, message: '配置更新成功' });
+  } catch (error) {
+    console.error('Update market cap config error:', error);
+    res.status(500).json({ success: false, message: '更新配置失败' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/market-cap/history
+ * 获取市值调控历史
+ */
+router.get('/market-cap/history', async (req: Request, res: Response) => {
+  try {
+    const { limit = 50 } = req.query;
+    const client = getSupabaseClient();
+
+    // 查询价格调整历史，筛选出与市值调控相关的记录
+    const { data: history, error } = await client
+      .from('ara_price_history')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(Number(limit));
+
+    if (error) {
+      // 如果表不存在，返回空数据
+      if (error.message?.includes('Could not find')) {
+        return res.json({
+          success: true,
+          data: [],
+        });
+      }
+      throw error;
+    }
+
+    // 计算市值变化（假设流通量10亿）
+    const circulatingSupply = 1000000000;
+    
+    res.json({
+      success: true,
+      data: (history || []).map((h: any) => ({
+        id: h.id,
+        created_at: h.created_at,
+        old_market_cap: h.old_price ? parseFloat(h.old_price) * circulatingSupply : null,
+        new_market_cap: h.new_price ? parseFloat(h.new_price) * circulatingSupply : null,
+        price_change_percent: h.price_change_percent,
+        action_type: h.adjustment_type === 'ai_auto' ? 'price_up' : 'price_up', // 简化处理
+        trigger_type: h.adjustment_type || 'manual',
+        remark: h.reason,
+      })),
+    });
+  } catch (error) {
+    console.error('Get market cap history error:', error);
+    res.status(500).json({ success: false, message: '获取调控历史失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/market-cap/adjust
+ * 手动执行市值调整
+ */
+router.post('/market-cap/adjust', async (req: Request, res: Response) => {
+  try {
+    const { action_type, adjust_percent, remark } = req.body;
+    const client = getSupabaseClient();
+
+    if (!action_type || !adjust_percent) {
+      return res.status(400).json({ success: false, message: '操作类型和调整幅度不能为空' });
+    }
+
+    // 获取当前ARA价格
+    const { data: araPrice } = await client
+      .from('token_prices')
+      .select('*')
+      .eq('token_symbol', 'ARA')
+      .maybeSingle();
+
+    if (!araPrice) {
+      return res.status(404).json({ success: false, message: 'ARA价格不存在' });
+    }
+
+    const currentPrice = parseFloat(araPrice.price_usd || '0');
+    let newPrice = currentPrice;
+    
+    // 根据操作类型计算新价格
+    if (action_type === 'price_up') {
+      newPrice = currentPrice * (1 + parseFloat(adjust_percent) / 100);
+    } else if (action_type === 'price_down') {
+      newPrice = currentPrice * (1 - parseFloat(adjust_percent) / 100);
+    } else if (action_type === 'buy_wall') {
+      // 买入托底：轻微上调
+      newPrice = currentPrice * (1 + parseFloat(adjust_percent) / 100 * 0.5);
+    }
+
+    // 更新价格
+    await client
+      .from('token_prices')
+      .update({
+        price_usd: String(newPrice.toFixed(8)),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('token_symbol', 'ARA');
+
+    // 记录历史
+    try {
+      await client
+        .from('ara_price_history')
+        .insert({
+          id: `mch_${Date.now()}`,
+          old_price: String(currentPrice),
+          new_price: String(newPrice.toFixed(8)),
+          price_change_percent: String(((newPrice - currentPrice) / currentPrice * 100).toFixed(4)),
+          adjustment_type: 'manual',
+          reason: remark || `手动${action_type === 'price_up' ? '拉升' : action_type === 'price_down' ? '下调' : '调整'} ${adjust_percent}%`,
+        });
+    } catch (e) {
+      console.log('记录历史失败（非关键）:', e);
+    }
+
+    res.json({
+      success: true,
+      message: '调整成功',
+      data: {
+        oldPrice: currentPrice,
+        newPrice: newPrice.toFixed(8),
+        changePercent: ((newPrice - currentPrice) / currentPrice * 100).toFixed(4),
+      },
+    });
+  } catch (error) {
+    console.error('Manual market cap adjust error:', error);
+    res.status(500).json({ success: false, message: '调整失败' });
+  }
+});
+
 export default router;
