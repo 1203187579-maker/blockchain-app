@@ -294,7 +294,7 @@ export default function ChatGroups() {
       render: (val) => <span style={{ color: '#F59E0B', fontWeight: 500 }}>+{val} 人</span>,
     },
     {
-      title: '消耗ARA',
+      title: '消耗AI',
       dataIndex: 'araCost',
       key: 'araCost',
       width: 120,
@@ -353,7 +353,7 @@ export default function ChatGroups() {
             <Statistic 
               title="扩容总花费" 
               value={stats.totalAraSpent} 
-              suffix="ARA"
+              suffix="AI"
               prefix={<DollarOutlined style={{ color: '#722ed1' }} />}
               valueStyle={{ color: '#722ed1' }}
             />

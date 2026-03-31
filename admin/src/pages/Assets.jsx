@@ -43,19 +43,22 @@ export default function Assets() {
     setCurrentAsset(record);
     form.setFieldsValue({ 
       usdtBalance: record.usdtBalance,
-      araBalance: record.araBalance,
+      aiBalance: record.aiBalance,
     });
     setEditVisible(true);
   };
 
   const handleSaveAsset = async (values) => {
     try {
-      // 分别更新USDT和ARA余额
+      // 分别更新USDT和AI余额
       if (values.usdtBalance !== undefined) {
         await api.updateAsset(currentAsset.userId, 'USDT', { balance: values.usdtBalance });
       }
-      if (values.araBalance !== undefined) {
-        await api.updateAsset(currentAsset.userId, 'ARA', { balance: values.araBalance });
+      if (values.aiBalance !== undefined) {
+        await api.updateAsset(currentAsset.userId, 'AI', { balance: values.aiBalance });
+      }
+      if (values.gpuBalance !== undefined) {
+        await api.updateAsset(currentAsset.userId, 'GPU', { balance: values.gpuBalance });
       }
       message.success('资产更新成功');
       setEditVisible(false);
@@ -108,8 +111,8 @@ export default function Assets() {
       )
     },
     { 
-      title: 'ARA余额', 
-      dataIndex: 'araBalance',
+      title: 'AI余额', 
+      dataIndex: 'aiBalance',
       width: 120,
       align: 'right',
       render: (balance) => (
@@ -178,7 +181,7 @@ export default function Assets() {
   const stats = {
     totalUsers: total,
     totalUsdt: assets.reduce((sum, a) => sum + (a.usdtBalance || 0), 0),
-    totalAra: assets.reduce((sum, a) => sum + (a.araBalance || 0), 0),
+    totalAi: assets.reduce((sum, a) => sum + (a.aiBalance || 0), 0),
     totalValue: assets.reduce((sum, a) => sum + (a.totalBalance || 0), 0),
   };
 
@@ -211,8 +214,8 @@ export default function Assets() {
         <Col xs={24} sm={6}>
           <Card style={{ borderRadius: 12 }}>
             <Statistic
-              title="ARA总量"
-              value={stats.totalAra.toFixed(2)}
+              title="AI总量"
+              value={stats.totalAi.toFixed(2)}
               prefix={<DollarOutlined />}
               valueStyle={{ color: '#FF6B35' }}
             />
@@ -300,7 +303,7 @@ export default function Assets() {
           <Form.Item name="usdtBalance" label="USDT余额">
             <InputNumber style={{ width: '100%' }} min={0} precision={2} />
           </Form.Item>
-          <Form.Item name="araBalance" label="ARA余额">
+          <Form.Item name="aiBalance" label="AI余额">
             <InputNumber style={{ width: '100%' }} min={0} precision={4} />
           </Form.Item>
           <Form.Item>

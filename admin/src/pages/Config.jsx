@@ -142,7 +142,7 @@ export default function Config() {
                 <Col span={12}>
                   <Form.Item 
                     name="c2c_big_order_threshold" 
-                    label="大单阈值(ARA)"
+                    label="大单阈值(AI)"
                     extra="数量>=该值显示在大单区，否则显示在小单区"
                   >
                     <InputNumber style={{ width: '100%' }} min={1} />
@@ -158,7 +158,7 @@ export default function Config() {
                 <Col span={12}>
                   <Form.Item 
                     name="c2c_seller_min_amount" 
-                    label="卖家单笔最小数量(ARA)"
+                    label="卖家单笔最小数量(AI)"
                     extra="卖家出售时的最小数量限制"
                   >
                     <InputNumber style={{ width: '100%' }} min={1} />
@@ -167,7 +167,7 @@ export default function Config() {
                 <Col span={12}>
                   <Form.Item 
                     name="c2c_seller_max_amount" 
-                    label="卖家单笔最大数量(ARA)"
+                    label="卖家单笔最大数量(AI)"
                     extra="卖家出售时的最大数量限制，0表示不限制"
                   >
                     <InputNumber style={{ width: '100%' }} min={0} />
@@ -237,7 +237,7 @@ export default function Config() {
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="kyc_airdrop_amount" label="KYC通过奖励(ARA)">
+                  <Form.Item name="kyc_airdrop_amount" label="KYC通过奖励(AI)">
                     <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
                 </Col>
@@ -293,7 +293,7 @@ export default function Config() {
                 <Col span={12}>
                   <Form.Item 
                     name="group_expand_cost" 
-                    label="扩容费用(ARA)"
+                    label="扩容费用(AI)"
                     extra="每次扩容消耗的ARA数量"
                   >
                     <InputNumber style={{ width: '100%' }} min={1} step={10} />
@@ -305,7 +305,7 @@ export default function Config() {
                   <Form.Item 
                     name="group_free_capacity" 
                     label="免费扩容阈值(人)"
-                    extra="低于此容量可免费扩容，超过需消耗ARA"
+                    extra="低于此容量可免费扩容，超过需消耗AI"
                   >
                     <InputNumber style={{ width: '100%' }} min={50} max={200} />
                   </Form.Item>
@@ -313,7 +313,7 @@ export default function Config() {
                 <Col span={12}>
                   <Form.Item 
                     name="group_create_cost" 
-                    label="建群费用(ARA)"
+                    label="建群费用(AI)"
                     extra="创建群组需消耗的ARA数量，0表示免费"
                   >
                     <InputNumber style={{ width: '100%' }} min={0} step={10} />

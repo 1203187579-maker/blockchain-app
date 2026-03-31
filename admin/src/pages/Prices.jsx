@@ -20,7 +20,7 @@ export default function Prices() {
   const [currentPrice, setCurrentPrice] = useState(null);
   const [form] = Form.useForm();
 
-  // ARA价格管理
+  // AI价格管理
   const [araPrice, setAraPrice] = useState(null);
   const [araHistory, setAraHistory] = useState([]);
   const [araForm] = Form.useForm();
@@ -51,7 +51,7 @@ export default function Prices() {
       
       if (pricesRes && pricesRes.data) {
         setPrices(pricesRes.data);
-        const ara = pricesRes.data.find(p => p.symbol === 'ARA');
+        const ara = pricesRes.data.find(p => p.symbol === 'AI');
         setAraPrice(ara);
       } else {
         setPrices([]);
@@ -65,7 +65,7 @@ export default function Prices() {
         setTradingPairs(tradingPairsRes.data);
       }
       
-      // 获取ARA价格历史
+      // 获取AI价格历史
       try {
         const historyRes = await api.getAraPriceHistory(20);
         if (historyRes && historyRes.data) {
@@ -102,12 +102,12 @@ export default function Prices() {
     }
   };
 
-  // ARA价格调整
+  // AI价格调整
   const handleAraPriceSubmit = async (values) => {
     try {
       const res = await api.updateAraPrice(values.price, values.reason, 'manual');
       if (res && res.success) {
-        message.success(`ARA价格已更新: $${res.data.newPrice}`);
+        message.success(`AI价格已更新: $${res.data.newPrice}`);
         setAraModalVisible(false);
         araForm.resetFields();
         fetchData();
@@ -180,7 +180,8 @@ export default function Prices() {
       'ETH': '#627EEA',
       'USDT': '#26A17B',
       'BNB': '#F0B90B',
-      'ARA': '#F59E0B',
+      'AI': '#8B5CF6',
+      'GPU': '#10B981',
       'PLATFORM': '#F59E0B',
     };
     return colors[symbol] || '#666';
@@ -376,11 +377,11 @@ export default function Prices() {
           </Card>
         </TabPane>
 
-        <TabPane tab="ARA价格调控" key="ara">
+        <TabPane tab="AI价格调控" key="ara">
           <Card style={{ borderRadius: 12, marginBottom: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <Text type="secondary">当前ARA价格</Text>
+                <Text type="secondary">当前AI价格</Text>
                 <Title level={2} style={{ color: '#F59E0B', margin: 0 }}>
                   ${araPrice?.price || '0.00'}
                 </Title>
@@ -499,9 +500,9 @@ export default function Prices() {
         </Form>
       </Modal>
 
-      {/* ARA价格调整弹窗 */}
+      {/* AI价格调整弹窗 */}
       <Modal
-        title="🎯 ARA价格调整"
+        title="🎯 AI价格调整"
         open={araModalVisible}
         onCancel={() => setAraModalVisible(false)}
         footer={null}

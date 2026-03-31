@@ -361,7 +361,8 @@ export default function HomeScreen() {
               'BTC': 'Bitcoin',
               'ETH': 'Ethereum',
               'USDT': 'Tether',
-              'ARA': 'Ara Token',
+              'AI': 'AI Token',
+              'GPU': 'GPU Token',
             };
             
             return (
@@ -388,7 +389,8 @@ export default function HomeScreen() {
                         name={
                           item.token_symbol === 'BTC' ? 'bitcoin' : 
                           item.token_symbol === 'ETH' ? 'ethereum' : 
-                          item.token_symbol === 'ARA' ? 'gem' :
+                          item.token_symbol === 'AI' ? 'robot' :
+                          item.token_symbol === 'GPU' ? 'microchip' :
                           'coins'
                         } 
                         size={18} 

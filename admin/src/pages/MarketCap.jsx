@@ -17,7 +17,7 @@ const { Option } = Select;
 
 // 代币颜色映射
 const TOKEN_COLORS = {
-  'ARA': '#F59E0B',
+  'AI': '#F59E0B',
   'BTC': '#F7931A',
   'ETH': '#627EEA',
   'USDT': '#26A17B',

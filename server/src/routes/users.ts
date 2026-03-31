@@ -107,7 +107,7 @@ router.post('/wallet-create', async (req: Request, res: Response) => {
 
     // 初始化默认资产（包含ARA代币）
     const defaultAssets = [
-      { token_symbol: 'ARA', balance: '0' },
+      { token_symbol: 'AI', balance: '0' },
       { token_symbol: 'BTC', balance: '0' },
       { token_symbol: 'ETH', balance: '0' },
       { token_symbol: 'USDT', balance: '0' },
@@ -265,7 +265,7 @@ router.post('/wallet-import', async (req: Request, res: Response) => {
 
       // 初始化默认资产
       const defaultAssets = [
-        { token_symbol: 'ARA', balance: '0' },
+        { token_symbol: 'AI', balance: '0' },
         { token_symbol: 'BTC', balance: '0' },
         { token_symbol: 'ETH', balance: '0' },
         { token_symbol: 'USDT', balance: '0' },

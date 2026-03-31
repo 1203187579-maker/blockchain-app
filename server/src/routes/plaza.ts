@@ -1027,7 +1027,7 @@ router.post('/red-packets', async (req: Request, res: Response) => {
       .from('assets')
       .select('balance')
       .eq('user_id', userId)
-      .eq('token_symbol', 'ARA')
+      .eq('token_symbol', 'AI')
       .single();
 
     const balance = parseFloat(asset?.balance || '0');
@@ -1040,7 +1040,7 @@ router.post('/red-packets', async (req: Request, res: Response) => {
       .from('assets')
       .update({ balance: (balance - totalAmount).toString() })
       .eq('user_id', userId)
-      .eq('token_symbol', 'ARA');
+      .eq('token_symbol', 'AI');
 
     // 创建红包
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24小时过期
@@ -1186,7 +1186,7 @@ router.post('/red-packets/:id/claim', async (req: Request, res: Response) => {
       .from('assets')
       .select('balance')
       .eq('user_id', userId)
-      .eq('token_symbol', 'ARA')
+      .eq('token_symbol', 'AI')
       .single();
 
     const currentBalance = parseFloat(asset?.balance || '0');
@@ -1194,7 +1194,7 @@ router.post('/red-packets/:id/claim', async (req: Request, res: Response) => {
       .from('assets')
       .update({ balance: (currentBalance + claimAmount).toString() })
       .eq('user_id', userId)
-      .eq('token_symbol', 'ARA');
+      .eq('token_symbol', 'AI');
 
     res.json({
       success: true,
@@ -2413,7 +2413,7 @@ router.get('/capacity-config', async (req: Request, res: Response) => {
       data: {
         baseCapacity: parseInt(configMap.capacity_base || '100'),
         pricePerHundred: configMap.capacity_price_per_hundred || '10',
-        currency: configMap.capacity_currency || 'ARA',
+        currency: configMap.capacity_currency || 'AI',
       },
     });
   } catch (error) {
@@ -2455,7 +2455,7 @@ router.post('/groups/:groupId/expand-capacity', async (req: Request, res: Respon
 
     const baseCapacity = parseInt(configMap.capacity_base || '100');
     const pricePerHundred = parseFloat(configMap.capacity_price_per_hundred || '10');
-    const currency = configMap.capacity_currency || 'ARA';
+    const currency = configMap.capacity_currency || 'AI';
     const totalCost = (amount / 100) * pricePerHundred;
 
     // 获取群信息

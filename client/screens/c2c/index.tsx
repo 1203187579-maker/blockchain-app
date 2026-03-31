@@ -675,7 +675,7 @@ export default function C2CScreen() {
         <View style={styles.orderDetails}>
           <View style={styles.orderDetailRow}>
             <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.amount')}</ThemedText>
-            <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+            <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} GPU</ThemedText>
           </View>
           <View style={styles.orderDetailRow}>
             <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.price')}</ThemedText>
@@ -771,7 +771,7 @@ export default function C2CScreen() {
           <View style={styles.orderDetails}>
             <View style={styles.orderDetailRow}>
               <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.buyAmount')}</ThemedText>
-              <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
+              <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} GPU</ThemedText>
             </View>
             <View style={styles.orderDetailRow}>
               <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.price')}</ThemedText>
@@ -966,7 +966,7 @@ export default function C2CScreen() {
                             </View>
                             <View>
                               <ThemedText variant="smallMedium" style={styles.userName}>
-                                {order.amount} ARA · ¥{order.total_price}
+                                {order.amount} GPU · ¥{order.total_price}
                               </ThemedText>
                               <ThemedText variant="caption" style={styles.orderTime}>
                                 {new Date(order.created_at).toLocaleDateString()} · {isOrderSeller ? t('c2c.seller') : t('c2c.buyer')}
@@ -1023,7 +1023,7 @@ export default function C2CScreen() {
                 </ThemedText>
                 {selectedC2COrder && (
                   <ThemedText variant="caption" style={styles.chatHeaderSubtitle}>
-                    {selectedC2COrder.amount} ARA · ¥{selectedC2COrder.total_price}
+                    {selectedC2COrder.amount} GPU · ¥{selectedC2COrder.total_price}
                   </ThemedText>
                 )}
               </View>
@@ -1051,7 +1051,7 @@ export default function C2CScreen() {
                 >
                   <View style={styles.orderDetailSummary}>
                     <ThemedText variant="smallMedium" style={styles.detailValueHighlight}>
-                      {selectedC2COrder.amount} ARA · ¥{selectedC2COrder.total_price}
+                      {selectedC2COrder.amount} GPU · ¥{selectedC2COrder.total_price}
                     </ThemedText>
                     <ThemedText variant="caption" style={[styles.detailValue, { color: isSeller ? '#F59E0B' : '#3B82F6', marginLeft: 8 }]}>
                       {isSeller ? '卖家' : '买家'}
@@ -1069,7 +1069,7 @@ export default function C2CScreen() {
                   <View style={styles.orderDetailsExpanded}>
                     <View style={styles.orderDetailRow}>
                       <ThemedText variant="caption" style={styles.detailLabel}>数量</ThemedText>
-                      <ThemedText variant="smallMedium" style={styles.detailValue}>{selectedC2COrder.amount} ARA</ThemedText>
+                      <ThemedText variant="smallMedium" style={styles.detailValue}>{selectedC2COrder.amount} GPU</ThemedText>
                     </View>
                     <View style={styles.orderDetailRow}>
                       <ThemedText variant="caption" style={styles.detailLabel}>单价</ThemedText>
@@ -1425,7 +1425,7 @@ export default function C2CScreen() {
             </View>
 
             <View style={styles.formGroup}>
-              <ThemedText variant="caption" style={styles.formLabel}>购买数量 (ARA)</ThemedText>
+              <ThemedText variant="caption" style={styles.formLabel}>购买数量 (GPU)</ThemedText>
               <TextInput
                 style={styles.formInput}
                 value={buyAmount}
@@ -1447,7 +1447,7 @@ export default function C2CScreen() {
                   placeholderTextColor="#6B7280"
                   keyboardType="numeric"
                 />
-                <ThemedText variant="small" style={styles.inputSuffix}>CNY/ARA</ThemedText>
+                <ThemedText variant="small" style={styles.inputSuffix}>CNY/GPU</ThemedText>
               </View>
             </View>
 
@@ -1495,7 +1495,7 @@ export default function C2CScreen() {
                   <View style={styles.confirmRow}>
                     <ThemedText variant="caption" style={styles.confirmLabel}>买单数量</ThemedText>
                     <ThemedText variant="smallMedium" style={styles.confirmValue}>
-                      {selectedOrder.amount} ARA
+                      {selectedOrder.amount} GPU
                     </ThemedText>
                   </View>
                   <View style={styles.confirmRow}>

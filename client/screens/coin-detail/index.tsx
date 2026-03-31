@@ -92,7 +92,8 @@ interface TokenInfo {
 
 // 代币信息映射（图标）
 const TOKEN_ICONS: Record<string, string> = {
-  'ARA': 'gem',
+  'AI': 'robot',
+  'GPU': 'microchip',
   'BTC': 'bitcoin',
   'ETH': 'ethereum',
   'USDT': 'dollar-sign',

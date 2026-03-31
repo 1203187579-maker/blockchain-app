@@ -318,7 +318,7 @@ router.post('/submit', async (req: Request, res: Response) => {
           .from('assets')
           .select('*')
           .eq('user_id', session.user_id)
-          .eq('symbol', 'ARA')
+          .eq('symbol', 'AI')
           .maybeSingle();
         
         if (existingAsset) {
@@ -335,7 +335,7 @@ router.post('/submit', async (req: Request, res: Response) => {
             .insert({
               id: `asset_${Date.now()}_${Math.random().toString(36).substring(7)}`,
               user_id: session.user_id,
-              symbol: 'ARA',
+              symbol: 'AI',
               name: 'Ara Token',
               balance: airdropAmount.toString(),
               icon_url: 'https://example.com/ara.png',
@@ -350,7 +350,7 @@ router.post('/submit', async (req: Request, res: Response) => {
             user_id: session.user_id,
             type: 'kyc_reward',
             amount: airdropAmount.toString(),
-            symbol: 'ARA',
+            symbol: 'AI',
             description: 'KYC认证奖励',
           });
       }

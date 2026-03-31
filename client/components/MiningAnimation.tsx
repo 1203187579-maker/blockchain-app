@@ -22,7 +22,7 @@ interface MiningAnimationProps {
   dailyRateDisplay?: string; // 后台配置的日收益率显示范围，如 "0.5-1.5%"
 }
 
-// ARA金币粒子
+// AI金币粒子
 const CoinParticle = ({ delay, startX, startY }: { delay: number; startX: number; startY: number }) => {
   const translateY = useSharedValue(0);
   const translateX = useSharedValue(0);
@@ -76,7 +76,7 @@ const CoinParticle = ({ delay, startX, startY }: { delay: number; startX: number
     <Animated.View style={[styles.coin, { left: startX, top: startY }, animatedStyle]}>
       <View style={styles.coinInner}>
         <View style={styles.coinShine} />
-        <ThemedText variant="tiny" style={styles.coinText}>ARA</ThemedText>
+        <ThemedText variant="tiny" style={styles.coinText}>AI</ThemedText>
       </View>
     </Animated.View>
   );
@@ -341,14 +341,14 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
           <View style={styles.infoItem}>
             <ThemedText variant="caption" style={styles.infoLabel}>{t('stake.staking')}</ThemedText>
             <ThemedText variant="smallMedium" style={styles.infoValue}>
-              {totalStaked.toLocaleString()} ARA
+              {totalStaked.toLocaleString()} AI
             </ThemedText>
           </View>
           <View style={styles.divider} />
           <View style={styles.infoItem}>
             <ThemedText variant="caption" style={styles.infoLabel}>{t('stake.dailyOutput')}</ThemedText>
             <ThemedText variant="smallMedium" style={[styles.infoValue, { color: '#F59E0B' }]}>
-              {dailyRateDisplay || `+${dailyReward.toFixed(4)} ARA`}
+              {dailyRateDisplay || `+${dailyReward.toFixed(4)} AI`}
             </ThemedText>
           </View>
         </View>
@@ -772,7 +772,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
 
-  // ARA金币
+  // AI金币
   coin: {
     position: 'absolute',
   },

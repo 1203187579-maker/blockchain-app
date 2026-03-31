@@ -101,7 +101,7 @@ router.post('/create', sensitiveLimiter, async (req: Request, res: Response) => 
 
     // 初始化默认资产
     const defaultAssets = [
-      { token_symbol: 'ARA', balance: '0' },
+      { token_symbol: 'AI', balance: '0' },
     ];
 
     for (const asset of defaultAssets) {
@@ -238,7 +238,7 @@ router.post('/import', sensitiveLimiter, async (req: Request, res: Response) => 
 
     // 初始化默认资产
     const defaultAssets = [
-      { token_symbol: 'ARA', balance: '0' },
+      { token_symbol: 'AI', balance: '0' },
     ];
 
     for (const asset of defaultAssets) {

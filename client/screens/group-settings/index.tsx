@@ -130,7 +130,7 @@ export default function GroupSettingsScreen() {
     baseCapacity: number;
     pricePerHundred: string;
     currency: string;
-  }>({ baseCapacity: 100, pricePerHundred: '10', currency: 'ARA' });
+  }>({ baseCapacity: 100, pricePerHundred: '10', currency: 'AI' });
   const [expandAmount, setExpandAmount] = useState(100);
   const [araBalance, setAraBalance] = useState('0');
   const [expanding, setExpanding] = useState(false);
@@ -494,7 +494,7 @@ export default function GroupSettingsScreen() {
 
       const balanceData = await balanceRes.json();
       if (balanceData.success) {
-        const araAsset = balanceData.data?.assets?.find((a: any) => a.token_symbol === 'ARA');
+        const araAsset = balanceData.data?.assets?.find((a: any) => a.token_symbol === 'AI');
         setAraBalance(araAsset?.balance || '0');
       }
     } catch (error) {

@@ -383,7 +383,7 @@ export default function WalletScreen() {
                         name={
                           asset.token_symbol === 'BTC' ? 'bitcoin' : 
                           asset.token_symbol === 'ETH' ? 'ethereum' : 
-                          asset.token_symbol === 'ARA' ? 'gem' :
+                          asset.token_symbol === 'AI' ? 'gem' :
                           'coins'
                         } 
                         size={20} 
@@ -395,7 +395,7 @@ export default function WalletScreen() {
                       <ThemedText style={styles.assetName}>
                         {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
                          asset.token_symbol === 'ETH' ? 'Ethereum' : 
-                         asset.token_symbol === 'ARA' ? 'Ara Token' :
+                         asset.token_symbol === 'AI' ? 'AI Token' :
                          asset.token_symbol === 'USDT' ? 'Tether' : 
                          'Platform Token'}
                       </ThemedText>

@@ -218,7 +218,7 @@ router.post('/ara/price', async (req: Request, res: Response) => {
     const { data: currentPriceData } = await client
       .from('token_prices')
       .select('*')
-      .eq('token_symbol', 'ARA')
+      .eq('token_symbol', 'AI')
       .maybeSingle();
 
     const oldPrice = currentPriceData ? parseFloat(currentPriceData.price_usd as string) : 0;
@@ -233,14 +233,14 @@ router.post('/ara/price', async (req: Request, res: Response) => {
           price_source: adjustmentType === 'ai_auto' ? 'ai' : 'manual',
           updated_at: new Date().toISOString(),
         })
-        .eq('token_symbol', 'ARA');
+        .eq('token_symbol', 'AI');
 
       if (error) throw error;
     } else {
       const { error } = await client
         .from('token_prices')
         .insert({
-          token_symbol: 'ARA',
+          token_symbol: 'AI',
           price_usd: newPrice.toString(),
           price_source: adjustmentType === 'ai_auto' ? 'ai' : 'manual',
           is_platform_token: true,

@@ -58,7 +58,7 @@ export default {
     appSubtitle: '区块链钱包 · DeFi质押 · C2C交易',
     createWallet: '创建新钱包',
     importWallet: '导入已有钱包',
-    firstTimeHint: '首次使用？创建钱包即可获得 ARA 空投奖励',
+    firstTimeHint: '首次使用？创建钱包即可获得 GPU 空投奖励',
     backupMnemonic: '备份助记词',
     backupWarning: '请务必安全备份助记词！任何人获得助记词都可以控制您的钱包资产。助记词仅显示一次，请妥善保管。',
     mnemonicLabel: '您的助记词（请按顺序抄写备份）',
@@ -212,11 +212,11 @@ export default {
     appealing: '申诉',
     buying: '求购',
     publishBuy: '发布求购',
-    sellAra: '出售 ARA',
+    sellAra: '出售 GPU',
     newbieZone: '新人区',
     bigZone: '大单区',
     noBuyOrders: '暂无求购单',
-    queueBuying: 'ARA正在排队购买',
+    queueBuying: 'GPU正在排队购买',
     buyOrder: '求购单',
     buyAmount: '求购数量',
     cancelBuy: '取消求购',
@@ -383,9 +383,9 @@ export default {
     accountLocked: '账户已被锁定',
   },
 
-  // ARA广场
+  // AI广场
   plaza: {
-    title: 'ARA广场',
+    title: 'AI广场',
     post: '发布',
     like: '点赞',
     comment: '评论',
@@ -441,7 +441,7 @@ export default {
     expandCapacity: '扩容',
     currentCapacity: '当前容量',
     expandCost: '扩容花费',
-    araPerSlot: 'ARA/人',
+    araPerSlot: 'GPU/人',
     expandSuccess: '扩容成功',
     expandFailed: '扩容失败',
     inviteMembers: '邀请成员',

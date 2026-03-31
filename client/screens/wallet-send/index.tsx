@@ -17,7 +17,7 @@ import { assetApi, type Asset, type Transaction } from '@/services/api';
 import { showAlert } from '@/utils/alert';
 import { createStyles } from './styles';
 
-const TOKENS = ['USDT', 'BTC', 'ETH', 'ARA'];
+const TOKENS = ['USDT', 'BTC', 'ETH', 'AI'];
 
 export default function SendScreen() {
   const { theme } = useTheme();
@@ -188,7 +188,7 @@ export default function SendScreen() {
                     name={
                       token === 'BTC' ? 'bitcoin' : 
                       token === 'ETH' ? 'ethereum' : 
-                      token === 'ARA' ? 'gem' :
+                      token === 'AI' ? 'robot' :
                       'coins'
                     } 
                     size={14} 

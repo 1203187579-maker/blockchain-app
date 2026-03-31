@@ -1139,7 +1139,7 @@ router.get('/assets', async (req: Request, res: Response) => {
       
       // 按代币类型累加
       if (symbol === 'USDT') userAsset.usdtBalance += balance;
-      else if (symbol === 'ARA') userAsset.araBalance += balance;
+      else if (symbol === 'AI') userAsset.araBalance += balance;
       else if (symbol === 'BTC') userAsset.btcBalance += balance;
       else if (symbol === 'ETH') userAsset.ethBalance += balance;
       else if (symbol === 'BNB') userAsset.bnbBalance += balance;
@@ -3073,7 +3073,7 @@ router.get('/market-cap/history', async (req: Request, res: Response) => {
       success: true,
       data: (history || []).map((h: any) => ({
         id: h.id,
-        symbol: h.token_symbol || 'ARA',
+        symbol: h.token_symbol || 'AI',
         created_at: h.created_at,
         old_price: h.old_price,
         new_price: h.new_price,
@@ -3102,7 +3102,7 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: '操作类型和调整幅度不能为空' });
     }
 
-    const tokenSymbol = symbol || 'ARA';
+    const tokenSymbol = symbol || 'AI';
 
     // 获取当前价格
     const { data: tokenPrice } = await client
@@ -3185,7 +3185,7 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
  */
 router.get('/bot-trading/stats', async (req: Request, res: Response) => {
   try {
-    const { symbol = 'ARA', period = '24h' } = req.query;
+    const { symbol = 'AI', period = '24h' } = req.query;
     const client = getSupabaseClient();
 
     // 计算时间范围
@@ -3300,7 +3300,7 @@ router.get('/bot-trading/stats', async (req: Request, res: Response) => {
  */
 router.get('/bot-trading/trade-history', async (req: Request, res: Response) => {
   try {
-    const { symbol = 'ARA', traderType, page = 1, pageSize = 20 } = req.query;
+    const { symbol = 'AI', traderType, page = 1, pageSize = 20 } = req.query;
     const client = getSupabaseClient();
     const offset = (Number(page) - 1) * Number(pageSize);
     
@@ -3382,7 +3382,7 @@ router.get('/bot-trading/trade-history', async (req: Request, res: Response) => 
  */
 router.get('/bot-trading/user-stats', async (req: Request, res: Response) => {
   try {
-    const { symbol = 'ARA', period = '24h', startTime, endTime } = req.query;
+    const { symbol = 'AI', period = '24h', startTime, endTime } = req.query;
     const client = getSupabaseClient();
     
     // 计算时间范围
@@ -3730,7 +3730,7 @@ router.post('/bot-trading/execute', async (req: Request, res: Response) => {
 
       // 给机器人充足的测试资金
       await client.from('assets').insert([
-        { id: `bot_ara_${Date.now()}`, user_id: botUserId, token_symbol: 'ARA', balance: 1000000 },
+        { id: `bot_ara_${Date.now()}`, user_id: botUserId, token_symbol: 'AI', balance: 1000000 },
         { id: `bot_usdt_${Date.now() + 1}`, user_id: botUserId, token_symbol: 'USDT', balance: 1000000 },
       ]);
     }
@@ -3936,7 +3936,7 @@ router.post('/bot-trading/run-strategy', async (req: Request, res: Response) => 
  */
 router.get('/bot-trading/dashboard', async (req: Request, res: Response) => {
   try {
-    const { symbol = 'ARA' } = req.query;
+    const { symbol = 'AI' } = req.query;
     const client = getSupabaseClient();
 
     // 获取当前价格

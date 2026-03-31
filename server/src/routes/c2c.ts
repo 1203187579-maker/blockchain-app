@@ -77,7 +77,7 @@ router.post('/buy-orders', async (req: Request, res: Response) => {
     }
 
     const token = authHeader.substring(7);
-    const { amount, price, token_symbol = 'ARA', expired_hours = 24 } = req.body;
+    const { amount, price, token_symbol = 'GPU', expired_hours = 24 } = req.body;
     const client = getSupabaseClient();
 
     if (!amount || !price) {

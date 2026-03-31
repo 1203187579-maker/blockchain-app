@@ -51,7 +51,7 @@ export default function BotTrading() {
   const [executeForm] = Form.useForm();
 
   // 当前选中的代币
-  const [selectedSymbol, setSelectedSymbol] = useState('ARA');
+  const [selectedSymbol, setSelectedSymbol] = useState('AI');
 
   useEffect(() => {
     fetchAllData();
@@ -545,7 +545,7 @@ export default function BotTrading() {
             onChange={setSelectedSymbol}
             style={{ width: 120 }}
           >
-            <Option value="ARA">ARA</Option>
+            <Option value="AI">ARA</Option>
             <Option value="BTC">BTC</Option>
             <Option value="ETH">ETH</Option>
           </Select>
@@ -1196,7 +1196,7 @@ export default function BotTrading() {
         >
           <Form.Item name="symbol" label="代币" rules={[{ required: true }]}>
             <Select>
-              <Option value="ARA">ARA</Option>
+              <Option value="AI">ARA</Option>
               <Option value="BTC">BTC</Option>
               <Option value="ETH">ETH</Option>
             </Select>
