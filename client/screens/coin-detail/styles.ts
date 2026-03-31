@@ -93,7 +93,7 @@ export const createStyles = (theme: Theme) => {
       flex: 1,
       paddingVertical: Spacing.lg,
       borderRadius: BorderRadius.lg,
-      backgroundColor: '#22C55E',
+      backgroundColor: '#F59E0B',
       alignItems: 'center',
     },
     sellButton: {
