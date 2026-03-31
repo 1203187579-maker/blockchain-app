@@ -165,9 +165,9 @@ const MiningRig = ({ isActive }: { isActive: boolean }) => {
           </View>
           {/* 指示灯 */}
           <View style={styles.lights}>
-            <View style={[styles.light, { backgroundColor: '#22C55E' }]} />
-            <View style={[styles.light, { backgroundColor: '#F59E0B' }]} />
-            <View style={[styles.light, { backgroundColor: '#3B82F6' }]} />
+            <View style={[styles.light, { backgroundColor: '#10B981' }]} />
+            <View style={[styles.light, { backgroundColor: '#34D399' }]} />
+            <View style={[styles.light, { backgroundColor: '#6EE7B7' }]} />
           </View>
         </View>
 
@@ -208,9 +208,9 @@ const MiningRig = ({ isActive }: { isActive: boolean }) => {
 
       {/* 矿石 */}
       <View style={styles.oreContainer}>
-        <View style={[styles.ore, { backgroundColor: '#F59E0B' }]} />
-        <View style={[styles.ore, { backgroundColor: '#FBBF24', transform: [{ scale: 0.7 }, { translateX: -5 }] }]} />
-        <View style={[styles.oreSmall, { backgroundColor: '#FCD34D' }]} />
+        <View style={[styles.ore, { backgroundColor: '#10B981' }]} />
+        <View style={[styles.ore, { backgroundColor: '#34D399', transform: [{ scale: 0.7 }, { translateX: -5 }] }]} />
+        <View style={[styles.oreSmall, { backgroundColor: '#6EE7B7' }]} />
       </View>
     </Animated.View>
   );
@@ -245,13 +245,6 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
 
   return (
     <View style={styles.container}>
-      {/* 背景网格 */}
-      <View style={styles.gridBackground}>
-        {Array.from({ length: 8 }).map((_, i) => (
-          <View key={i} style={styles.gridLine} />
-        ))}
-      </View>
-
       {/* 矿机 */}
       <MiningRig isActive={isActive} />
 
@@ -291,30 +284,9 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
 const styles = StyleSheet.create({
   container: {
     height: 200,
-    backgroundColor: '#0A0A0F',
-    borderRadius: 20,
-    marginHorizontal: 16,
-    marginBottom: 16,
-    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.2)',
-  },
-  
-  // 背景网格
-  gridBackground: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    opacity: 0.1,
-  },
-  gridLine: {
-    width: 1,
-    height: '100%',
-    backgroundColor: '#F59E0B',
+    position: 'relative',
   },
 
   // 矿机
@@ -327,8 +299,8 @@ const styles = StyleSheet.create({
     width: 150,
     height: 150,
     borderRadius: 75,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-    shadowColor: '#F59E0B',
+    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    shadowColor: '#10B981',
     shadowOffset: { width: 0, height: 0 },
     shadowRadius: 30,
   },
@@ -352,10 +324,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: '#10B981',
   },
   screenText: {
-    color: '#F59E0B',
+    color: '#10B981',
     fontSize: 8,
     fontWeight: '600',
   },
@@ -390,7 +362,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#F59E0B',
+    borderColor: '#10B981',
   },
   gearTeeth: {
     position: 'absolute',
@@ -399,7 +371,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 4,
     height: 8,
-    backgroundColor: '#F59E0B',
+    backgroundColor: '#10B981',
     borderRadius: 2,
     top: -4,
     left: 18,
@@ -430,7 +402,7 @@ const styles = StyleSheet.create({
   pickaxeHead: {
     width: 16,
     height: 8,
-    backgroundColor: '#F59E0B',
+    backgroundColor: '#10B981',
     borderRadius: 2,
     transform: [{ rotate: '45deg' }],
   },
@@ -485,18 +457,18 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#F59E0B',
+    backgroundColor: '#10B981',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#FBBF24',
-    shadowColor: '#F59E0B',
+    borderColor: '#34D399',
+    shadowColor: '#10B981',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.8,
     shadowRadius: 8,
   },
   coinText: {
-    color: '#78350F',
+    color: '#064E3B',
     fontWeight: '700',
   },
 
@@ -506,11 +478,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(17, 24, 39, 0.9)',
     paddingVertical: 12,
     paddingHorizontal: 16,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(245, 158, 11, 0.2)',
   },
   infoRow: {
     flexDirection: 'row',
@@ -536,11 +505,11 @@ const styles = StyleSheet.create({
   // 状态指示器
   statusBadge: {
     position: 'absolute',
-    top: 12,
-    right: 12,
+    top: 0,
+    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(34, 197, 94, 0.2)',
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -550,9 +519,9 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#10B981',
   },
   statusText: {
-    color: '#22C55E',
+    color: '#10B981',
   },
 });
