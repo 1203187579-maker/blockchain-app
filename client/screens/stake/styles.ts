@@ -66,11 +66,15 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '500',
     },
     
-    // Stake Card - 无背景，简洁风格
+    // Stake Card - 带金色边框卡片
     stakeCard: {
       paddingVertical: Spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: 'rgba(255,255,255,0.05)',
+      paddingHorizontal: Spacing.lg,
+      marginBottom: Spacing.md,
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(245,158,11,0.25)',
+      backgroundColor: 'rgba(245,158,11,0.03)',
     },
     stakeCardTop: {
       flexDirection: 'row',
@@ -119,7 +123,6 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'space-between',
       alignItems: 'center',
       marginTop: Spacing.md,
-      marginLeft: 56,
     },
     stakeAmount: {
       color: '#9CA3AF',
