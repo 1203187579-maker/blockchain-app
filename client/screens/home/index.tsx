@@ -142,7 +142,8 @@ export default function HomeScreen() {
 
   // 计算总资产（使用后端返回的值）
   const totalBalance = useMemo(() => {
-    return parseFloat(totalValueUsd);
+    const value = parseFloat(totalValueUsd);
+    return isNaN(value) ? 0 : value;
   }, [totalValueUsd]);
 
   // 行情Tab配置

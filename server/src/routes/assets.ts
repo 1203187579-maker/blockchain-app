@@ -53,7 +53,9 @@ router.get('/', async (req: Request, res: Response) => {
     let totalValueUsd = 0;
     const assetsWithValue = assets?.map(asset => {
       const price = priceMap.get(asset.token_symbol);
-      const valueUsd = parseFloat(asset.balance) * parseFloat(price?.price_usd || '0');
+      const balance = parseFloat(asset.balance) || 0;
+      const priceUsd = parseFloat(price?.price_usd) || 0;
+      const valueUsd = balance * priceUsd;
       totalValueUsd += valueUsd;
       return {
         ...asset,
