@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { getSupabaseClient } from '../storage/database/supabase-client';
 import { generateId, successResponse, errorResponse, getPaginationParams } from '../utils';
+import { sendC2COrderNotification } from '../services/email';
 
 const router = Router();
 
@@ -460,6 +461,33 @@ router.post('/confirm-payment', async (req: Request, res: Response) => {
       })
       .eq('id', order_id);
 
+    // 发送邮件通知卖家
+    try {
+      const { data: seller } = await client
+        .from('users')
+        .select('email, nickname')
+        .eq('id', order.seller_id)
+        .maybeSingle();
+      
+      const { data: buyer } = await client
+        .from('users')
+        .select('nickname')
+        .eq('id', session.user_id)
+        .maybeSingle();
+
+      if (seller?.email) {
+        await sendC2COrderNotification(seller.email, {
+          orderId: order_id,
+          status: 'paid',
+          amount: order.amount,
+          tokenSymbol: order.token_symbol,
+          buyerName: buyer?.nickname || '买家',
+        });
+      }
+    } catch (emailError) {
+      console.error('[Email] Failed to send notification:', emailError);
+    }
+
     res.json(successResponse(null, '已确认付款，等待卖家放币'));
   } catch (error: any) {
     console.error('Confirm payment error:', error);
@@ -565,6 +593,33 @@ router.post('/release', async (req: Request, res: Response) => {
       .from('c2c_chats')
       .delete()
       .eq('order_id', order_id);
+
+    // 发送邮件通知买家
+    try {
+      const { data: buyer } = await client
+        .from('users')
+        .select('email, nickname')
+        .eq('id', order.buyer_id)
+        .maybeSingle();
+      
+      const { data: seller } = await client
+        .from('users')
+        .select('nickname')
+        .eq('id', session.user_id)
+        .maybeSingle();
+
+      if (buyer?.email) {
+        await sendC2COrderNotification(buyer.email, {
+          orderId: order_id,
+          status: 'completed',
+          amount: order.amount,
+          tokenSymbol: order.token_symbol,
+          sellerName: seller?.nickname || '卖家',
+        });
+      }
+    } catch (emailError) {
+      console.error('[Email] Failed to send notification:', emailError);
+    }
 
     // 记录交易
     await client.from('transactions').insert([

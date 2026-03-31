@@ -6,6 +6,7 @@ import {
   TextInput,
   ActivityIndicator,
   Image,
+  Alert,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -74,6 +75,11 @@ export default function PaymentInfoScreen() {
   const [saving, setSaving] = useState(false);
   const [paymentInfoList, setPaymentInfoList] = useState<PaymentInfo[]>([]);
   
+  // 邮箱状态
+  const [email, setEmail] = useState('');
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [emailEditing, setEmailEditing] = useState(false);
+  
   // 编辑状态
   const [editingType, setEditingType] = useState<string | null>(null);
   const [accountInfo, setAccountInfo] = useState('');
@@ -101,6 +107,7 @@ export default function PaymentInfoScreen() {
       const data = await response.json();
       if (data.success && data.data) {
         setPaymentInfoList(data.data.payment_info || []);
+        setEmail(data.data.email || '');
       }
     } catch (error) {
       console.error('Load payment info error:', error);
@@ -115,6 +122,49 @@ export default function PaymentInfoScreen() {
       loadPaymentInfo();
     }, [loadPaymentInfo])
   );
+
+  // 保存邮箱
+  const handleSaveEmail = async () => {
+    if (!email.trim()) {
+      alert('提示', '请输入邮箱地址');
+      return;
+    }
+    
+    // 简单邮箱格式验证
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      alert('提示', '请输入有效的邮箱地址');
+      return;
+    }
+    
+    try {
+      setEmailSaving(true);
+      const token = await AsyncStorage.getItem('auth_token');
+      
+      const response = await fetch(`${getBaseUrl()}/api/v1/payment-info/email`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      
+      const data = await response.json();
+      if (data.success) {
+        alert('成功', '邮箱保存成功，C2C订单通知将发送到此邮箱');
+        setEmailEditing(false);
+        loadPaymentInfo();
+      } else {
+        alert('保存失败', data.error || '请稍后重试');
+      }
+    } catch (error) {
+      console.error('Save email error:', error);
+      alert('保存失败', '网络错误');
+    } finally {
+      setEmailSaving(false);
+    }
+  };
 
   // 开始编辑
   const startEdit = (type: string) => {
@@ -268,6 +318,93 @@ export default function PaymentInfoScreen() {
           <ThemedText variant="caption" style={styles.headerSubtitle}>
             设置您的收款方式，买家付款时可见
           </ThemedText>
+        </View>
+
+        {/* 邮箱设置 - 重要通知 */}
+        <View style={[styles.paymentCard, { borderLeftWidth: 4, borderLeftColor: '#F59E0B' }]}>
+          <View style={styles.paymentHeader}>
+            <View style={styles.paymentHeaderLeft}>
+              <View style={[styles.paymentIcon, { backgroundColor: 'rgba(245, 158, 11, 0.15)' }]}>
+                <FontAwesome6 name="envelope" size={18} color="#F59E0B" />
+              </View>
+              <View>
+                <ThemedText variant="smallMedium" style={styles.paymentTitle}>
+                  邮箱通知
+                </ThemedText>
+                <ThemedText variant="tiny" style={{ color: '#F59E0B', marginTop: 2 }}>
+                  ⚠️ C2C订单通知必填
+                </ThemedText>
+              </View>
+            </View>
+            {email && !emailEditing && (
+              <View style={styles.paymentStatus}>
+                <FontAwesome6 name="check-circle" size={14} color="#22C55E" />
+                <ThemedText variant="caption" style={styles.paymentStatusText}>
+                  已绑定
+                </ThemedText>
+              </View>
+            )}
+          </View>
+
+          {emailEditing ? (
+            <View style={styles.inputContainer}>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="请输入邮箱地址"
+                placeholderTextColor="#6B7280"
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+              <View style={[styles.buttonGroup, { marginTop: 12 }]}>
+                <TouchableOpacity 
+                  style={styles.saveBtn}
+                  onPress={handleSaveEmail}
+                  disabled={emailSaving}
+                >
+                  {emailSaving ? (
+                    <ActivityIndicator size="small" color="#000000" />
+                  ) : (
+                    <ThemedText variant="smallMedium" style={styles.saveBtnText}>
+                      保存
+                    </ThemedText>
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.deleteBtn, { backgroundColor: '#4B5563' }]}
+                  onPress={() => {
+                    setEmailEditing(false);
+                    loadPaymentInfo();
+                  }}
+                >
+                  <FontAwesome6 name="times" size={16} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <TouchableOpacity 
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}
+              onPress={() => setEmailEditing(true)}
+            >
+              {email ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <FontAwesome6 name="at" size={12} color="#6B7280" />
+                  <ThemedText variant="small" style={{ color: '#9CA3AF', marginLeft: 8 }}>
+                    {email}
+                  </ThemedText>
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <FontAwesome6 name="exclamation-circle" size={14} color="#EF4444" />
+                  <ThemedText variant="small" style={{ color: '#EF4444', marginLeft: 8 }}>
+                    未绑定，无法接收订单通知
+                  </ThemedText>
+                </View>
+              )}
+              <FontAwesome6 name="chevron-right" size={12} color="#6B7280" />
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Payment Types */}

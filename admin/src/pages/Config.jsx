@@ -486,6 +486,86 @@ export default function Config() {
                 <TextArea rows={3} placeholder="每行一个IP地址" />
               </Form.Item>
             </TabPane>
+
+            <TabPane tab="邮件配置" key="email">
+              <div style={{ marginBottom: 16, padding: 12, background: '#FFF7ED', borderRadius: 8, border: '1px solid #FDBA74' }}>
+                <p style={{ margin: 0, color: '#9A3412', fontSize: 14 }}>
+                  📧 配置SMTP邮件服务后，用户可收到C2C订单状态变更的邮件通知。推荐使用阿里云邮件推送、腾讯企业邮箱等服务。
+                </p>
+              </div>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="smtp_host" 
+                    label="SMTP服务器地址"
+                    extra="如：smtp.qq.com、smtp.163.com"
+                  >
+                    <Input placeholder="smtp.example.com" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="smtp_port" 
+                    label="SMTP端口"
+                    extra="通常SSL为465，TLS为587"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={1} max={65535} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="smtp_secure" 
+                    label="使用SSL" 
+                    valuePropName="checked"
+                    extra="端口465通常需要开启，端口587通常关闭"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="smtp_user" 
+                    label="SMTP用户名"
+                    extra="通常是邮箱地址"
+                  >
+                    <Input placeholder="your@email.com" />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="smtp_pass" 
+                    label="SMTP密码/授权码"
+                    extra="部分邮箱需使用授权码而非密码"
+                  >
+                    <Input.Password placeholder="密码或授权码" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="smtp_from_email" 
+                    label="发件人邮箱"
+                    extra="通常与SMTP用户名相同"
+                  >
+                    <Input placeholder="noreply@yourdomain.com" />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="smtp_from_name" 
+                    label="发件人名称"
+                    extra="显示在邮件发件人栏的名称"
+                  >
+                    <Input placeholder="C2C交易平台" />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </TabPane>
           </Tabs>
 
           <Divider />

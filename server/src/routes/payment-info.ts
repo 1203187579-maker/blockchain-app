@@ -45,7 +45,17 @@ router.get('/', async (req: Request, res: Response) => {
 
     if (error) throw error;
 
-    res.json(successResponse({ payment_info: paymentInfo || [] }));
+    // 获取用户邮箱
+    const { data: user } = await client
+      .from('users')
+      .select('email')
+      .eq('id', session.user_id)
+      .maybeSingle();
+
+    res.json(successResponse({ 
+      payment_info: paymentInfo || [],
+      email: user?.email || '',
+    }));
   } catch (error: any) {
     console.error('Get payment info error:', error);
     res.status(500).json(errorResponse(error.message || '获取收款信息失败'));
@@ -73,6 +83,64 @@ router.get('/user/:userId', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Get user payment info error:', error);
     res.status(500).json(errorResponse(error.message || '获取收款信息失败'));
+  }
+});
+
+/**
+ * 更新用户邮箱（用于C2C订单通知）
+ * PUT /api/v1/payment-info/email
+ * Headers: Authorization: Bearer <token>
+ * Body: { email }
+ */
+router.put('/email', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { email } = req.body;
+
+    // 验证邮箱格式
+    if (!email || email.trim() === '') {
+      return res.status(400).json(errorResponse('邮箱不能为空'));
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      return res.status(400).json(errorResponse('邮箱格式不正确'));
+    }
+
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 更新用户邮箱
+    const { error } = await client
+      .from('users')
+      .update({ 
+        email: email.trim(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', session.user_id);
+
+    if (error) throw error;
+
+    res.json(successResponse({ email: email.trim() }, '邮箱保存成功'));
+  } catch (error: any) {
+    console.error('Save email error:', error);
+    res.status(500).json(errorResponse(error.message || '保存失败'));
   }
 });
 
