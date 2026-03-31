@@ -404,10 +404,13 @@ export const tradeHistory = pgTable("trade_history", {
 	price: numeric("price", { precision: 20, scale: 8 }).notNull(),
 	total_value: numeric("total_value", { precision: 20, scale: 8 }).notNull(),
 	fee: numeric("fee", { precision: 20, scale: 8 }).default("0").notNull(), // 手续费
+	trader_type: varchar("trader_type", { length: 10 }).default("user").notNull(), // user / bot 交易者类型
+	bot_id: varchar("bot_id", { length: 36 }), // 如果是机器人交易，记录机器人ID
 	status: varchar("status", { length: 20 }).default("completed").notNull(),
 	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
 	index("trade_history_user_idx").on(table.user_id),
+	index("trade_history_trader_type_idx").on(table.trader_type),
 	index("trade_history_created_at_idx").on(table.created_at),
 ]);
 
@@ -443,6 +446,75 @@ export const adminLogs = pgTable("admin_logs", {
 	index("admin_logs_admin_id_idx").on(table.admin_id),
 	index("admin_logs_action_idx").on(table.action),
 	index("admin_logs_created_at_idx").on(table.created_at),
+]);
+
+// ==================== 机器人市值管理 ====================
+
+// 机器人交易配置表
+export const botTradingConfig = pgTable("bot_trading_config", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	token_symbol: varchar("token_symbol", { length: 20 }).notNull(), // 代币符号
+	enabled: boolean("enabled").default(false).notNull(), // 是否启用
+	// 交易策略配置
+	strategy: varchar("strategy", { length: 30 }).default("market_making").notNull(), // market_making, trend_follow, mean_revert
+	buy_enabled: boolean("buy_enabled").default(true).notNull(), // 允许买入
+	sell_enabled: boolean("sell_enabled").default(true).notNull(), // 允许卖出
+	// 价格控制
+	target_price: numeric("target_price", { precision: 20, scale: 8 }), // 目标价格
+	price_floor: numeric("price_floor", { precision: 20, scale: 8 }).notNull(), // 价格下限
+	price_ceiling: numeric("price_ceiling", { precision: 20, scale: 8 }).notNull(), // 价格上限
+	max_price_change_percent: numeric("max_price_change_percent", { precision: 6, scale: 2 }).default("5").notNull(), // 单次最大价格变动百分比
+	// 交易量控制
+	daily_buy_limit: numeric("daily_buy_limit", { precision: 20, scale: 8 }).default("10000").notNull(), // 每日买入限额
+	daily_sell_limit: numeric("daily_sell_limit", { precision: 20, scale: 8 }).default("10000").notNull(), // 每日卖出限额
+	min_order_amount: numeric("min_order_amount", { precision: 20, scale: 8 }).default("10").notNull(), // 最小挂单金额
+	max_order_amount: numeric("max_order_amount", { precision: 20, scale: 8 }).default("100").notNull(), // 最大挂单金额
+	// 频率控制
+	order_interval_seconds: integer("order_interval_seconds").default(60).notNull(), // 挂单间隔（秒）
+	max_open_orders: integer("max_open_orders").default(5).notNull(), // 最大同时挂单数
+	// 统计数据（实时更新）
+	today_buy_amount: numeric("today_buy_amount", { precision: 20, scale: 8 }).default("0").notNull(), // 今日已买入量
+	today_sell_amount: numeric("today_sell_amount", { precision: 20, scale: 8 }).default("0").notNull(), // 今日已卖出量
+	last_order_at: timestamp("last_order_at", { withTimezone: true }), // 上次挂单时间
+	// 时间戳
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("bot_trading_config_symbol_idx").on(table.token_symbol),
+]);
+
+// 市值统计表（按小时汇总）
+export const marketCapStats = pgTable("market_cap_stats", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	token_symbol: varchar("token_symbol", { length: 20 }).notNull(),
+	stat_time: timestamp("stat_time", { withTimezone: true }).notNull(), // 统计时间（整点）
+	stat_type: varchar("stat_type", { length: 10 }).default("hourly").notNull(), // hourly / daily
+	// 价格数据
+	open_price: numeric("open_price", { precision: 20, scale: 8 }).notNull(),
+	close_price: numeric("close_price", { precision: 20, scale: 8 }).notNull(),
+	high_price: numeric("high_price", { precision: 20, scale: 8 }).notNull(),
+	low_price: numeric("low_price", { precision: 20, scale: 8 }).notNull(),
+	// 用户交易统计
+	user_buy_count: integer("user_buy_count").default(0).notNull(), // 用户买入次数
+	user_buy_amount: numeric("user_buy_amount", { precision: 20, scale: 8 }).default("0").notNull(), // 用户买入总量
+	user_buy_value: numeric("user_buy_value", { precision: 20, scale: 8 }).default("0").notNull(), // 用户买入总值
+	user_sell_count: integer("user_sell_count").default(0).notNull(), // 用户卖出次数
+	user_sell_amount: numeric("user_sell_amount", { precision: 20, scale: 8 }).default("0").notNull(), // 用户卖出总量
+	user_sell_value: numeric("user_sell_value", { precision: 20, scale: 8 }).default("0").notNull(), // 用户卖出总值
+	// 机器人交易统计
+	bot_buy_count: integer("bot_buy_count").default(0).notNull(), // 机器人买入次数
+	bot_buy_amount: numeric("bot_buy_amount", { precision: 20, scale: 8 }).default("0").notNull(), // 机器人买入总量
+	bot_buy_value: numeric("bot_buy_value", { precision: 20, scale: 8 }).default("0").notNull(), // 机器人买入总值
+	bot_sell_count: integer("bot_sell_count").default(0).notNull(), // 机器人卖出次数
+	bot_sell_amount: numeric("bot_sell_amount", { precision: 20, scale: 8 }).default("0").notNull(), // 机器人卖出总量
+	bot_sell_value: numeric("bot_sell_value", { precision: 20, scale: 8 }).default("0").notNull(), // 机器人卖出总值
+	// 总计
+	total_trade_count: integer("total_trade_count").default(0).notNull(), // 总交易次数
+	total_trade_value: numeric("total_trade_value", { precision: 20, scale: 8 }).default("0").notNull(), // 总交易额
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("market_cap_stats_symbol_time_idx").on(table.token_symbol, table.stat_time),
+	index("market_cap_stats_type_idx").on(table.stat_type),
 ]);
 
 // 空投记录表

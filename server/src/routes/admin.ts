@@ -2660,4 +2660,660 @@ router.post('/market-cap/adjust', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 机器人交易管理 ====================
+
+/**
+ * GET /api/v1/admin/bot-trading/stats
+ * 获取交易统计（区分用户和机器人）
+ * Query: symbol, period (24h/7d/30d)
+ */
+router.get('/bot-trading/stats', async (req: Request, res: Response) => {
+  try {
+    const { symbol = 'ARA', period = '24h' } = req.query;
+    const client = getSupabaseClient();
+
+    // 计算时间范围
+    const now = new Date();
+    let startTime = new Date();
+    switch (period) {
+      case '7d':
+        startTime.setDate(now.getDate() - 7);
+        break;
+      case '30d':
+        startTime.setDate(now.getDate() - 30);
+        break;
+      default: // 24h
+        startTime.setDate(now.getDate() - 1);
+    }
+
+    // 查询交易历史统计
+    const { data: trades, error } = await client
+      .from('trade_history')
+      .select('*')
+      .eq('base_currency', symbol)
+      .gte('created_at', startTime.toISOString());
+
+    if (error) throw error;
+
+    // 统计用户交易
+    const userTrades = trades?.filter(t => t.trader_type === 'user') || [];
+    const userBuyTrades = userTrades.filter(t => t.trade_type === 'buy');
+    const userSellTrades = userTrades.filter(t => t.trade_type === 'sell');
+
+    // 统计机器人交易
+    const botTrades = trades?.filter(t => t.trader_type === 'bot') || [];
+    const botBuyTrades = botTrades.filter(t => t.trade_type === 'buy');
+    const botSellTrades = botTrades.filter(t => t.trade_type === 'sell');
+
+    // 获取当前价格
+    const { data: priceInfo } = await client
+      .from('token_prices')
+      .select('price_usd')
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+
+    const currentPrice = priceInfo ? parseFloat(priceInfo.price_usd || '0') : 0;
+
+    // 获取挂单统计
+    const { data: openOrders } = await client
+      .from('trade_orders')
+      .select('*')
+      .eq('base_currency', symbol)
+      .eq('status', 'open');
+
+    const userOpenOrders = openOrders?.filter(o => o.trader_type === 'user') || [];
+    const botOpenOrders = openOrders?.filter(o => o.trader_type === 'bot') || [];
+
+    const userBuyOrders = userOpenOrders.filter(o => o.order_type === 'buy');
+    const userSellOrders = userOpenOrders.filter(o => o.order_type === 'sell');
+    const botBuyOrders = botOpenOrders.filter(o => o.order_type === 'buy');
+    const botSellOrders = botOpenOrders.filter(o => o.order_type === 'sell');
+
+    res.json({
+      success: true,
+      data: {
+        symbol,
+        currentPrice,
+        period,
+        user: {
+          buy: {
+            count: userBuyTrades.length,
+            totalAmount: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+            totalValue: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+          },
+          sell: {
+            count: userSellTrades.length,
+            totalAmount: userSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+            totalValue: userSellTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+          },
+          openOrders: {
+            buyCount: userBuyOrders.length,
+            buyAmount: userBuyOrders.reduce((sum, o) => sum + parseFloat(o.amount || '0') - parseFloat(o.filled_amount || '0'), 0),
+            sellCount: userSellOrders.length,
+            sellAmount: userSellOrders.reduce((sum, o) => sum + parseFloat(o.amount || '0') - parseFloat(o.filled_amount || '0'), 0),
+          },
+        },
+        bot: {
+          buy: {
+            count: botBuyTrades.length,
+            totalAmount: botBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+            totalValue: botBuyTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+          },
+          sell: {
+            count: botSellTrades.length,
+            totalAmount: botSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+            totalValue: botSellTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+          },
+          openOrders: {
+            buyCount: botBuyOrders.length,
+            buyAmount: botBuyOrders.reduce((sum, o) => sum + parseFloat(o.amount || '0') - parseFloat(o.filled_amount || '0'), 0),
+            sellCount: botSellOrders.length,
+            sellAmount: botSellOrders.reduce((sum, o) => sum + parseFloat(o.amount || '0') - parseFloat(o.filled_amount || '0'), 0),
+          },
+        },
+        total: {
+          buyCount: userBuyTrades.length + botBuyTrades.length,
+          sellCount: userSellTrades.length + botSellTrades.length,
+          buyAmount: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0) + botBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+          sellAmount: userSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0) + botSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+        },
+      },
+    });
+  } catch (error) {
+    console.error('Get bot trading stats error:', error);
+    res.status(500).json({ success: false, message: '获取统计失败' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/bot-trading/config
+ * 获取机器人交易配置列表
+ */
+router.get('/bot-trading/config', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const { data: configs, error } = await client
+      .from('bot_trading_config')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.json({ success: true, data: configs || [] });
+  } catch (error) {
+    console.error('Get bot config error:', error);
+    res.status(500).json({ success: false, message: '获取配置失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/bot-trading/config
+ * 创建机器人交易配置
+ */
+router.post('/bot-trading/config', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const {
+      token_symbol, enabled, strategy, buy_enabled, sell_enabled,
+      target_price, price_floor, price_ceiling, max_price_change_percent,
+      daily_buy_limit, daily_sell_limit, min_order_amount, max_order_amount,
+      order_interval_seconds, max_open_orders
+    } = req.body;
+
+    if (!token_symbol || !price_floor || !price_ceiling) {
+      return res.status(400).json({ success: false, message: '缺少必要参数' });
+    }
+
+    // 检查是否已存在
+    const { data: existing } = await client
+      .from('bot_trading_config')
+      .select('id')
+      .eq('token_symbol', token_symbol)
+      .maybeSingle();
+
+    if (existing) {
+      return res.status(400).json({ success: false, message: '该代币已存在配置' });
+    }
+
+    const { data, error } = await client
+      .from('bot_trading_config')
+      .insert({
+        token_symbol,
+        enabled: enabled ?? false,
+        strategy: strategy || 'market_making',
+        buy_enabled: buy_enabled ?? true,
+        sell_enabled: sell_enabled ?? true,
+        target_price,
+        price_floor,
+        price_ceiling,
+        max_price_change_percent: max_price_change_percent || 5,
+        daily_buy_limit: daily_buy_limit || 10000,
+        daily_sell_limit: daily_sell_limit || 10000,
+        min_order_amount: min_order_amount || 10,
+        max_order_amount: max_order_amount || 100,
+        order_interval_seconds: order_interval_seconds || 60,
+        max_open_orders: max_open_orders || 5,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Create bot config error:', error);
+    res.status(500).json({ success: false, message: '创建配置失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/bot-trading/config/:id
+ * 更新机器人交易配置
+ */
+router.put('/bot-trading/config/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    const updateData = {
+      ...req.body,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data, error } = await client
+      .from('bot_trading_config')
+      .update(updateData)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({ success: true, data });
+  } catch (error) {
+    console.error('Update bot config error:', error);
+    res.status(500).json({ success: false, message: '更新配置失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/admin/bot-trading/config/:id
+ * 删除机器人交易配置
+ */
+router.delete('/bot-trading/config/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    const { error } = await client
+      .from('bot_trading_config')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Delete bot config error:', error);
+    res.status(500).json({ success: false, message: '删除配置失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/bot-trading/execute
+ * 手动触发机器人执行交易
+ */
+router.post('/bot-trading/execute', async (req: Request, res: Response) => {
+  try {
+    const { symbol, action, amount, price } = req.body;
+    const client = getSupabaseClient();
+
+    if (!symbol || !action) {
+      return res.status(400).json({ success: false, message: '缺少必要参数' });
+    }
+
+    // 获取机器人配置
+    const { data: config } = await client
+      .from('bot_trading_config')
+      .select('*')
+      .eq('token_symbol', symbol)
+      .single();
+
+    if (!config) {
+      return res.status(404).json({ success: false, message: '机器人配置不存在' });
+    }
+
+    // 获取系统机器人用户ID
+    const { data: botUser } = await client
+      .from('users')
+      .select('id')
+      .eq('is_bot', true)
+      .maybeSingle();
+
+    let botUserId = botUser?.id;
+
+    // 如果不存在系统机器人用户，创建一个
+    if (!botUserId) {
+      const botId = `bot_${Date.now()}`;
+      const { error: createUserError } = await client
+        .rpc('create_bot_user', { bot_id: botId })
+        .maybeSingle();
+
+      // 如果RPC不存在，使用直接插入
+      if (createUserError) {
+        console.log('RPC创建失败，尝试直接创建:', createUserError);
+        
+        // 使用最小字段集
+        const { error: insertError } = await client
+          .from('users')
+          .insert({
+            id: botId,
+            nickname: '交易机器人',
+            is_kyc_verified: false,
+            is_active: true,
+          });
+        
+        if (insertError) {
+          console.error('创建机器人用户失败:', insertError);
+          return res.status(500).json({ success: false, message: '创建机器人用户失败' });
+        }
+        botUserId = botId;
+      } else {
+        botUserId = botId;
+      }
+
+      // 给机器人创建钱包和资产
+      await client.from('wallets').insert({
+        id: `bot_wallet_${Date.now()}`,
+        user_id: botUserId,
+        wallet_type: 'system',
+        address: `0x${Date.now().toString(16)}`,
+        is_primary: true,
+      });
+
+      // 给机器人充足的测试资金
+      await client.from('assets').insert([
+        { id: `bot_ara_${Date.now()}`, user_id: botUserId, token_symbol: 'ARA', balance: 1000000 },
+        { id: `bot_usdt_${Date.now() + 1}`, user_id: botUserId, token_symbol: 'USDT', balance: 1000000 },
+      ]);
+    }
+
+    // 获取当前价格
+    const { data: priceInfo } = await client
+      .from('token_prices')
+      .select('price_usd')
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+
+    const currentPrice = priceInfo ? parseFloat(priceInfo.price_usd || '0') : 0;
+    const orderPrice = price || currentPrice;
+    const orderAmount = amount || (config.min_order_amount + config.max_order_amount) / 2;
+
+    // 检查是否超出限制
+    if (action === 'buy' && !config.buy_enabled) {
+      return res.status(400).json({ success: false, message: '机器人买入功能已禁用' });
+    }
+    if (action === 'sell' && !config.sell_enabled) {
+      return res.status(400).json({ success: false, message: '机器人卖出功能已禁用' });
+    }
+
+    // 检查价格范围
+    if (orderPrice < parseFloat(config.price_floor) || orderPrice > parseFloat(config.price_ceiling)) {
+      return res.status(400).json({ success: false, message: '价格超出允许范围' });
+    }
+
+    // 检查每日限额
+    if (action === 'buy' && parseFloat(config.today_buy_amount) + orderAmount > parseFloat(config.daily_buy_limit)) {
+      return res.status(400).json({ success: false, message: '已达到每日买入限额' });
+    }
+    if (action === 'sell' && parseFloat(config.today_sell_amount) + orderAmount > parseFloat(config.daily_sell_limit)) {
+      return res.status(400).json({ success: false, message: '已达到每日卖出限额' });
+    }
+
+    // 创建机器人挂单
+    const orderId = `bot_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const { error: orderError } = await client
+      .from('trade_orders')
+      .insert({
+        id: orderId,
+        user_id: botUserId,
+        order_type: action,
+        base_currency: symbol,
+        quote_currency: 'USDT',
+        amount: orderAmount,
+        price: orderPrice,
+        filled_amount: 0,
+        status: 'open',
+        trader_type: 'bot',
+        bot_id: config.id,
+      });
+
+    if (orderError) throw orderError;
+
+    // 更新机器人统计
+    if (action === 'buy') {
+      await client
+        .from('bot_trading_config')
+        .update({
+          today_buy_amount: parseFloat(config.today_buy_amount) + orderAmount,
+          last_order_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', config.id);
+    } else {
+      await client
+        .from('bot_trading_config')
+        .update({
+          today_sell_amount: parseFloat(config.today_sell_amount) + orderAmount,
+          last_order_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', config.id);
+    }
+
+    res.json({
+      success: true,
+      message: '机器人挂单成功',
+      data: {
+        orderId,
+        action,
+        amount: orderAmount,
+        price: orderPrice,
+      },
+    });
+  } catch (error) {
+    console.error('Bot execute error:', error);
+    res.status(500).json({ success: false, message: '执行失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/bot-trading/reset-daily
+ * 重置机器人每日统计
+ */
+router.post('/bot-trading/reset-daily', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+
+    const { error } = await client
+      .from('bot_trading_config')
+      .update({
+        today_buy_amount: 0,
+        today_sell_amount: 0,
+        updated_at: new Date().toISOString(),
+      })
+      .neq('id', ''); // 更新所有记录
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '重置成功' });
+  } catch (error) {
+    console.error('Reset daily stats error:', error);
+    res.status(500).json({ success: false, message: '重置失败' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/bot-trading/orders
+ * 获取机器人挂单列表
+ */
+router.get('/bot-trading/orders', async (req: Request, res: Response) => {
+  try {
+    const { symbol, status, limit = 50 } = req.query;
+    const client = getSupabaseClient();
+
+    let query = client
+      .from('trade_orders')
+      .select('*')
+      .eq('trader_type', 'bot')
+      .order('created_at', { ascending: false })
+      .limit(Number(limit));
+
+    if (symbol) {
+      query = query.eq('base_currency', symbol);
+    }
+    if (status) {
+      query = query.eq('status', status);
+    }
+
+    const { data: orders, error } = await query;
+
+    if (error) throw error;
+
+    res.json({ success: true, data: orders || [] });
+  } catch (error) {
+    console.error('Get bot orders error:', error);
+    res.status(500).json({ success: false, message: '获取挂单失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/bot-trading/run-strategy
+ * 手动触发机器人策略执行
+ */
+router.post('/bot-trading/run-strategy', async (req: Request, res: Response) => {
+  try {
+    const { symbol } = req.body;
+    
+    // 动态导入机器人交易服务
+    const { runAllBotStrategies, executeBotStrategy, getActiveBotConfigs } = await import('../services/bot-trading-service');
+    
+    if (symbol) {
+      // 执行指定代币的策略
+      const configs = await getActiveBotConfigs();
+      const config = configs.find(c => c.token_symbol === symbol);
+      if (!config) {
+        return res.status(404).json({ success: false, message: '未找到该代币的机器人配置' });
+      }
+      await executeBotStrategy(config);
+      res.json({ success: true, message: `已执行 ${symbol} 策略` });
+    } else {
+      // 执行所有活跃策略
+      const result = await runAllBotStrategies();
+      res.json({ 
+        success: true, 
+        message: `策略执行完成`,
+        data: result 
+      });
+    }
+  } catch (error) {
+    console.error('Run strategy error:', error);
+    res.status(500).json({ success: false, message: '策略执行失败' });
+  }
+});
+
+/**
+ * GET /api/v1/admin/bot-trading/dashboard
+ * 获取市值管理仪表盘数据
+ */
+router.get('/bot-trading/dashboard', async (req: Request, res: Response) => {
+  try {
+    const { symbol = 'ARA' } = req.query;
+    const client = getSupabaseClient();
+
+    // 获取当前价格
+    const { data: priceInfo } = await client
+      .from('token_prices')
+      .select('*')
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+
+    const currentPrice = priceInfo ? parseFloat(priceInfo.price_usd || '0') : 0;
+
+    // 获取机器人配置
+    const { data: botConfig } = await client
+      .from('bot_trading_config')
+      .select('*')
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+
+    // 获取今日交易统计
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const { data: todayTrades } = await client
+      .from('trade_history')
+      .select('*')
+      .eq('base_currency', symbol)
+      .gte('created_at', todayStart.toISOString());
+
+    // 统计用户交易
+    const userTrades = todayTrades?.filter(t => t.trader_type === 'user') || [];
+    const userBuyTrades = userTrades.filter(t => t.trade_type === 'buy');
+    const userSellTrades = userTrades.filter(t => t.trade_type === 'sell');
+
+    // 统计机器人交易
+    const botTrades = todayTrades?.filter(t => t.trader_type === 'bot') || [];
+    const botBuyTrades = botTrades.filter(t => t.trade_type === 'buy');
+    const botSellTrades = botTrades.filter(t => t.trade_type === 'sell');
+
+    // 获取订单簿深度
+    const { data: openOrders } = await client
+      .from('trade_orders')
+      .select('*')
+      .eq('base_currency', symbol)
+      .eq('status', 'open');
+
+    const buyOrders = openOrders?.filter(o => o.order_type === 'buy') || [];
+    const sellOrders = openOrders?.filter(o => o.order_type === 'sell') || [];
+
+    // 计算买卖压力
+    const totalBuyAmount = buyOrders.reduce((sum, o) => sum + parseFloat(o.amount || '0') - parseFloat(o.filled_amount || '0'), 0);
+    const totalSellAmount = sellOrders.reduce((sum, o) => sum + parseFloat(o.amount || '0') - parseFloat(o.filled_amount || '0'), 0);
+    const buyPressure = totalBuyAmount / (totalBuyAmount + totalSellAmount + 0.001) * 100;
+
+    // 获取最近价格历史（24小时）
+    const { data: priceHistory } = await client
+      .from('trade_history')
+      .select('price, created_at')
+      .eq('base_currency', symbol)
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    // 计算价格统计
+    const prices = priceHistory?.map(h => parseFloat(h.price)) || [];
+    const highPrice = prices.length > 0 ? Math.max(...prices) : currentPrice;
+    const lowPrice = prices.length > 0 ? Math.min(...prices) : currentPrice;
+    const avgPrice = prices.length > 0 ? prices.reduce((a, b) => a + b) / prices.length : currentPrice;
+
+    // 获取机器人挂单
+    const { data: botOpenOrders } = await client
+      .from('trade_orders')
+      .select('*')
+      .eq('base_currency', symbol)
+      .eq('trader_type', 'bot')
+      .eq('status', 'open');
+
+    res.json({
+      success: true,
+      data: {
+        symbol,
+        currentPrice,
+        priceStats: {
+          high: highPrice,
+          low: lowPrice,
+          avg: avgPrice,
+        },
+        botConfig: botConfig ? {
+          enabled: botConfig.enabled,
+          strategy: botConfig.strategy,
+          todayBuyAmount: parseFloat(botConfig.today_buy_amount || '0'),
+          todaySellAmount: parseFloat(botConfig.today_sell_amount || '0'),
+          dailyBuyLimit: parseFloat(botConfig.daily_buy_limit || '0'),
+          dailySellLimit: parseFloat(botConfig.daily_sell_limit || '0'),
+          openOrders: botOpenOrders?.length || 0,
+        } : null,
+        tradingStats: {
+          user: {
+            buyCount: userBuyTrades.length,
+            buyAmount: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+            buyValue: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+            sellCount: userSellTrades.length,
+            sellAmount: userSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+            sellValue: userSellTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+          },
+          bot: {
+            buyCount: botBuyTrades.length,
+            buyAmount: botBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+            buyValue: botBuyTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+            sellCount: botSellTrades.length,
+            sellAmount: botSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+            sellValue: botSellTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+          },
+        },
+        orderbook: {
+          buyOrders: buyOrders.length,
+          sellOrders: sellOrders.length,
+          totalBuyAmount,
+          totalSellAmount,
+          buyPressure: buyPressure.toFixed(1),
+        },
+      },
+    });
+  } catch (error) {
+    console.error('Get dashboard error:', error);
+    res.status(500).json({ success: false, message: '获取仪表盘数据失败' });
+  }
+});
+
 export default router;

@@ -43,6 +43,7 @@ import BannedWords from './pages/BannedWords';
 import ChatGroups from './pages/ChatGroups';
 import MarketCap from './pages/MarketCap';
 import TokenInfo from './pages/TokenInfo';
+import BotTrading from './pages/BotTrading';
 
 const { Header, Sider, Content } = Layout;
 
@@ -59,6 +60,7 @@ const menuItems = [
   { key: '/chat-groups', icon: <TeamOutlined />, label: '群组管理' },
   { key: '/ai-bots', icon: <RobotOutlined />, label: 'AI机器人' },
   { key: '/market-cap', icon: <StockOutlined />, label: 'AI市值管理' },
+  { key: '/bot-trading', icon: <RobotOutlined />, label: '机器人交易' },
   { key: '/banned-words', icon: <StopOutlined />, label: '违禁词管理' },
   { key: '/referrals', icon: <TeamOutlined />, label: '推广体系' },
   { key: '/prices', icon: <LineChartOutlined />, label: '价格管理' },
@@ -176,6 +178,7 @@ function MainLayout({ onLogout }) {
             <Route path="/chat-groups" element={<ChatGroups />} />
             <Route path="/ai-bots" element={<AiBots />} />
             <Route path="/market-cap" element={<MarketCap />} />
+            <Route path="/bot-trading" element={<BotTrading />} />
             <Route path="/banned-words" element={<BannedWords />} />
             <Route path="/referrals" element={<Referrals />} />
             <Route path="/prices" element={<Prices />} />

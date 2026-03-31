@@ -1,0 +1,540 @@
+/**
+ * 机器人交易服务
+ * 负责自动化市值管理策略执行
+ */
+
+import { getSupabaseClient } from '../storage/database/supabase-client';
+
+const BOT_USER_ID = 'bot_trading_sys_001';
+
+interface BotConfig {
+  id: string;
+  token_symbol: string;
+  enabled: boolean;
+  strategy: string;
+  buy_enabled: boolean;
+  sell_enabled: boolean;
+  target_price: string | null;
+  price_floor: string;
+  price_ceiling: string;
+  max_price_change_percent: string;
+  daily_buy_limit: string;
+  daily_sell_limit: string;
+  min_order_amount: string;
+  max_order_amount: string;
+  order_interval_seconds: number;
+  max_open_orders: number;
+  today_buy_amount: string;
+  today_sell_amount: string;
+  last_order_at: string | null;
+}
+
+interface PriceInfo {
+  price_usd: string;
+  token_symbol: string;
+}
+
+interface OrderbookData {
+  bids: Array<{ price: string; amount: number; count: number }>;
+  asks: Array<{ price: string; amount: number; count: number }>;
+}
+
+/**
+ * 获取机器人配置
+ */
+export async function getActiveBotConfigs(): Promise<BotConfig[]> {
+  const client = getSupabaseClient();
+  const { data, error } = await client
+    .from('bot_trading_config')
+    .select('*')
+    .eq('enabled', true);
+
+  if (error) {
+    console.error('获取机器人配置失败:', error);
+    return [];
+  }
+  return data || [];
+}
+
+/**
+ * 获取代币当前价格
+ */
+export async function getTokenPrice(symbol: string): Promise<number> {
+  const client = getSupabaseClient();
+  const { data } = await client
+    .from('token_prices')
+    .select('price_usd')
+    .eq('token_symbol', symbol)
+    .maybeSingle();
+
+  return data ? parseFloat(data.price_usd || '0') : 0;
+}
+
+/**
+ * 获取订单簿深度
+ */
+export async function getOrderbook(symbol: string, limit: number = 10): Promise<OrderbookData> {
+  const client = getSupabaseClient();
+  
+  // 获取买单
+  const { data: buyOrders } = await client
+    .from('trade_orders')
+    .select('price, amount')
+    .eq('base_currency', symbol)
+    .eq('order_type', 'buy')
+    .eq('status', 'open')
+    .order('price', { ascending: false })
+    .limit(limit);
+
+  // 获取卖单
+  const { data: sellOrders } = await client
+    .from('trade_orders')
+    .select('price, amount')
+    .eq('base_currency', symbol)
+    .eq('order_type', 'sell')
+    .eq('status', 'open')
+    .order('price', { ascending: true })
+    .limit(limit);
+
+  // 聚合订单
+  const aggregateOrders = (orders: any[]) => {
+    const map = new Map<string, { amount: number; count: number }>();
+    orders?.forEach(o => {
+      const price = parseFloat(o.price).toFixed(8);
+      const amount = parseFloat(o.amount);
+      if (map.has(price)) {
+        const existing = map.get(price)!;
+        existing.amount += amount;
+        existing.count++;
+      } else {
+        map.set(price, { amount, count: 1 });
+      }
+    });
+    return Array.from(map.entries()).map(([price, data]) => ({
+      price,
+      amount: data.amount,
+      count: data.count,
+    }));
+  };
+
+  return {
+    bids: aggregateOrders(buyOrders || []),
+    asks: aggregateOrders(sellOrders || []),
+  };
+}
+
+/**
+ * 获取机器人当前挂单数量
+ */
+export async function getBotOpenOrderCount(symbol: string): Promise<number> {
+  const client = getSupabaseClient();
+  const { count, error } = await client
+    .from('trade_orders')
+    .select('*', { count: 'exact', head: true })
+    .eq('user_id', BOT_USER_ID)
+    .eq('base_currency', symbol)
+    .eq('status', 'open');
+
+  if (error) {
+    console.error('获取机器人挂单数量失败:', error);
+    return 0;
+  }
+  return count || 0;
+}
+
+/**
+ * 执行做市策略
+ */
+async function executeMarketMaking(config: BotConfig): Promise<void> {
+  const client = getSupabaseClient();
+  const symbol = config.token_symbol;
+  
+  // 检查是否到达挂单间隔
+  if (config.last_order_at) {
+    const lastOrderTime = new Date(config.last_order_at).getTime();
+    const now = Date.now();
+    const intervalMs = config.order_interval_seconds * 1000;
+    if (now - lastOrderTime < intervalMs) {
+      return; // 未到间隔时间
+    }
+  }
+
+  // 检查挂单数量
+  const openOrderCount = await getBotOpenOrderCount(symbol);
+  if (openOrderCount >= config.max_open_orders) {
+    return; // 已达到最大挂单数
+  }
+
+  // 获取当前价格和订单簿
+  const currentPrice = await getTokenPrice(symbol);
+  if (currentPrice <= 0) return;
+
+  const orderbook = await getOrderbook(symbol);
+  
+  // 计算买卖压力
+  const totalBidAmount = orderbook.bids.reduce((sum, b) => sum + b.amount, 0);
+  const totalAskAmount = orderbook.asks.reduce((sum, a) => sum + a.amount, 0);
+  const pressure = totalBidAmount / (totalBidAmount + totalAskAmount + 0.001); // 买入压力比例
+
+  // 决定交易方向
+  let orderType: 'buy' | 'sell';
+  let orderPrice: number;
+
+  const priceFloor = parseFloat(config.price_floor);
+  const priceCeiling = parseFloat(config.price_ceiling);
+  const maxChange = parseFloat(config.max_price_change_percent) / 100;
+
+  if (pressure < 0.4 && config.buy_enabled) {
+    // 买入压力大，执行买入
+    orderType = 'buy';
+    orderPrice = Math.min(currentPrice * (1 + Math.random() * maxChange * 0.5), priceCeiling);
+  } else if (pressure > 0.6 && config.sell_enabled) {
+    // 卖出压力大，执行卖出
+    orderType = 'sell';
+    orderPrice = Math.max(currentPrice * (1 - Math.random() * maxChange * 0.5), priceFloor);
+  } else {
+    // 压力均衡，随机选择
+    if (Math.random() > 0.5 && config.buy_enabled) {
+      orderType = 'buy';
+      orderPrice = currentPrice * (1 + (Math.random() - 0.5) * maxChange);
+    } else if (config.sell_enabled) {
+      orderType = 'sell';
+      orderPrice = currentPrice * (1 + (Math.random() - 0.5) * maxChange);
+    } else {
+      return;
+    }
+  }
+
+  // 确保价格在范围内
+  orderPrice = Math.max(priceFloor, Math.min(priceCeiling, orderPrice));
+
+  // 检查每日限额
+  const minAmount = parseFloat(config.min_order_amount);
+  const maxAmount = parseFloat(config.max_order_amount);
+  const dailyLimit = orderType === 'buy' ? parseFloat(config.daily_buy_limit) : parseFloat(config.daily_sell_limit);
+  const todayAmount = orderType === 'buy' ? parseFloat(config.today_buy_amount) : parseFloat(config.today_sell_amount);
+
+  if (todayAmount >= dailyLimit) {
+    return; // 已达每日限额
+  }
+
+  // 计算订单数量
+  let orderAmount = minAmount + Math.random() * (maxAmount - minAmount);
+  orderAmount = Math.min(orderAmount, dailyLimit - todayAmount);
+
+  if (orderAmount < minAmount) {
+    return; // 剩余额度不足
+  }
+
+  // 创建挂单
+  const orderId = `bot_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  const { error: orderError } = await client
+    .from('trade_orders')
+    .insert({
+      id: orderId,
+      user_id: BOT_USER_ID,
+      order_type: orderType,
+      base_currency: symbol,
+      quote_currency: 'USDT',
+      amount: orderAmount,
+      price: orderPrice,
+      filled_amount: 0,
+      status: 'open',
+      trader_type: 'bot',
+      bot_id: config.id,
+    });
+
+  if (orderError) {
+    console.error('创建机器人挂单失败:', orderError);
+    return;
+  }
+
+  // 更新机器人统计
+  const updateField = orderType === 'buy' ? 'today_buy_amount' : 'today_sell_amount';
+  const newAmount = todayAmount + orderAmount;
+  
+  await client
+    .from('bot_trading_config')
+    .update({
+      [updateField]: newAmount,
+      last_order_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', config.id);
+
+  console.log(`[BotTrading] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}`);
+}
+
+/**
+ * 执行趋势跟踪策略
+ */
+async function executeTrendFollow(config: BotConfig): Promise<void> {
+  const client = getSupabaseClient();
+  const symbol = config.token_symbol;
+  
+  // 获取最近价格变化
+  const { data: recentTrades } = await client
+    .from('trade_history')
+    .select('price, created_at')
+    .eq('base_currency', symbol)
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  if (!recentTrades || recentTrades.length < 5) {
+    // 数据不足，使用做市策略
+    return executeMarketMaking(config);
+  }
+
+  // 计算价格趋势
+  const prices = recentTrades.map(t => parseFloat(t.price));
+  const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
+  const recentAvg = prices.slice(0, 3).reduce((a, b) => a + b, 0) / 3;
+  const trend = (recentAvg - avgPrice) / avgPrice; // 正值表示上涨趋势
+
+  const currentPrice = await getTokenPrice(symbol);
+  if (currentPrice <= 0) return;
+
+  let orderType: 'buy' | 'sell';
+  let orderPrice: number;
+
+  const priceFloor = parseFloat(config.price_floor);
+  const priceCeiling = parseFloat(config.price_ceiling);
+  const maxChange = parseFloat(config.max_price_change_percent) / 100;
+
+  if (trend > 0.01 && config.buy_enabled) {
+    // 上涨趋势，买入
+    orderType = 'buy';
+    orderPrice = currentPrice * (1 + Math.random() * maxChange * 0.3);
+  } else if (trend < -0.01 && config.sell_enabled) {
+    // 下跌趋势，卖出
+    orderType = 'sell';
+    orderPrice = currentPrice * (1 - Math.random() * maxChange * 0.3);
+  } else {
+    // 无明显趋势，使用做市策略
+    return executeMarketMaking(config);
+  }
+
+  // 确保价格在范围内
+  orderPrice = Math.max(priceFloor, Math.min(priceCeiling, orderPrice));
+
+  // 检查限额
+  const minAmount = parseFloat(config.min_order_amount);
+  const maxAmount = parseFloat(config.max_order_amount);
+  const dailyLimit = orderType === 'buy' ? parseFloat(config.daily_buy_limit) : parseFloat(config.daily_sell_limit);
+  const todayAmount = orderType === 'buy' ? parseFloat(config.today_buy_amount) : parseFloat(config.today_sell_amount);
+
+  if (todayAmount >= dailyLimit) return;
+
+  let orderAmount = minAmount + Math.random() * (maxAmount - minAmount);
+  orderAmount = Math.min(orderAmount, dailyLimit - todayAmount);
+
+  if (orderAmount < minAmount) return;
+
+  // 创建挂单
+  const orderId = `bot_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  await client.from('trade_orders').insert({
+    id: orderId,
+    user_id: BOT_USER_ID,
+    order_type: orderType,
+    base_currency: symbol,
+    quote_currency: 'USDT',
+    amount: orderAmount,
+    price: orderPrice,
+    filled_amount: 0,
+    status: 'open',
+    trader_type: 'bot',
+    bot_id: config.id,
+  });
+
+  // 更新统计
+  const updateField = orderType === 'buy' ? 'today_buy_amount' : 'today_sell_amount';
+  await client
+    .from('bot_trading_config')
+    .update({
+      [updateField]: todayAmount + orderAmount,
+      last_order_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', config.id);
+
+  console.log(`[BotTrading-Trend] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}`);
+}
+
+/**
+ * 执行均值回归策略
+ */
+async function executeMeanRevert(config: BotConfig): Promise<void> {
+  const client = getSupabaseClient();
+  const symbol = config.token_symbol;
+
+  const currentPrice = await getTokenPrice(symbol);
+  if (currentPrice <= 0) return;
+
+  const targetPrice = config.target_price ? parseFloat(config.target_price) : null;
+  if (!targetPrice) {
+    // 无目标价格，使用做市策略
+    return executeMarketMaking(config);
+  }
+
+  const deviation = (currentPrice - targetPrice) / targetPrice;
+
+  let orderType: 'buy' | 'sell';
+  let orderPrice: number;
+
+  const priceFloor = parseFloat(config.price_floor);
+  const priceCeiling = parseFloat(config.price_ceiling);
+  const maxChange = parseFloat(config.max_price_change_percent) / 100;
+
+  if (deviation < -0.02 && config.buy_enabled) {
+    // 价格低于目标，买入推高
+    orderType = 'buy';
+    orderPrice = currentPrice * (1 + Math.random() * maxChange * 0.3);
+  } else if (deviation > 0.02 && config.sell_enabled) {
+    // 价格高于目标，卖出压低
+    orderType = 'sell';
+    orderPrice = currentPrice * (1 - Math.random() * maxChange * 0.3);
+  } else {
+    // 价格接近目标，维持做市
+    return executeMarketMaking(config);
+  }
+
+  orderPrice = Math.max(priceFloor, Math.min(priceCeiling, orderPrice));
+
+  // 检查限额
+  const minAmount = parseFloat(config.min_order_amount);
+  const maxAmount = parseFloat(config.max_order_amount);
+  const dailyLimit = orderType === 'buy' ? parseFloat(config.daily_buy_limit) : parseFloat(config.daily_sell_limit);
+  const todayAmount = orderType === 'buy' ? parseFloat(config.today_buy_amount) : parseFloat(config.today_sell_amount);
+
+  if (todayAmount >= dailyLimit) return;
+
+  let orderAmount = minAmount + Math.random() * (maxAmount - minAmount);
+  orderAmount = Math.min(orderAmount, dailyLimit - todayAmount);
+
+  if (orderAmount < minAmount) return;
+
+  // 创建挂单
+  const orderId = `bot_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  await client.from('trade_orders').insert({
+    id: orderId,
+    user_id: BOT_USER_ID,
+    order_type: orderType,
+    base_currency: symbol,
+    quote_currency: 'USDT',
+    amount: orderAmount,
+    price: orderPrice,
+    filled_amount: 0,
+    status: 'open',
+    trader_type: 'bot',
+    bot_id: config.id,
+  });
+
+  // 更新统计
+  const updateField = orderType === 'buy' ? 'today_buy_amount' : 'today_sell_amount';
+  await client
+    .from('bot_trading_config')
+    .update({
+      [updateField]: todayAmount + orderAmount,
+      last_order_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', config.id);
+
+  console.log(`[BotTrading-MeanRevert] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}`);
+}
+
+/**
+ * 执行机器人交易策略
+ */
+export async function executeBotStrategy(config: BotConfig): Promise<void> {
+  if (!config.enabled) return;
+
+  switch (config.strategy) {
+    case 'trend_follow':
+      await executeTrendFollow(config);
+      break;
+    case 'mean_revert':
+      await executeMeanRevert(config);
+      break;
+    case 'market_making':
+    default:
+      await executeMarketMaking(config);
+      break;
+  }
+}
+
+/**
+ * 运行所有活跃机器人的策略
+ */
+export async function runAllBotStrategies(): Promise<{ success: number; failed: number }> {
+  const configs = await getActiveBotConfigs();
+  let success = 0;
+  let failed = 0;
+
+  for (const config of configs) {
+    try {
+      await executeBotStrategy(config);
+      success++;
+    } catch (error) {
+      console.error(`执行机器人策略失败 [${config.token_symbol}]:`, error);
+      failed++;
+    }
+  }
+
+  return { success, failed };
+}
+
+/**
+ * 重置每日统计
+ */
+export async function resetDailyStats(): Promise<void> {
+  const client = getSupabaseClient();
+  await client
+    .from('bot_trading_config')
+    .update({
+      today_buy_amount: 0,
+      today_sell_amount: 0,
+      updated_at: new Date().toISOString(),
+    })
+    .neq('id', '');
+  
+  console.log('[BotTrading] 每日统计已重置');
+}
+
+/**
+ * 获取交易统计快照
+ */
+export async function getTradingStatsSnapshot(symbol: string): Promise<{
+  user: { buyAmount: number; sellAmount: number; buyValue: number; sellValue: number };
+  bot: { buyAmount: number; sellAmount: number; buyValue: number; sellValue: number };
+}> {
+  const client = getSupabaseClient();
+  
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const { data: trades } = await client
+    .from('trade_history')
+    .select('*')
+    .eq('base_currency', symbol)
+    .gte('created_at', todayStart.toISOString());
+
+  const userTrades = trades?.filter(t => t.trader_type === 'user') || [];
+  const botTrades = trades?.filter(t => t.trader_type === 'bot') || [];
+
+  const calcStats = (tradeList: any[]) => {
+    const buys = tradeList.filter(t => t.trade_type === 'buy');
+    const sells = tradeList.filter(t => t.trade_type === 'sell');
+    return {
+      buyAmount: buys.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+      sellAmount: sells.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+      buyValue: buys.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+      sellValue: sells.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+    };
+  };
+
+  return {
+    user: calcStats(userTrades),
+    bot: calcStats(botTrades),
+  };
+}
