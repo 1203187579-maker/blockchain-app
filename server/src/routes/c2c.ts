@@ -21,7 +21,7 @@ router.get('/buy-orders', async (req: Request, res: Response) => {
 
     const token = authHeader.substring(7);
     const { order_type } = req.query;
-    const { limit, offset } = getPaginationParams(req.query);
+    const { limit: requestedLimit, offset } = getPaginationParams(req.query);
     const client = getSupabaseClient();
 
     // 验证会话
@@ -35,6 +35,17 @@ router.get('/buy-orders', async (req: Request, res: Response) => {
     if (!session) {
       return res.status(401).json(errorResponse('无效的 token'));
     }
+
+    // 从系统配置获取 C2C 显示数量
+    const { data: configData } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'c2c_display_count')
+      .maybeSingle();
+    
+    // 默认显示3条，可通过后台配置
+    const displayLimit = configData ? parseInt(configData.config_value, 10) || 3 : 3;
+    const limit = Math.min(requestedLimit, displayLimit);
 
     // 构建查询
     let query = client
@@ -57,6 +68,7 @@ router.get('/buy-orders', async (req: Request, res: Response) => {
       total: count,
       page: parseInt(req.query.page as string) || 1,
       limit,
+      displayLimit,
     }));
   } catch (error: any) {
     console.error('Get buy orders error:', error);
@@ -907,7 +919,7 @@ router.post('/appeal', async (req: Request, res: Response) => {
     // 验证订单权限（只有卖家可以发起申诉）
     const { data: order } = await client
       .from('c2c_orders')
-      .select('buyer_id, seller_id, status')
+      .select('buyer_id, seller_id, status, amount, token_symbol')
       .eq('id', order_id)
       .maybeSingle();
 
@@ -1009,7 +1021,7 @@ router.post('/cancel-appeal', async (req: Request, res: Response) => {
     // 验证订单权限（只有卖家可以取消申诉）
     const { data: order } = await client
       .from('c2c_orders')
-      .select('buyer_id, seller_id, status')
+      .select('buyer_id, seller_id, status, amount, token_symbol')
       .eq('id', order_id)
       .maybeSingle();
 

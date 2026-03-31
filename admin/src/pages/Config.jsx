@@ -141,6 +141,15 @@ export default function Config() {
               <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item 
+                    name="c2c_display_count" 
+                    label="买单列表显示数量"
+                    extra="新人区和大单区显示的买单数量，默认3条"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={1} max={20} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
                     name="c2c_big_order_threshold" 
                     label="大单阈值(AI)"
                     extra="数量>=该值显示在大单区，否则显示在小单区"
@@ -148,13 +157,13 @@ export default function Config() {
                     <InputNumber style={{ width: '100%' }} min={1} />
                   </Form.Item>
                 </Col>
+              </Row>
+              <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item name="c2cFeeRate" label="平台手续费率(%)">
                     <InputNumber style={{ width: '100%' }} min={0} max={10} />
                   </Form.Item>
                 </Col>
-              </Row>
-              <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item 
                     name="c2c_seller_min_amount" 
@@ -164,6 +173,8 @@ export default function Config() {
                     <InputNumber style={{ width: '100%' }} min={1} />
                   </Form.Item>
                 </Col>
+              </Row>
+              <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item 
                     name="c2c_seller_max_amount" 
@@ -173,25 +184,25 @@ export default function Config() {
                     <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
                 </Col>
-              </Row>
-              <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item name="c2cMinAmount" label="最小交易金额(CNY)">
                     <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
                 </Col>
+              </Row>
+              <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item name="c2cMaxAmount" label="最大交易金额(CNY)">
                     <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
                 </Col>
-              </Row>
-              <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item name="c2cOrderExpiry" label="订单有效期(小时)">
                     <InputNumber style={{ width: '100%' }} min={1} />
                   </Form.Item>
                 </Col>
+              </Row>
+              <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item name="c2cAppealTimeout" label="申诉超时自动放行(分钟)">
                     <InputNumber style={{ width: '100%' }} min={1} />
