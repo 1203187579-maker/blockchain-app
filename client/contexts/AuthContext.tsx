@@ -138,9 +138,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(user);
         
         // 保存钱包信息（不含助记词）
-        const walletData = { id: wallet.id, address: wallet.address };
+        const walletData: Wallet = { 
+          id: wallet.id, 
+          address: wallet.address,
+          user_id: user.id,
+          wallet_type: 'created',
+          is_primary: true,
+          has_mnemonic: true,
+          created_at: new Date().toISOString(),
+        };
         await AsyncStorage.setItem(WALLET_KEY, JSON.stringify(walletData));
-        setWallet(walletData as Wallet);
+        setWallet(walletData);
         
         return { success: true, mnemonic: wallet.mnemonic };
       }
@@ -166,8 +174,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(user);
         
         // 保存钱包信息
-        await AsyncStorage.setItem(WALLET_KEY, JSON.stringify(wallet));
-        setWallet(wallet);
+        const walletData: Wallet = {
+          ...wallet,
+          has_mnemonic: wallet.wallet_type !== 'imported_private_key',
+        };
+        await AsyncStorage.setItem(WALLET_KEY, JSON.stringify(walletData));
+        setWallet(walletData);
         
         return { success: true, is_new_user };
       }

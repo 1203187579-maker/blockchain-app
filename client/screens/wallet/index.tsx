@@ -25,7 +25,7 @@ export default function WalletScreen() {
   const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
-  const { user, isAuthenticated, isLoading: authLoading, refreshUser } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, refreshUser, wallet: authWallet } = useAuth();
   
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -85,8 +85,9 @@ export default function WalletScreen() {
     setRefreshing(false);
   }, [loadData, refreshUser]);
 
-  const primaryWallet = wallets.find(w => w.is_primary) || wallets[0];
-  const hasWallet = wallets.length > 0;
+  const primaryWallet = wallets.find(w => w.is_primary) || wallets[0] || authWallet;
+  // 使用 API 返回的钱包列表或 AuthContext 中的钱包数据判断
+  const hasWallet = wallets.length > 0 || !!authWallet;
   const hasMnemonic = primaryWallet?.has_mnemonic !== false;
 
   // 计算总资产
