@@ -61,8 +61,7 @@ export const createStyles = (theme: Theme) => {
       color: '#EF4444',
     },
     animatedChartContainer: {
-      backgroundColor: '#0A0A0F',
-      paddingVertical: Spacing.sm,
+      // 无框，直接融入黑色背景
     },
     priceChangeRow: {
       flexDirection: 'row',
