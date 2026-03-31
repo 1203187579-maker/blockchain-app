@@ -60,8 +60,8 @@ export const createStyles = (theme: Theme) => {
       color: '#EF4444',
     },
     animatedChartContainer: {
-      marginVertical: 0,
       backgroundColor: '#0A0A0F',
+      paddingVertical: Spacing.sm,
     },
     priceChangeRow: {
       flexDirection: 'row',
