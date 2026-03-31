@@ -38,6 +38,9 @@ export default function BotTrading() {
   const [tradeHistoryTotal, setTradeHistoryTotal] = useState(0);
   const [tradeHistoryPage, setTradeHistoryPage] = useState(1);
   const [traderTypeFilter, setTraderTypeFilter] = useState('all');
+  const [userStats, setUserStats] = useState([]);
+  const [userStatsPeriod, setUserStatsPeriod] = useState('24h');
+  const [userStatsTraderType, setUserStatsTraderType] = useState('all');
   
   // 弹窗状态
   const [configModalVisible, setConfigModalVisible] = useState(false);
@@ -69,6 +72,7 @@ export default function BotTrading() {
         fetchStats(selectedSymbol),
         fetchBotOrders(),
         fetchTradeHistory(selectedSymbol, 1, traderTypeFilter),
+        fetchUserStats(selectedSymbol, userStatsPeriod),
       ]);
     } finally {
       setLoading(false);
@@ -158,6 +162,21 @@ export default function BotTrading() {
       }
     } catch (err) {
       console.error('Fetch trade history error:', err);
+    }
+  };
+
+  const fetchUserStats = async (symbol, period = '24h') => {
+    try {
+      const token = localStorage.getItem('admin_token');
+      const res = await fetch(`${API_BASE}/user-stats?symbol=${symbol || selectedSymbol}&period=${period}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setUserStats(data.data?.list || []);
+      }
+    } catch (err) {
+      console.error('Fetch user stats error:', err);
     }
   };
 
@@ -824,6 +843,192 @@ export default function BotTrading() {
               showSizeChanger: false,
               showTotal: (total) => `共 ${total} 条记录`,
               onChange: (page) => fetchTradeHistory(selectedSymbol, page, traderTypeFilter),
+            }}
+          />
+        </TabPane>
+
+        <TabPane
+          tab={<><BarChartOutlined /> 用户汇总 <Badge count={userStats.length} style={{ backgroundColor: '#1890ff' }} /></>}
+          key="userStats"
+        >
+          <div style={{ marginBottom: 16 }}>
+            <Space>
+              <span>时间范围：</span>
+              <Select
+                value={userStatsPeriod}
+                onChange={(value) => {
+                  setUserStatsPeriod(value);
+                  fetchUserStats(selectedSymbol, value);
+                }}
+                style={{ width: 120 }}
+              >
+                <Option value="24h">近24小时</Option>
+                <Option value="7d">近7天</Option>
+                <Option value="30d">近30天</Option>
+                <Option value="90d">近90天</Option>
+              </Select>
+              <span>交易者类型：</span>
+              <Select
+                value={userStatsTraderType}
+                onChange={(value) => setUserStatsTraderType(value)}
+                style={{ width: 120 }}
+              >
+                <Option value="all">全部</Option>
+                <Option value="user">用户</Option>
+                <Option value="bot">机器人</Option>
+              </Select>
+            </Space>
+          </div>
+          <Table
+            dataSource={userStats.filter(s => userStatsTraderType === 'all' || s.traderType === userStatsTraderType)}
+            columns={[
+              {
+                title: '用户ID',
+                dataIndex: 'userId',
+                key: 'userId',
+                width: 180,
+                render: (id) => (
+                  <Tooltip title={id}>
+                    <span style={{ fontFamily: 'monospace', fontSize: 11 }}>
+                      {id.length > 16 ? `${id.slice(0, 8)}...${id.slice(-6)}` : id}
+                    </span>
+                  </Tooltip>
+                ),
+              },
+              {
+                title: '用户信息',
+                key: 'userInfo',
+                width: 150,
+                render: (_, record) => (
+                  <div>
+                    <div style={{ fontWeight: 'bold' }}>{record.userNickname}</div>
+                    <div style={{ fontSize: 11, color: '#999' }}>{record.userPhone || '-'}</div>
+                  </div>
+                ),
+              },
+              {
+                title: '类型',
+                dataIndex: 'traderType',
+                key: 'traderType',
+                width: 80,
+                render: (type) => (
+                  <Tag color={type === 'bot' ? 'purple' : 'blue'}>
+                    {type === 'bot' ? '机器人' : '用户'}
+                  </Tag>
+                ),
+              },
+              {
+                title: '买入',
+                key: 'buy',
+                width: 150,
+                render: (_, record) => (
+                  <div>
+                    <div>
+                      <RiseOutlined style={{ color: '#3f8600', marginRight: 4 }} />
+                      <span style={{ color: '#3f8600', fontWeight: 'bold' }}>
+                        {formatAmount(record.buyAmount)}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 11, color: '#999' }}>{record.buyCount} 笔</div>
+                  </div>
+                ),
+              },
+              {
+                title: '卖出',
+                key: 'sell',
+                width: 150,
+                render: (_, record) => (
+                  <div>
+                    <div>
+                      <FallOutlined style={{ color: '#cf1322', marginRight: 4 }} />
+                      <span style={{ color: '#cf1322', fontWeight: 'bold' }}>
+                        {formatAmount(record.sellAmount)}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 11, color: '#999' }}>{record.sellCount} 笔</div>
+                  </div>
+                ),
+              },
+              {
+                title: '交易总额',
+                key: 'totalValue',
+                width: 120,
+                render: (_, record) => (
+                  <span style={{ fontWeight: 'bold', color: '#F59E0B' }}>
+                    ${formatAmount(record.buyValue + record.sellValue)}
+                  </span>
+                ),
+              },
+              {
+                title: '手续费',
+                dataIndex: 'feeTotal',
+                key: 'feeTotal',
+                width: 100,
+                render: (fee) => <span style={{ color: '#999' }}>{fee?.toFixed(4)}</span>,
+              },
+              {
+                title: '净买入',
+                key: 'netBuy',
+                width: 100,
+                render: (_, record) => {
+                  const net = record.buyAmount - record.sellAmount;
+                  return (
+                    <span style={{ color: net > 0 ? '#3f8600' : net < 0 ? '#cf1322' : '#999', fontWeight: 'bold' }}>
+                      {net > 0 ? '+' : ''}{formatAmount(net)}
+                    </span>
+                  );
+                },
+              },
+              {
+                title: '交易时间',
+                key: 'tradeTime',
+                width: 180,
+                render: (_, record) => (
+                  <div style={{ fontSize: 11 }}>
+                    <div>首笔: {new Date(record.firstTradeAt).toLocaleString('zh-CN')}</div>
+                    <div>末笔: {new Date(record.lastTradeAt).toLocaleString('zh-CN')}</div>
+                  </div>
+                ),
+              },
+            ]}
+            rowKey="userId"
+            pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (total) => `共 ${total} 个用户` }}
+            summary={(pageData) => {
+              let totalBuyAmount = 0;
+              let totalSellAmount = 0;
+              let totalBuyCount = 0;
+              let totalSellCount = 0;
+              let totalFee = 0;
+              pageData.forEach(({ buyAmount, sellAmount, buyCount, sellCount, feeTotal }) => {
+                totalBuyAmount += buyAmount;
+                totalSellAmount += sellAmount;
+                totalBuyCount += buyCount;
+                totalSellCount += sellCount;
+                totalFee += feeTotal;
+              });
+              return (
+                <Table.Summary.Row>
+                  <Table.Summary.Cell index={0} colSpan={3}>
+                    <strong>合计 ({pageData.length} 个用户)</strong>
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={1}>
+                    <strong style={{ color: '#3f8600' }}>{formatAmount(totalBuyAmount)} ({totalBuyCount}笔)</strong>
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={2}>
+                    <strong style={{ color: '#cf1322' }}>{formatAmount(totalSellAmount)} ({totalSellCount}笔)</strong>
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={3} colSpan={2} />
+                  <Table.Summary.Cell index={4}>
+                    <strong>{totalFee.toFixed(4)}</strong>
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={5}>
+                    <strong style={{ color: totalBuyAmount - totalSellAmount > 0 ? '#3f8600' : '#cf1322' }}>
+                      {formatAmount(totalBuyAmount - totalSellAmount)}
+                    </strong>
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={6} />
+                </Table.Summary.Row>
+              );
             }}
           />
         </TabPane>

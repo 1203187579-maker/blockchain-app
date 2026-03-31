@@ -3127,6 +3127,144 @@ router.get('/bot-trading/trade-history', async (req: Request, res: Response) => 
 });
 
 /**
+ * GET /api/v1/admin/bot-trading/user-stats
+ * 获取用户交易汇总统计
+ * Query: symbol, period (24h/7d/30d/custom), startTime, endTime
+ */
+router.get('/bot-trading/user-stats', async (req: Request, res: Response) => {
+  try {
+    const { symbol = 'ARA', period = '24h', startTime, endTime } = req.query;
+    const client = getSupabaseClient();
+    
+    // 计算时间范围
+    const now = new Date();
+    let queryStartTime: Date;
+    let queryEndTime: Date = now;
+    
+    if (startTime && endTime) {
+      queryStartTime = new Date(startTime as string);
+      queryEndTime = new Date(endTime as string);
+    } else {
+      queryStartTime = new Date();
+      switch (period) {
+        case '7d':
+          queryStartTime.setDate(now.getDate() - 7);
+          break;
+        case '30d':
+          queryStartTime.setDate(now.getDate() - 30);
+          break;
+        case '90d':
+          queryStartTime.setDate(now.getDate() - 90);
+          break;
+        default: // 24h
+          queryStartTime.setDate(now.getDate() - 1);
+      }
+    }
+    
+    // 查询交易历史
+    const { data: trades, error } = await client
+      .from('trade_history')
+      .select('*')
+      .eq('base_currency', symbol)
+      .gte('created_at', queryStartTime.toISOString())
+      .lte('created_at', queryEndTime.toISOString());
+
+    if (error) throw error;
+    
+    // 获取用户信息
+    const userIds = [...new Set(trades?.map(t => t.user_id) || [])];
+    const { data: users } = await client
+      .from('users')
+      .select('id, nickname, phone')
+      .in('id', userIds);
+    
+    const userMap = new Map(users?.map(u => [u.id, u]) || []);
+    
+    // 按用户分组统计
+    const userStatsMap = new Map<string, {
+      userId: string;
+      userNickname: string;
+      userPhone: string;
+      traderType: string;
+      buyCount: number;
+      buyAmount: number;
+      buyValue: number;
+      sellCount: number;
+      sellAmount: number;
+      sellValue: number;
+      feeTotal: number;
+      firstTradeAt: string;
+      lastTradeAt: string;
+    }>();
+    
+    trades?.forEach(trade => {
+      const userId = trade.user_id;
+      const isBot = userId === 'bot_trading_sys_001';
+      
+      if (!userStatsMap.has(userId)) {
+        userStatsMap.set(userId, {
+          userId,
+          userNickname: userMap.get(userId)?.nickname || (isBot ? 'Trading Bot' : '-'),
+          userPhone: userMap.get(userId)?.phone || '-',
+          traderType: isBot ? 'bot' : 'user',
+          buyCount: 0,
+          buyAmount: 0,
+          buyValue: 0,
+          sellCount: 0,
+          sellAmount: 0,
+          sellValue: 0,
+          feeTotal: 0,
+          firstTradeAt: trade.created_at,
+          lastTradeAt: trade.created_at,
+        });
+      }
+      
+      const stats = userStatsMap.get(userId)!;
+      const amount = parseFloat(trade.amount || '0');
+      const value = parseFloat(trade.total_value || '0');
+      const fee = parseFloat(trade.fee || '0');
+      
+      if (trade.trade_type === 'buy') {
+        stats.buyCount++;
+        stats.buyAmount += amount;
+        stats.buyValue += value;
+      } else {
+        stats.sellCount++;
+        stats.sellAmount += amount;
+        stats.sellValue += value;
+      }
+      stats.feeTotal += fee;
+      
+      // 更新时间范围
+      if (trade.created_at < stats.firstTradeAt) {
+        stats.firstTradeAt = trade.created_at;
+      }
+      if (trade.created_at > stats.lastTradeAt) {
+        stats.lastTradeAt = trade.created_at;
+      }
+    });
+    
+    // 转换为数组并排序
+    const userStatsList = Array.from(userStatsMap.values())
+      .sort((a, b) => (b.buyAmount + b.sellAmount) - (a.buyAmount + a.sellAmount));
+    
+    res.json({
+      success: true,
+      data: {
+        list: userStatsList,
+        total: userStatsList.length,
+        period,
+        startTime: queryStartTime.toISOString(),
+        endTime: queryEndTime.toISOString(),
+      },
+    });
+  } catch (error) {
+    console.error('Get user stats error:', error);
+    res.status(500).json({ success: false, message: '获取用户统计失败' });
+  }
+});
+
+/**
  * GET /api/v1/admin/bot-trading/config
  * 获取机器人交易配置列表
  */
