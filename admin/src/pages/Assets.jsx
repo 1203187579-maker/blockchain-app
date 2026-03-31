@@ -122,6 +122,17 @@ export default function Assets() {
       )
     },
     { 
+      title: 'GPU余额', 
+      dataIndex: 'gpuBalance',
+      width: 120,
+      align: 'right',
+      render: (balance) => (
+        <span style={{ color: '#10B981', fontWeight: 'bold' }}>
+          {(balance || 0).toFixed(4)}
+        </span>
+      )
+    },
+    { 
       title: 'BTC余额', 
       dataIndex: 'btcBalance',
       width: 100,
@@ -182,6 +193,7 @@ export default function Assets() {
     totalUsers: total,
     totalUsdt: assets.reduce((sum, a) => sum + (a.usdtBalance || 0), 0),
     totalAi: assets.reduce((sum, a) => sum + (a.aiBalance || 0), 0),
+    totalGpu: assets.reduce((sum, a) => sum + (a.gpuBalance || 0), 0),
     totalValue: assets.reduce((sum, a) => sum + (a.totalBalance || 0), 0),
   };
 
@@ -218,6 +230,16 @@ export default function Assets() {
               value={stats.totalAi.toFixed(2)}
               prefix={<DollarOutlined />}
               valueStyle={{ color: '#FF6B35' }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={6}>
+          <Card style={{ borderRadius: 12 }}>
+            <Statistic
+              title="GPU总量"
+              value={stats.totalGpu.toFixed(2)}
+              prefix={<DollarOutlined />}
+              valueStyle={{ color: '#10B981' }}
             />
           </Card>
         </Col>
@@ -304,6 +326,9 @@ export default function Assets() {
             <InputNumber style={{ width: '100%' }} min={0} precision={2} />
           </Form.Item>
           <Form.Item name="aiBalance" label="AI余额">
+            <InputNumber style={{ width: '100%' }} min={0} precision={4} />
+          </Form.Item>
+          <Form.Item name="gpuBalance" label="GPU余额">
             <InputNumber style={{ width: '100%' }} min={0} precision={4} />
           </Form.Item>
           <Form.Item>

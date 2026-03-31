@@ -294,7 +294,7 @@ export default function Config() {
                   <Form.Item 
                     name="group_expand_cost" 
                     label="扩容费用(AI)"
-                    extra="每次扩容消耗的ARA数量"
+                    extra="每次扩容消耗的AI数量"
                   >
                     <InputNumber style={{ width: '100%' }} min={1} step={10} />
                   </Form.Item>
@@ -314,7 +314,7 @@ export default function Config() {
                   <Form.Item 
                     name="group_create_cost" 
                     label="建群费用(AI)"
-                    extra="创建群组需消耗的ARA数量，0表示免费"
+                    extra="创建群组需消耗的AI数量，0表示免费"
                   >
                     <InputNumber style={{ width: '100%' }} min={0} step={10} />
                   </Form.Item>

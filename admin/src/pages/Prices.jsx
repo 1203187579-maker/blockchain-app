@@ -538,7 +538,7 @@ export default function Prices() {
         <Form form={klineForm} onFinish={handleKlineGenerate} layout="vertical" 
           initialValues={{ interval: '1h', count: 100, basePrice: 100 }}>
           <Form.Item name="pairSymbol" label="交易对" rules={[{ required: true }]}>
-            <Input placeholder="例如: ARA/USDT" />
+            <Input placeholder="例如: AI/USDT" />
           </Form.Item>
           <Row gutter={16}>
             <Col span={12}>

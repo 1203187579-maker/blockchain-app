@@ -545,7 +545,7 @@ export default function BotTrading() {
             onChange={setSelectedSymbol}
             style={{ width: 120 }}
           >
-            <Option value="AI">ARA</Option>
+            <Option value="AI">AI</Option>
             <Option value="BTC">BTC</Option>
             <Option value="ETH">ETH</Option>
           </Select>
@@ -1082,7 +1082,7 @@ export default function BotTrading() {
           }}
         >
           <Form.Item name="token_symbol" label="代币符号" rules={[{ required: true }]}>
-            <Input disabled={!!editingConfig} placeholder="如: ARA" />
+            <Input disabled={!!editingConfig} placeholder="如: AI" />
           </Form.Item>
 
           <Row gutter={16}>
@@ -1196,7 +1196,7 @@ export default function BotTrading() {
         >
           <Form.Item name="symbol" label="代币" rules={[{ required: true }]}>
             <Select>
-              <Option value="AI">ARA</Option>
+              <Option value="AI">AI</Option>
               <Option value="BTC">BTC</Option>
               <Option value="ETH">ETH</Option>
             </Select>

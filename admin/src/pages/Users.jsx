@@ -404,7 +404,7 @@ export default function Users() {
           >
             <Select placeholder="选择代币">
               <Option value="USDT">USDT</Option>
-              <Option value="ARA">ARA</Option>
+              <Option value="AI">AI</Option>
               <Option value="BTC">BTC</Option>
               <Option value="ETH">ETH</Option>
             </Select>
