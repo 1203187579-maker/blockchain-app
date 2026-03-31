@@ -59,6 +59,10 @@ export const createStyles = (theme: Theme) => {
     priceDown: {
       color: '#EF4444',
     },
+    animatedChartContainer: {
+      marginVertical: 0,
+      backgroundColor: '#0A0A0F',
+    },
     priceChangeRow: {
       flexDirection: 'row',
       alignItems: 'center',

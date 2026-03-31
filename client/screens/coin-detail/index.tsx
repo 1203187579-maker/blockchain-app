@@ -5,10 +5,12 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   ScrollView,
+  Dimensions,
 } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { KLineChartComponent } from '@/components/KLineChart';
+import { AnimatedKLine } from '@/components/AnimatedKLine';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
 import { createStyles } from './styles';
@@ -51,6 +53,8 @@ export default function CoinDetailScreen() {
   const router = useSafeRouter();
   const params = useSafeSearchParams<{ symbol: string }>();
   const symbol = params.symbol || 'BTC';
+
+  const screenWidth = Dimensions.get('window').width;
 
   const [priceData, setPriceData] = useState<PriceData | null>(null);
   const [klineData, setKlineData] = useState<KLineData[]>([]);
@@ -141,6 +145,11 @@ export default function CoinDetailScreen() {
     setInterval(newInterval);
   };
 
+  // 从K线数据提取收盘价用于动态图表
+  const closePrices = useMemo(() => {
+    return klineData.map(d => d.close);
+  }, [klineData]);
+
   if (loading) {
     return (
       <Screen backgroundColor="#000000" statusBarStyle="light">
@@ -154,7 +163,7 @@ export default function CoinDetailScreen() {
 
   return (
     <Screen backgroundColor="#000000" statusBarStyle="light">
-      <ScrollView style={styles.container}>
+      <ScrollView style={styles.container} bounces={false}>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
@@ -167,6 +176,20 @@ export default function CoinDetailScreen() {
           <TouchableOpacity style={styles.favoriteButton}>
             <FontAwesome6 name="star" size={18} color="#F59E0B" />
           </TouchableOpacity>
+        </View>
+
+        {/* 动态金色山形K线图 */}
+        <View style={styles.animatedChartContainer}>
+          {closePrices.length > 0 ? (
+            <AnimatedKLine
+              data={closePrices}
+              width={screenWidth}
+              height={220}
+              color="#F59E0B"
+              animationDuration={2500}
+              autoPlay={true}
+            />
+          ) : null}
         </View>
 
         {/* Price Info */}
@@ -196,7 +219,7 @@ export default function CoinDetailScreen() {
           </View>
         </View>
 
-        {/* K线图表 */}
+        {/* K线图表详情 */}
         <View style={styles.chartContainer}>
           <KLineChartComponent
             data={klineData}
