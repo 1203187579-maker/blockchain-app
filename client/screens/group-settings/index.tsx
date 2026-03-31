@@ -70,6 +70,7 @@ interface GroupInfo {
   autoDelete?: boolean;
   autoDeleteDays?: number;
   capacity?: number;
+  avatarUrl?: string;
 }
 
 interface MemberSettings {

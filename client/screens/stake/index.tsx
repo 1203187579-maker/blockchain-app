@@ -252,7 +252,7 @@ export default function StakeScreen() {
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <ThemedText variant="stat" style={styles.statValue}>
-                {totalStaked.toLocaleString()}
+                {totalStaked.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </ThemedText>
               <ThemedText variant="caption" style={styles.statLabel}>
                 质押总额
@@ -266,14 +266,14 @@ export default function StakeScreen() {
                 累计收益
               </ThemedText>
             </View>
-            <View style={styles.statItem}>
+            <TouchableOpacity style={styles.statItem} onPress={handleClaimRewards}>
               <ThemedText variant="stat" style={[styles.statValue, { color: '#10B981' }]}>
-                +{pendingRewards}
+                +{parseFloat(pendingRewards).toFixed(2)}
               </ThemedText>
               <ThemedText variant="caption" style={styles.statLabel}>
                 待领取
               </ThemedText>
-            </View>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -378,7 +378,7 @@ export default function StakeScreen() {
               </View>
               <View style={styles.recordRight}>
                 <ThemedText variant="bodyMedium" style={styles.recordAmount}>
-                  {record.amount} ARA
+                  {parseFloat(record.amount).toFixed(2)} ARA
                 </ThemedText>
                 {record.status === 'active' && record.current_rate_percent ? (
                   <ThemedText variant="caption" style={styles.recordReward}>
@@ -386,7 +386,7 @@ export default function StakeScreen() {
                   </ThemedText>
                 ) : (
                   <ThemedText variant="caption" style={styles.recordReward}>
-                    +{record.total_reward || '0'}
+                    +{parseFloat(record.total_reward || '0').toFixed(2)}
                   </ThemedText>
                 )}
               </View>
