@@ -230,7 +230,7 @@ export default function C2CScreen() {
       }
     } catch (error) {
       console.error('Send message error:', error);
-      showAlert('发送失败', '消息发送失败，请重试');
+      showAlert(t('c2c.sendFailed'), t('c2c.sendFailedMsg'));
     }
   };
 
@@ -406,13 +406,13 @@ export default function C2CScreen() {
     // 如果没有选择付款凭证，提示先选择
     if (!paymentProofUri) {
       showAlert(
-        '提示',
-        '请先上传付款凭证图片',
+        t('common.hint'),
+        t('c2c.paymentProofHint'),
         [
-          { text: '取消', style: 'cancel' },
-          { 
-            text: '选择图片', 
-            onPress: handlePickPaymentProof 
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('c2c.selectImage'),
+            onPress: handlePickPaymentProof
           }
         ]
       );
@@ -420,37 +420,37 @@ export default function C2CScreen() {
     }
 
     showAlert(
-      '确认付款',
-      '确定已付款并提交凭证吗？',
+      t('c2c.confirmPayment'),
+      t('c2c.confirmPaymentMsg'),
       [
-        { text: '取消', style: 'cancel' },
-        { 
-          text: '确定', 
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('common.confirm'),
           onPress: async () => {
             try {
               setSubmitting(true);
-              
+
               // 先上传付款凭证
               const proofUrl = await uploadPaymentProof(paymentProofUri);
               if (!proofUrl) {
-                showAlert('上传失败', '付款凭证上传失败，请重试');
+                showAlert(t('c2c.uploadFailed'), t('c2c.paymentProofUploadFailed'));
                 return;
               }
 
               // 确认付款
               const result = await c2cApi.confirmPayment(orderId, proofUrl);
               if (result.success) {
-                showAlert('成功', '已确认付款');
+                showAlert(t('c2c.success'), t('c2c.paymentConfirmed'));
                 setPaymentProofUri(null); // 清空凭证
                 loadData();
                 if (selectedC2COrder) {
                   loadMessages(selectedC2COrder.id);
                 }
               } else {
-                showAlert('确认失败', result.error || '请稍后重试');
+                showAlert(t('c2c.confirmFailed'), result.error || t('c2c.pleaseRetry'));
               }
             } catch (error: any) {
-              showAlert('确认失败', error.message || '网络错误');
+              showAlert(t('c2c.confirmFailed'), error.message || t('common.networkError'));
             } finally {
               setSubmitting(false);
             }
@@ -620,7 +620,7 @@ export default function C2CScreen() {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#F59E0B" />
           <ThemedText variant="caption" color="#6B7280" style={{ marginTop: 16 }}>
-            加载中...
+            {t('common.loading')}
           </ThemedText>
         </View>
       </Screen>
@@ -643,7 +643,7 @@ export default function C2CScreen() {
             <FontAwesome6 name="bag-shopping" size={32} color="#4B5563" />
           </View>
           <ThemedText variant="small" style={styles.emptyText}>
-            暂无求购单
+            {t('c2c.noBuyOrders')}
           </ThemedText>
         </View>
       );
@@ -658,7 +658,7 @@ export default function C2CScreen() {
             </View>
             <View>
               <ThemedText variant="smallMedium" style={styles.userName}>
-                买家
+                {t('c2c.buyer')}
               </ThemedText>
               <ThemedText variant="caption" style={styles.orderTime}>
                 {new Date(order.created_at).toLocaleDateString()}
@@ -674,11 +674,11 @@ export default function C2CScreen() {
 
         <View style={styles.orderDetails}>
           <View style={styles.orderDetailRow}>
-            <ThemedText variant="small" style={styles.detailLabel}>数量</ThemedText>
+            <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.amount')}</ThemedText>
             <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
           </View>
           <View style={styles.orderDetailRow}>
-            <ThemedText variant="small" style={styles.detailLabel}>单价</ThemedText>
+            <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.price')}</ThemedText>
             <ThemedText variant="smallMedium" style={styles.detailValue}>¥{order.price}</ThemedText>
           </View>
         </View>
@@ -687,7 +687,7 @@ export default function C2CScreen() {
         <View style={styles.queueHint}>
           <FontAwesome6 name="spinner" size={12} color="#F59E0B" />
           <ThemedText variant="caption" style={styles.queueHintText}>
-            ARA正在排队购买
+            {t('c2c.queueBuying')}
           </ThemedText>
           <QueueAnimation />
         </View>
@@ -734,7 +734,7 @@ export default function C2CScreen() {
             <FontAwesome6 name="cart-shopping" size={32} color="#4B5563" />
           </View>
           <ThemedText variant="small" style={styles.emptyText}>
-            暂无求购单
+            {t('c2c.noBuyOrders')}
           </ThemedText>
         </View>
       );
@@ -752,7 +752,7 @@ export default function C2CScreen() {
               </View>
               <View>
                 <ThemedText variant="smallMedium" style={styles.userName}>
-                  求购单
+                  {t('c2c.buyOrder')}
                 </ThemedText>
                 <ThemedText variant="caption" style={styles.orderTime}>
                   {new Date(order.created_at).toLocaleDateString()}
@@ -770,15 +770,15 @@ export default function C2CScreen() {
 
           <View style={styles.orderDetails}>
             <View style={styles.orderDetailRow}>
-              <ThemedText variant="small" style={styles.detailLabel}>求购数量</ThemedText>
+              <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.buyAmount')}</ThemedText>
               <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} ARA</ThemedText>
             </View>
             <View style={styles.orderDetailRow}>
-              <ThemedText variant="small" style={styles.detailLabel}>单价</ThemedText>
+              <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.price')}</ThemedText>
               <ThemedText variant="smallMedium" style={styles.detailValue}>¥{order.price}</ThemedText>
             </View>
             <View style={styles.orderDetailRow}>
-              <ThemedText variant="small" style={styles.detailLabel}>总金额</ThemedText>
+              <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.total')}</ThemedText>
               <ThemedText variant="smallMedium" style={styles.detailValueHighlight}>¥{order.total_price}</ThemedText>
             </View>
           </View>
@@ -789,7 +789,7 @@ export default function C2CScreen() {
               onPress={() => handleCancelBuyOrder(order.id)}
             >
               <ThemedText variant="smallMedium" style={styles.cancelButtonText}>
-                取消求购
+                {t('c2c.cancelBuy')}
               </ThemedText>
             </TouchableOpacity>
           )}
