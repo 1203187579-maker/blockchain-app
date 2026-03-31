@@ -234,8 +234,12 @@ router.post('/order', async (req: Request, res: Response) => {
     const orderAmount = parseFloat(amount);
     const orderPrice = parseFloat(price);
 
-    if (orderAmount <= 0 || orderPrice <= 0) {
-      return res.status(400).json(errorResponse('数量和价格必须大于0'));
+    // 验证参数有效性
+    if (isNaN(orderAmount) || orderAmount <= 0) {
+      return res.status(400).json(errorResponse('数量必须大于0'));
+    }
+    if (isNaN(orderPrice) || orderPrice <= 0) {
+      return res.status(400).json(errorResponse('价格必须大于0'));
     }
 
     const client = getSupabaseClient();
@@ -313,9 +317,15 @@ router.post('/order', async (req: Request, res: Response) => {
         .eq('id', orderId);
 
       // 如果部分成交，退还剩余冻结的资金
-      if (newStatus === 'partial' && orderType === 'buy') {
-        const remainingUsdt = remainingAmount * orderPrice;
-        await updateAssetBalance(client, userId, 'USDT', remainingUsdt, 'add');
+      if (newStatus === 'partial') {
+        if (orderType === 'buy') {
+          // 买单部分成交：退还剩余USDT
+          const remainingUsdt = remainingAmount * orderPrice;
+          await updateAssetBalance(client, userId, 'USDT', remainingUsdt, 'add');
+        } else {
+          // 卖单部分成交：退还剩余代币
+          await updateAssetBalance(client, userId, baseCurrency.toUpperCase(), remainingAmount, 'add');
+        }
       }
     }
 
@@ -669,12 +679,21 @@ router.post('/execute', async (req: Request, res: Response) => {
 
     const { tradeType, baseCurrency, amount, price } = req.body;
 
-    if (!tradeType || !baseCurrency || !amount || amount <= 0) {
+    if (!tradeType || !baseCurrency || !amount) {
       return res.status(400).json(errorResponse('参数错误'));
     }
 
     const tradeAmount = parseFloat(amount);
     const tradePrice = parseFloat(price);
+
+    // 验证参数有效性
+    if (isNaN(tradeAmount) || tradeAmount <= 0) {
+      return res.status(400).json(errorResponse('数量必须大于0'));
+    }
+    if (isNaN(tradePrice) || tradePrice <= 0) {
+      return res.status(400).json(errorResponse('价格必须大于0'));
+    }
+
     const client = getSupabaseClient();
 
     // 即时交易：直接按当前价格成交
