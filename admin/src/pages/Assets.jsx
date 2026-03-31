@@ -53,14 +53,27 @@ export default function Assets() {
 
   const columns = [
     { 
-      title: 'ID', 
-      dataIndex: 'id', 
-      width: 80 
+      title: '钱包地址', 
+      dataIndex: 'walletAddress',
+      width: 200,
+      render: (address) => (
+        <span 
+          style={{ fontSize: 12, fontFamily: 'monospace', color: '#1890ff', cursor: 'pointer' }}
+          onClick={() => {
+            if (address && address !== '-') {
+              navigator.clipboard.writeText(address);
+              message.success('已复制');
+            }
+          }}
+        >
+          {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : '-'}
+        </span>
+      )
     },
     { 
-      title: '用户', 
+      title: '用户昵称', 
       dataIndex: 'username',
-      render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>
+      render: (text) => <span style={{ fontWeight: 500 }}>{text || '-'}</span>
     },
     { 
       title: '代币', 

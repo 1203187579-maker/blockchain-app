@@ -86,13 +86,25 @@ export default function KYC() {
 
   const columns = [
     { 
-      title: 'ID', 
-      dataIndex: 'id', 
-      width: 120,
-      render: (id) => <span style={{ fontSize: 12, color: '#666' }}>{id?.slice(0, 16)}...</span>
+      title: '钱包地址', 
+      dataIndex: 'walletAddress',
+      width: 180,
+      render: (address) => (
+        <span 
+          style={{ fontSize: 12, fontFamily: 'monospace', color: '#1890ff', cursor: 'pointer' }}
+          onClick={() => {
+            if (address && address !== '-') {
+              navigator.clipboard.writeText(address);
+              message.success('已复制');
+            }
+          }}
+        >
+          {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : '-'}
+        </span>
+      )
     },
     { 
-      title: '用户', 
+      title: '用户昵称', 
       dataIndex: 'username',
       render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>
     },

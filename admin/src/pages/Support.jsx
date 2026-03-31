@@ -163,6 +163,25 @@ export default function Support() {
       ),
     },
     {
+      title: '钱包地址',
+      dataIndex: 'walletAddress',
+      key: 'walletAddress',
+      width: 180,
+      render: (address) => (
+        address ? (
+          <span 
+            style={{ fontSize: 12, fontFamily: 'monospace', color: '#1890ff', cursor: 'pointer' }}
+            onClick={() => {
+              navigator.clipboard.writeText(address);
+              message.success('已复制');
+            }}
+          >
+            {address.slice(0, 8)}...{address.slice(-6)}
+          </span>
+        ) : '-'
+      ),
+    },
+    {
       title: '最后消息',
       dataIndex: 'lastMessage',
       key: 'lastMessage',

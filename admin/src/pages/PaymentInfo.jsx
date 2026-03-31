@@ -69,16 +69,22 @@ export default function PaymentInfo() {
 
   const columns = [
     { 
-      title: 'ID', 
-      dataIndex: 'id', 
-      width: 120,
-      render: (id) => <span style={{ fontSize: 12, color: '#666' }}>{id?.slice(0, 8)}...</span>
-    },
-    { 
-      title: '用户ID', 
-      dataIndex: 'user_id',
-      width: 120,
-      render: (userId) => <span style={{ fontSize: 12 }}>{userId?.slice(0, 8)}...</span>
+      title: '钱包地址', 
+      dataIndex: 'walletAddress',
+      width: 180,
+      render: (address) => (
+        <span 
+          style={{ fontSize: 12, fontFamily: 'monospace', color: '#1890ff', cursor: 'pointer' }}
+          onClick={() => {
+            if (address && address !== '-') {
+              navigator.clipboard.writeText(address);
+              message.success('已复制');
+            }
+          }}
+        >
+          {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : '-'}
+        </span>
+      )
     },
     { 
       title: '支付方式', 
@@ -183,9 +189,9 @@ export default function PaymentInfo() {
         <Space>
           <span>筛选:</span>
           <Search
-            placeholder="输入用户ID搜索"
+            placeholder="输入钱包地址搜索"
             allowClear
-            style={{ width: 200 }}
+            style={{ width: 250 }}
             onSearch={(value) => setSearchUserId(value)}
             prefix={<SearchOutlined />}
           />
@@ -239,11 +245,18 @@ export default function PaymentInfo() {
         {currentPayment && (
           <div>
             <Descriptions bordered column={1} size="small">
-              <Descriptions.Item label="ID">
-                <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{currentPayment.id}</span>
-              </Descriptions.Item>
-              <Descriptions.Item label="用户ID">
-                <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{currentPayment.user_id}</span>
+              <Descriptions.Item label="钱包地址">
+                <span 
+                  style={{ fontFamily: 'monospace', fontSize: 12, color: '#1890ff', cursor: 'pointer' }}
+                  onClick={() => {
+                    if (currentPayment.walletAddress) {
+                      navigator.clipboard.writeText(currentPayment.walletAddress);
+                      message.success('已复制');
+                    }
+                  }}
+                >
+                  {currentPayment.walletAddress || '-'}
+                </span>
               </Descriptions.Item>
               <Descriptions.Item label="支付方式">
                 {getPaymentTypeTag(currentPayment.payment_type)}

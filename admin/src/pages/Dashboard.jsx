@@ -80,7 +80,22 @@ export default function Dashboard() {
   const recentOrders = stats.recentOrders || [];
 
   const userColumns = [
-    { title: 'ID', dataIndex: 'id', width: 60, render: (v) => v ? String(v).slice(0, 8) : '-' },
+    { 
+      title: '钱包地址', 
+      dataIndex: 'wallet_address', 
+      width: 180, 
+      render: (v) => v ? (
+        <span 
+          style={{ fontSize: 12, fontFamily: 'monospace', color: '#1890ff', cursor: 'pointer' }}
+          onClick={() => {
+            navigator.clipboard.writeText(v);
+            message.success('已复制');
+          }}
+        >
+          {v.slice(0, 8)}...{v.slice(-6)}
+        </span>
+      ) : '-' 
+    },
     { title: '用户名', dataIndex: 'nickname', render: (v) => v || '-' },
     { title: '邮箱', dataIndex: 'email', render: (v) => v || '-' },
     { 

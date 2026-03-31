@@ -157,16 +157,16 @@ export default function C2C() {
       render: (id) => <IdCell id={id} color="#666" />
     },
     { 
-      title: '卖家ID', 
-      dataIndex: 'sellerId',
+      title: '卖家钱包地址', 
+      dataIndex: 'sellerWalletAddress',
       width: 200,
-      render: (id) => <IdCell id={id} color="#F59E0B" />
+      render: (address) => <IdCell id={address} color="#F59E0B" />
     },
     { 
-      title: '买家ID', 
-      dataIndex: 'buyerId',
+      title: '买家钱包地址', 
+      dataIndex: 'buyerWalletAddress',
       width: 200,
-      render: (id) => <IdCell id={id} color="#3B82F6" />
+      render: (address) => <IdCell id={address} color="#3B82F6" />
     },
     { 
       title: '代币', 
@@ -268,10 +268,10 @@ export default function C2C() {
       render: (id) => <IdCell id={id} color="#666" />
     },
     { 
-      title: '买家ID', 
-      dataIndex: 'userId',
+      title: '买家钱包地址', 
+      dataIndex: 'walletAddress',
       width: 200,
-      render: (id) => <IdCell id={id} color="#3B82F6" />
+      render: (address) => <IdCell id={address} color="#3B82F6" />
     },
     { title: '数量', dataIndex: 'amount', width: 100, render: (v) => <span style={{ fontWeight: 'bold' }}>{v}</span> },
     { title: '单价', dataIndex: 'price', width: 100, render: (v) => `${v} CNY` },

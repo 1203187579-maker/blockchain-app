@@ -489,9 +489,22 @@ router.get('/stats', async (req: Request, res: Response) => {
     // 最近注册用户
     const { data: recentUsers } = await client
       .from('users')
-      .select('*')
+      .select('id, nickname, email, is_active, created_at')
       .order('created_at', { ascending: false })
       .limit(5);
+    
+    // 获取最近用户的钱包地址
+    const recentUserIds = (recentUsers || []).map((u: any) => u.id);
+    const { data: recentWallets } = recentUserIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', recentUserIds) : { data: [] };
+    const recentWalletMap = new Map((recentWallets || []).map((w: any) => [w.user_id, w.address]));
+    
+    const recentUsersWithWallet = (recentUsers || []).map((u: any) => ({
+      ...u,
+      wallet_address: recentWalletMap.get(u.id) || null,
+    }));
     
     // 最近C2C订单
     const { data: recentOrders } = await client
@@ -511,7 +524,7 @@ router.get('/stats', async (req: Request, res: Response) => {
         c2cOrders: c2cOrders || 0,
         pendingKYC: pendingKYC || 0,
         referrals: referrals || 0,
-        recentUsers: recentUsers || [],
+        recentUsers: recentUsersWithWallet,
         recentOrders: recentOrders || [],
       }
     });
@@ -1042,12 +1055,21 @@ router.get('/assets', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 获取钱包地址
+    const userIds = [...new Set(data?.map((a: any) => a.user_id) || [])];
+    const { data: wallets } = userIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds) : { data: [] };
+    const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+    
     res.json({
       success: true,
       data: {
         list: data?.map((a: any) => ({
           id: a.id,
           userId: a.user_id,
+          walletAddress: walletMap.get(a.user_id) || '-',
           username: a.users?.nickname,
           symbol: a.token_symbol,
           balance: a.balance,
@@ -1112,12 +1134,21 @@ router.get('/stakes', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 获取钱包地址
+    const userIds = [...new Set(data?.map((s: any) => s.user_id) || [])];
+    const { data: wallets } = userIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds) : { data: [] };
+    const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+    
     res.json({
       success: true,
       data: {
         list: data?.map((s: any) => ({
           id: s.id,
           userId: s.user_id,
+          walletAddress: walletMap.get(s.user_id) || '-',
           username: s.users?.nickname,
           amount: s.amount,
           duration: s.stake_type,
@@ -1277,14 +1308,23 @@ router.get('/c2c/orders', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
-    // 获取卖家信息
+    // 获取卖家和买家信息
     const sellerIds = [...new Set(data?.map((o: any) => o.seller_id).filter(Boolean) || [])];
-    const { data: sellers } = sellerIds.length > 0 ? await client
+    const buyerIds = [...new Set(data?.map((o: any) => o.buyer_id).filter(Boolean) || [])];
+    const allUserIds = [...new Set([...sellerIds, ...buyerIds])];
+    
+    const { data: users } = allUserIds.length > 0 ? await client
       .from('users')
       .select('id, nickname, phone')
-      .in('id', sellerIds) : { data: [] };
+      .in('id', allUserIds) : { data: [] };
+    const userMap = new Map((users || []).map((u: any) => [u.id, u]));
     
-    const sellerMap = new Map((sellers || []).map((s: any) => [s.id, s]));
+    // 获取钱包地址
+    const { data: wallets } = allUserIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', allUserIds) : { data: [] };
+    const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
     
     res.json({
       success: true,
@@ -1293,7 +1333,9 @@ router.get('/c2c/orders', async (req: Request, res: Response) => {
           id: o.id,
           sellerId: o.seller_id,
           buyerId: o.buyer_id,
-          sellerName: sellerMap.get(o.seller_id)?.nickname || sellerMap.get(o.seller_id)?.phone || 'Unknown',
+          sellerWalletAddress: walletMap.get(o.seller_id) || '-',
+          buyerWalletAddress: walletMap.get(o.buyer_id) || '-',
+          sellerName: userMap.get(o.seller_id)?.nickname || userMap.get(o.seller_id)?.phone || 'Unknown',
           token: o.token_symbol,
           amount: o.amount,
           price: o.price,
@@ -1336,12 +1378,20 @@ router.get('/c2c/buy-orders', async (req: Request, res: Response) => {
     
     const userMap = new Map((users || []).map((u: any) => [u.id, u]));
     
+    // 获取钱包地址
+    const { data: wallets } = userIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds) : { data: [] };
+    const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+    
     res.json({
       success: true,
       data: {
         list: data?.map((o: any) => ({
           id: o.id,
           userId: o.user_id,
+          walletAddress: walletMap.get(o.user_id) || '-',
           userName: userMap.get(o.user_id)?.nickname || userMap.get(o.user_id)?.phone || 'Unknown',
           amount: o.amount,
           tokenSymbol: o.token_symbol,
@@ -1447,12 +1497,21 @@ router.get('/kyc', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 获取钱包地址
+    const userIds = [...new Set(data?.map((k: any) => k.user_id) || [])];
+    const { data: wallets } = userIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds) : { data: [] };
+    const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+    
     res.json({
       success: true,
       data: {
         list: data?.map((k: any) => ({
           id: k.id,
           userId: k.user_id,
+          walletAddress: walletMap.get(k.user_id) || '-',
           username: k.users?.nickname || k.users?.phone || 'Unknown',
           faceImage: k.face_image,
           livenessActions: k.liveness_actions,
@@ -1540,6 +1599,14 @@ router.get('/referrals', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 获取钱包地址
+    const userIds = [...new Set(data?.map((u: any) => u.id) || [])];
+    const { data: wallets } = userIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds) : { data: [] };
+    const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+    
     // 计算推广数据
     const listWithStats = await Promise.all(
       (data || []).map(async (user: any) => {
@@ -1550,6 +1617,7 @@ router.get('/referrals', async (req: Request, res: Response) => {
         
         return {
           ...user,
+          walletAddress: walletMap.get(user.id) || '-',
           username: user.nickname,
           referralCode: user.referral_code,
           level1Count: level1Count || 0,
@@ -1729,10 +1797,21 @@ router.get('/payment-info', async (req: Request, res: Response) => {
     
     if (error) throw error;
     
+    // 获取钱包地址
+    const userIds = [...new Set(data?.map((p: any) => p.user_id) || [])];
+    const { data: wallets } = userIds.length > 0 ? await client
+      .from('wallets')
+      .select('user_id, address')
+      .in('user_id', userIds) : { data: [] };
+    const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+    
     res.json({
       success: true,
       data: {
-        list: data || [],
+        list: data?.map((p: any) => ({
+          ...p,
+          walletAddress: walletMap.get(p.user_id) || '-',
+        })) || [],
         total: count || 0,
         page: Number(page),
         pageSize: Number(pageSize),
@@ -1818,9 +1897,18 @@ router.get('/support/conversations', async (req: Request, res: Response) => {
           .in('id', userIds);
         
         const userMap2 = new Map((users || []).map((u: any) => [u.id, u]));
+        
+        // 获取钱包地址
+        const { data: wallets } = await client
+          .from('wallets')
+          .select('user_id, address')
+          .in('user_id', userIds);
+        const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+        
         conversations = conversations.map(c => ({
           ...c,
           user: userMap2.get(c.userId),
+          walletAddress: walletMap.get(c.userId) || null,
         }));
       }
 
