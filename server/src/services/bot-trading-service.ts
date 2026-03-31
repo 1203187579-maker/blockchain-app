@@ -233,16 +233,36 @@ async function triggerMatchingEngine(
 
       if (latestTrade) {
         const latestPrice = parseFloat(latestTrade.price);
+        
+        // 获取当前价格统计数据
+        const { data: currentPriceData } = await client
+          .from('token_prices')
+          .select('high_24h, low_24h, volume_24h')
+          .eq('token_symbol', newOrder.base_currency)
+          .maybeSingle();
+        
+        const currentHigh = currentPriceData?.high_24h ? parseFloat(currentPriceData.high_24h) : latestPrice;
+        const currentLow = currentPriceData?.low_24h ? parseFloat(currentPriceData.low_24h) : latestPrice;
+        const currentVolume = currentPriceData?.volume_24h ? parseFloat(currentPriceData.volume_24h) : 0;
+        
+        // 更新24h统计数据
+        const newHigh = Math.max(currentHigh, latestPrice);
+        const newLow = Math.min(currentLow, latestPrice);
+        const newVolume = currentVolume + matchedAmount;
+        
         // 更新 token_prices 表
         await client
           .from('token_prices')
           .update({
             price_usd: latestPrice.toFixed(8),
+            high_24h: newHigh.toFixed(8),
+            low_24h: newLow.toFixed(8),
+            volume_24h: newVolume.toFixed(8),
             updated_at: new Date().toISOString(),
           })
           .eq('token_symbol', newOrder.base_currency);
 
-        console.log(`[MatchingEngine] 更新价格: ${newOrder.base_currency} = ${latestPrice.toFixed(4)}`);
+        console.log(`[MatchingEngine] 更新价格: ${newOrder.base_currency} = ${latestPrice.toFixed(4)}, 24h最高: ${newHigh.toFixed(4)}, 最低: ${newLow.toFixed(4)}, 成交量: ${newVolume.toFixed(2)}`);
       }
     }
   } catch (error) {

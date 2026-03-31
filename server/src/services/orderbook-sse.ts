@@ -75,11 +75,23 @@ async function fetchOrderbookData(symbol: string, limit: number = 20) {
     .limit(1)
     .maybeSingle();
 
+  // 获取24h统计数据
+  const { data: priceData } = await client
+    .from('token_prices')
+    .select('high_24h, low_24h, volume_24h, price_usd')
+    .eq('token_symbol', symbol)
+    .maybeSingle();
+
   return {
     symbol,
     bids: aggregateOrders(bids || []),
     asks: aggregateOrders(asks || []),
     lastPrice: latestTrade ? parseFloat(latestTrade.price) : null,
+    // 24h统计数据
+    priceUsd: priceData?.price_usd ? parseFloat(priceData.price_usd) : null,
+    high24h: priceData?.high_24h ? parseFloat(priceData.high_24h) : null,
+    low24h: priceData?.low_24h ? parseFloat(priceData.low_24h) : null,
+    volume24h: priceData?.volume_24h ? parseFloat(priceData.volume_24h) : null,
     timestamp: Date.now(),
   };
 }
