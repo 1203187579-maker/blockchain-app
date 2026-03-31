@@ -293,7 +293,7 @@ export default function StakeScreen() {
                 {t('stake.pendingRewards')}
               </ThemedText>
               <ThemedText variant="smallMedium" style={styles.claimValue}>
-                +{parseFloat(pendingRewards).toFixed(4)} AI
+                +{parseFloat(pendingRewards).toFixed(4)} GPU
               </ThemedText>
             </View>
           </View>
@@ -331,7 +331,7 @@ export default function StakeScreen() {
           </View>
           <View style={styles.stakeCardBottom}>
             <ThemedText variant="caption" style={styles.stakeAmount}>
-              {t('stake.staking')}: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} AI
+              {t('stake.staking')}: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} GPU
             </ThemedText>
             <TouchableOpacity 
               style={styles.stakeButton}
@@ -361,7 +361,7 @@ export default function StakeScreen() {
           </View>
           <View style={styles.stakeCardBottom}>
             <ThemedText variant="caption" style={styles.stakeAmount}>
-              {t('stake.staking')}: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} AI
+              {t('stake.staking')}: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} GPU
             </ThemedText>
             <TouchableOpacity 
               style={styles.stakeButton}
@@ -401,7 +401,7 @@ export default function StakeScreen() {
               </View>
               <View style={styles.recordRight}>
                 <ThemedText variant="bodyMedium" style={styles.recordAmount}>
-                  {parseFloat(record.amount).toFixed(2)} AI
+                  {parseFloat(record.amount).toFixed(2)} GPU
                 </ThemedText>
                 {record.status === 'active' && record.current_rate_percent ? (
                   <ThemedText variant="caption" style={styles.recordReward}>
@@ -463,7 +463,7 @@ export default function StakeScreen() {
             )}
 
             <ThemedText variant="caption" style={styles.inputLabel}>
-              {t('stake.stakeAmount')} (AI)
+              {t('stake.stakeAmount')} (GPU)
             </ThemedText>
             <TextInput
               style={styles.input}
