@@ -173,12 +173,21 @@ export default function C2CScreen() {
     }
   }, [zoneType, isAuthenticated]);
 
+  // 页面获得焦点时加载数据
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
       loadData();
     }, [loadData])
   );
+
+  // 监听分区切换，重新加载数据
+  useEffect(() => {
+    if (isAuthenticated && !loading) {
+      loadData();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoneType]);
 
   const onRefresh = async () => {
     setRefreshing(true);
