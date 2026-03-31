@@ -12,32 +12,35 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 import { confirm, alert } from '@/utils/alert';
 
-const MENU_ITEMS = [
-  { icon: 'wallet', label: '我的钱包', route: '/wallet' },
-  { icon: 'money-bill-transfer', label: '收款信息', route: '/payment-info' },
-  { icon: 'book-open', label: 'ARA帮助中心', route: '/education' },
-  { icon: 'clock-rotate-left', label: '资产明细', route: '/transactions' },
-  { icon: 'users', label: '团队管理', route: '/team' },
-  { icon: 'gift', label: '奖励中心', route: '/rewards' },
-  { icon: 'gear', label: '设置', route: '/settings' },
-  { icon: 'headset', label: '客服中心', route: '/support' },
-];
-
 type KYCStatusType = 'none' | 'pending' | 'approved' | 'rejected';
 
 export default function ProfileScreen() {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { user, referralStats, isLoading: authLoading, logout, refreshUser } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [kycStatus, setKycStatus] = useState<KYCStatusType>('none');
+
+  // 菜单项
+  const MENU_ITEMS = [
+    { icon: 'wallet', label: t('wallet.title'), route: '/wallet' },
+    { icon: 'money-bill-transfer', label: t('profile.bindPhone'), route: '/payment-info' },
+    { icon: 'book-open', label: t('profile.help'), route: '/education' },
+    { icon: 'clock-rotate-left', label: t('assets.history'), route: '/transactions' },
+    { icon: 'users', label: t('profile.myTeam'), route: '/team' },
+    { icon: 'gift', label: t('profile.referralRewards'), route: '/rewards' },
+    { icon: 'gear', label: t('settings.title'), route: '/settings' },
+    { icon: 'headset', label: t('profile.help'), route: '/support' },
+  ];
 
   // 如果未登录，跳转到登录页
   useEffect(() => {
@@ -85,13 +88,13 @@ export default function ProfileScreen() {
 
   const handleCopyReferralCode = () => {
     if (user?.referral_code) {
-      alert('复制成功', `推荐码: ${user.referral_code}`);
+      alert(t('common.success'), `${t('profile.referralCode')}: ${user.referral_code}`);
     }
   };
 
   const handleKYC = () => {
     if (kycStatus === 'pending') {
-      alert('提示', '您的KYC申请正在审核中，请耐心等待');
+      alert(t('common.notice'), t('kyc.underReview'));
     } else {
       router.push('/kyc');
     }
@@ -101,13 +104,13 @@ export default function ProfileScreen() {
   const getKYCStatusInfo = () => {
     switch (kycStatus) {
       case 'approved':
-        return { icon: 'shield-check', color: '#22C55E', text: '已认证' };
+        return { icon: 'shield-check', color: '#22C55E', text: t('kyc.statusApproved') };
       case 'pending':
-        return { icon: 'clock', color: '#F59E0B', text: '认证中' };
+        return { icon: 'clock', color: '#F59E0B', text: t('kyc.statusPending') };
       case 'rejected':
-        return { icon: 'shield-xmark', color: '#EF4444', text: '已拒绝' };
+        return { icon: 'shield-xmark', color: '#EF4444', text: t('kyc.statusRejected') };
       default:
-        return { icon: 'shield-halved', color: '#F59E0B', text: '未认证' };
+        return { icon: 'shield-halved', color: '#F59E0B', text: t('kyc.statusNone') };
     }
   };
 
@@ -115,15 +118,15 @@ export default function ProfileScreen() {
 
   const handleLogout = () => {
     confirm(
-      '退出登录',
-      '确定要退出登录吗？',
+      t('profile.logout'),
+      t('profile.logoutConfirm'),
       async () => {
         await logout();
         router.replace('/login');
       },
       undefined,
-      '确定',
-      '取消',
+      t('common.confirm'),
+      t('common.cancel'),
       true
     );
   };
@@ -161,7 +164,7 @@ export default function ProfileScreen() {
         {/* Header */}
         <View style={styles.header}>
           <ThemedText variant="h3" style={styles.headerTitle}>
-            我的
+            {t('nav.profile')}
           </ThemedText>
         </View>
 
@@ -171,14 +174,14 @@ export default function ProfileScreen() {
             <FontAwesome6 name="user" size={32} color="#F59E0B" />
           </View>
           <ThemedText variant="title" style={styles.nickname}>
-            {user.nickname || '用户'}
+            {user.nickname || t('profile.defaultNickname')}
           </ThemedText>
           <ThemedText variant="small" style={styles.phone}>
-            {user.wallet_address || user.phone || '用户'}
+            {user.wallet_address || user.phone || t('profile.defaultNickname')}
           </ThemedText>
           <TouchableOpacity style={styles.referralCode} onPress={handleCopyReferralCode}>
             <ThemedText variant="smallMedium" style={styles.referralCodeText}>
-              推荐码: {user.referral_code}
+              {t('profile.referralCode')}: {user.referral_code}
             </ThemedText>
             <FontAwesome6 name="copy" size={12} color="#F59E0B" />
           </TouchableOpacity>
@@ -187,7 +190,7 @@ export default function ProfileScreen() {
         {/* Stats Card */}
         <View style={styles.statsCard}>
           <ThemedText variant="smallMedium" style={styles.statsTitle}>
-            推广统计
+            {t('profile.referralStats')}
           </ThemedText>
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
@@ -195,7 +198,7 @@ export default function ProfileScreen() {
                 {referralStats?.direct_count || 0}
               </ThemedText>
               <ThemedText variant="caption" style={styles.statLabel}>
-                直推人数
+                {t('profile.directCount')}
               </ThemedText>
             </View>
             <View style={styles.statItem}>
@@ -203,7 +206,7 @@ export default function ProfileScreen() {
                 {referralStats?.team_count || 0}
               </ThemedText>
               <ThemedText variant="caption" style={styles.statLabel}>
-                团队人数
+                {t('profile.teamCount')}
               </ThemedText>
             </View>
             <View style={styles.statItem}>
@@ -211,7 +214,7 @@ export default function ProfileScreen() {
                 {referralStats?.total_reward || '0'}
               </ThemedText>
               <ThemedText variant="caption" style={styles.statLabel}>
-                总收益
+                {t('profile.totalEarnings')}
               </ThemedText>
             </View>
           </View>
@@ -220,7 +223,7 @@ export default function ProfileScreen() {
         {/* KYC Status */}
         <View style={styles.menuSection}>
           <ThemedText variant="caption" style={styles.sectionTitle}>
-            认证状态
+            {t('profile.authStatus')}
           </ThemedText>
           <TouchableOpacity style={styles.menuItem} onPress={handleKYC}>
             <View style={styles.menuIcon}>
@@ -231,7 +234,7 @@ export default function ProfileScreen() {
               />
             </View>
             <ThemedText variant="smallMedium" style={styles.menuText}>
-              KYC认证
+              {t('kyc.title')}
             </ThemedText>
             <View style={[styles.kycBadge, kycStatus === 'pending' && styles.kycBadgePending, kycStatus === 'rejected' && styles.kycBadgeRejected]}>
               <FontAwesome6 

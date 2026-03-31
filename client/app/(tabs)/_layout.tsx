@@ -3,9 +3,11 @@ import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function TabLayout() {
   const { theme, isDark } = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   return (
@@ -32,7 +34,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: '资产',
+          title: t('tabs.assets'),
           tabBarIcon: ({ color }) => (
             <FontAwesome6 name="wallet" size={20} color={color} />
           ),
@@ -49,7 +51,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="stake"
         options={{
-          title: '质押',
+          title: t('tabs.stake'),
           tabBarIcon: ({ color }) => (
             <FontAwesome6 name="leaf" size={20} color={color} />
           ),
@@ -59,7 +61,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="c2c"
         options={{
-          title: 'C2C',
+          title: t('tabs.c2c'),
           tabBarIcon: ({ color }) => (
             <FontAwesome6 name="arrow-right-arrow-left" size={20} color={color} />
           ),
@@ -69,7 +71,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: '我的',
+          title: t('tabs.profile'),
           tabBarIcon: ({ color }) => (
             <FontAwesome6 name="user" size={20} color={color} />
           ),

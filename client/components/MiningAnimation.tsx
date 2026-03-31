@@ -11,6 +11,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { ThemedText } from '@/components/ThemedText';
+import { t } from '@/i18n';
 
 const { width } = Dimensions.get('window');
 
@@ -338,14 +339,14 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
       <View style={styles.infoContainer}>
         <View style={styles.infoRow}>
           <View style={styles.infoItem}>
-            <ThemedText variant="caption" style={styles.infoLabel}>质押中</ThemedText>
+            <ThemedText variant="caption" style={styles.infoLabel}>{t('stake.staking')}</ThemedText>
             <ThemedText variant="smallMedium" style={styles.infoValue}>
               {totalStaked.toLocaleString()} ARA
             </ThemedText>
           </View>
           <View style={styles.divider} />
           <View style={styles.infoItem}>
-            <ThemedText variant="caption" style={styles.infoLabel}>每日产出</ThemedText>
+            <ThemedText variant="caption" style={styles.infoLabel}>{t('stake.dailyOutput')}</ThemedText>
             <ThemedText variant="smallMedium" style={[styles.infoValue, { color: '#F59E0B' }]}>
               {dailyRateDisplay || `+${dailyReward.toFixed(4)} ARA`}
             </ThemedText>
@@ -356,7 +357,7 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
       {isActive && (
         <View style={styles.statusBadge}>
           <View style={styles.statusDot} />
-          <ThemedText variant="tiny" style={styles.statusText}>挖矿中</ThemedText>
+          <ThemedText variant="tiny" style={styles.statusText}>{t('stake.mining')}</ThemedText>
         </View>
       )}
     </View>

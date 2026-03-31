@@ -13,6 +13,7 @@ import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { stakeApi, type StakeRecord } from '@/services/api';
@@ -38,6 +39,7 @@ interface StakeRecordWithInfo extends StakeRecord {
 
 export default function StakeScreen() {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -119,11 +121,11 @@ export default function StakeScreen() {
 
   const handleStake = async () => {
     if (!stakeAmount || parseFloat(stakeAmount) <= 0) {
-      showAlert('错误', '请输入有效金额');
+      showAlert(t('common.error'), t('coinDetail.invalidAmount'));
       return;
     }
     if (!stakePassword.trim()) {
-      showAlert('错误', '请输入支付密码');
+      showAlert(t('common.error'), t('stake.paymentPassword'));
       return;
     }
 
@@ -136,14 +138,14 @@ export default function StakeScreen() {
       });
 
       if (result.success) {
-        showAlert('成功', '质押成功！');
+        showAlert(t('common.success'), t('stake.stakeSuccess'));
         setShowStakeModal(false);
         loadData();
       } else {
-        showAlert('质押失败', result.error || '请稍后重试');
+        showAlert(t('common.error'), result.error || t('common.networkError'));
       }
     } catch (error: any) {
-      showAlert('质押失败', error.message || '网络错误');
+      showAlert(t('common.error'), error.message || t('common.networkError'));
     } finally {
       setSubmitting(false);
     }
@@ -151,7 +153,7 @@ export default function StakeScreen() {
 
   const handleClaimRewards = async () => {
     if (parseFloat(pendingRewards) <= 0) {
-      showAlert('提示', '暂无可领取收益');
+      showAlert(t('common.info'), t('stake.noRewards'));
       return;
     }
 
@@ -159,13 +161,13 @@ export default function StakeScreen() {
     try {
       const result = await stakeApi.claim();
       if (result.success) {
-        showAlert('成功', `已领取 ${result.data?.claimed_amount || pendingRewards} ARA`);
+        showAlert(t('common.success'), t('stake.claimSuccess'));
         loadData();
       } else {
-        showAlert('领取失败', result.error || '请稍后重试');
+        showAlert(t('common.error'), result.error || t('common.networkError'));
       }
     } catch (error: any) {
-      showAlert('领取失败', error.message || '网络错误');
+      showAlert(t('common.error'), error.message || t('common.networkError'));
     } finally {
       setSubmitting(false);
     }
@@ -173,23 +175,23 @@ export default function StakeScreen() {
 
   const handleRedeem = async (recordId: string) => {
     showAlert(
-      '赎回确认',
-      '确定要赎回该质押吗？',
+      t('stake.redeem'),
+      t('stake.redeemConfirm'),
       [
-        { text: '取消', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         { 
-          text: '确定', 
+          text: t('common.confirm'), 
           onPress: async () => {
             try {
               const result = await stakeApi.redeem(recordId, '');
               if (result.success) {
-                showAlert('成功', '赎回成功！');
+                showAlert(t('common.success'), t('stake.redeemSuccess'));
                 loadData();
               } else {
-                showAlert('赎回失败', result.error || '请稍后重试');
+                showAlert(t('common.error'), result.error || t('common.networkError'));
               }
             } catch (error: any) {
-              showAlert('赎回失败', error.message || '网络错误');
+              showAlert(t('common.error'), error.message || t('common.networkError'));
             }
           }
         }
@@ -199,9 +201,9 @@ export default function StakeScreen() {
 
   const getStakeTypeName = (type: string) => {
     switch (type) {
-      case 'flexible': return '灵活质押';
-      case 'fixed_180': return '180天定期';
-      case 'fixed_360': return '360天定期';
+      case 'flexible': return t('stake.flexible');
+      case 'fixed_180': return t('stake.fixed180');
+      case 'fixed_360': return t('stake.fixed360');
       default: return type;
     }
   };
@@ -223,7 +225,7 @@ export default function StakeScreen() {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#F59E0B" />
           <ThemedText variant="caption" color={theme.textMuted} style={{ marginTop: 16 }}>
-            加载中...
+            {t('common.loading')}
           </ThemedText>
         </View>
       </Screen>
@@ -250,7 +252,7 @@ export default function StakeScreen() {
         {/* Header */}
         <View style={styles.header}>
           <ThemedText variant="h3" style={styles.headerTitle}>
-            质押
+            {t('stake.title')}
           </ThemedText>
         </View>
 
@@ -262,7 +264,7 @@ export default function StakeScreen() {
                 {totalStaked.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </ThemedText>
               <ThemedText variant="caption" style={styles.statLabel}>
-                质押总额
+                {t('stake.totalStaked')}
               </ThemedText>
             </View>
             <TouchableOpacity 
@@ -274,7 +276,7 @@ export default function StakeScreen() {
               </ThemedText>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <ThemedText variant="caption" style={styles.statLabel}>
-                  累计收益
+                  {t('stake.totalRewards')}
                 </ThemedText>
                 <FontAwesome6 name="chevron-right" size={10} color="#6B7280" style={{ marginLeft: 4 }} />
               </View>
@@ -288,7 +290,7 @@ export default function StakeScreen() {
             <FontAwesome6 name="coins" size={16} color="#F59E0B" style={{ marginRight: 8 }} />
             <View style={styles.claimTextWrap}>
               <ThemedText variant="caption" style={styles.claimLabel}>
-                待领取收益
+                {t('stake.pendingRewards')}
               </ThemedText>
               <ThemedText variant="smallMedium" style={styles.claimValue}>
                 +{parseFloat(pendingRewards).toFixed(4)} ARA
@@ -297,7 +299,7 @@ export default function StakeScreen() {
           </View>
           <View style={styles.claimAction}>
             <ThemedText variant="captionMedium" style={styles.claimActionText}>
-              领取
+              {t('stake.claim')}
             </ThemedText>
             <FontAwesome6 name="chevron-right" size={12} color="#F59E0B" />
           </View>
@@ -320,23 +322,23 @@ export default function StakeScreen() {
             </View>
             <View style={styles.stakeInfo}>
               <ThemedText variant="smallMedium" style={styles.stakeTitle}>
-                灵活质押
+                {t('stake.flexible')}
               </ThemedText>
             </View>
             <ThemedText variant="smallMedium" style={styles.stakeApy}>
-              循环收益
+              {t('stake.cycleIncome')}
             </ThemedText>
           </View>
           <View style={styles.stakeCardBottom}>
             <ThemedText variant="caption" style={styles.stakeAmount}>
-              已质押: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} ARA
+              {t('stake.staking')}: {records.filter(r => r.stake_type === 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} ARA
             </ThemedText>
             <TouchableOpacity 
               style={styles.stakeButton}
               onPress={() => handleOpenStakeModal('flexible')}
             >
               <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
-                质押
+                {t('stake.stake')}
               </ThemedText>
             </TouchableOpacity>
           </View>
@@ -350,7 +352,7 @@ export default function StakeScreen() {
             </View>
             <View style={styles.stakeInfo}>
               <ThemedText variant="smallMedium" style={styles.stakeTitle}>
-                定期质押
+                {t('stake.fixed')}
               </ThemedText>
             </View>
             <ThemedText variant="smallMedium" style={styles.stakeApy}>
@@ -359,14 +361,14 @@ export default function StakeScreen() {
           </View>
           <View style={styles.stakeCardBottom}>
             <ThemedText variant="caption" style={styles.stakeAmount}>
-              已质押: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} ARA
+              {t('stake.staking')}: {records.filter(r => r.stake_type !== 'flexible' && r.status === 'active').reduce((s, r) => s + parseFloat(r.amount), 0).toFixed(2)} ARA
             </ThemedText>
             <TouchableOpacity 
               style={styles.stakeButton}
               onPress={() => handleOpenStakeModal('fixed_180')}
             >
               <ThemedText variant="captionMedium" style={styles.stakeButtonText}>
-                质押
+                {t('stake.stake')}
               </ThemedText>
             </TouchableOpacity>
           </View>
@@ -375,12 +377,12 @@ export default function StakeScreen() {
         {/* My Records */}
         <View style={styles.sectionHeader}>
           <ThemedText variant="title" style={styles.sectionTitle}>
-            我的质押
+            {t('stake.myStakes')}
           </ThemedText>
           {parseFloat(pendingRewards) > 0 && (
             <TouchableOpacity onPress={handleClaimRewards}>
               <ThemedText variant="smallMedium" style={styles.sectionAction}>
-                领取收益
+                {t('stake.claim')}
               </ThemedText>
             </TouchableOpacity>
           )}
@@ -403,7 +405,7 @@ export default function StakeScreen() {
                 </ThemedText>
                 {record.status === 'active' && record.current_rate_percent ? (
                   <ThemedText variant="caption" style={styles.recordReward}>
-                    第{record.stake_days}天 · {record.current_rate_percent}%/天
+                    {t('stake.stakeDays')}{record.stake_days}天 · {record.current_rate_percent}%/天
                   </ThemedText>
                 ) : (
                   <ThemedText variant="caption" style={styles.recordReward}>
@@ -418,7 +420,7 @@ export default function StakeScreen() {
                 onPress={() => handleRedeem(record.id)}
               >
                 <ThemedText variant="captionMedium" color="#F59E0B">
-                  赎回
+                  {t('stake.redeem')}
                 </ThemedText>
               </TouchableOpacity>
             )}
@@ -427,7 +429,7 @@ export default function StakeScreen() {
           <View style={styles.emptyState}>
             <FontAwesome6 name="coins" size={40} color="#6B7280" />
             <ThemedText variant="small" style={styles.emptyText}>
-              暂无质押记录
+              {t('stake.noStakes')}
             </ThemedText>
           </View>
         )}
@@ -450,7 +452,7 @@ export default function StakeScreen() {
             {selectedType === 'flexible' && (
               <View style={{ backgroundColor: 'rgba(245,158,11,0.1)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
                 <ThemedText variant="captionMedium" style={{ color: '#F59E0B', marginBottom: 8 }}>
-                  📈 收益循环递增规则
+                  📈 {t('stake.cycleIncome')}
                 </ThemedText>
                 <ThemedText variant="caption" style={{ color: '#9CA3AF', lineHeight: 18 }}>
                   每10天一个周期：{'\n'}
@@ -461,11 +463,11 @@ export default function StakeScreen() {
             )}
 
             <ThemedText variant="caption" style={styles.inputLabel}>
-              质押金额 (ARA)
+              {t('stake.stakeAmount')} (ARA)
             </ThemedText>
             <TextInput
               style={styles.input}
-              placeholder="输入金额"
+              placeholder={t('coinDetail.enterAmount')}
               placeholderTextColor="#6B7280"
               value={stakeAmount}
               onChangeText={setStakeAmount}
@@ -473,11 +475,11 @@ export default function StakeScreen() {
             />
 
             <ThemedText variant="caption" style={styles.inputLabel}>
-              支付密码
+              {t('stake.paymentPassword')}
             </ThemedText>
             <TextInput
               style={styles.input}
-              placeholder="输入支付密码"
+              placeholder={t('stake.paymentPassword')}
               placeholderTextColor="#6B7280"
               value={stakePassword}
               onChangeText={setStakePassword}
@@ -493,7 +495,7 @@ export default function StakeScreen() {
                 <ActivityIndicator color="#000000" />
               ) : (
                 <ThemedText variant="smallMedium" style={styles.submitButtonText}>
-                  确认质押
+                  {t('stake.confirmStake')}
                 </ThemedText>
               )}
             </TouchableOpacity>

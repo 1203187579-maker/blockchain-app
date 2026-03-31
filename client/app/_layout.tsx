@@ -42,6 +42,7 @@ export default function RootLayout() {
             <Stack.Screen name="discover" />
             <Stack.Screen name="rewards" />
             <Stack.Screen name="coin-detail" />
+            <Stack.Screen name="settings" />
           </Stack>
           <Toast />
           <UpdateChecker />
