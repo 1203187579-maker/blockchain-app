@@ -542,14 +542,32 @@ router.get('/users', async (req: Request, res: Response) => {
     
     const client = getSupabaseClient();
     
+    let userIdsFromWallet: string[] = [];
+    
+    // 如果搜索字符串看起来像钱包地址，先查找对应的用户ID
+    if (search && String(search).toLowerCase().startsWith('0x')) {
+      const { data: walletData } = await client
+        .from('wallets')
+        .select('user_id')
+        .ilike('address', `%${search}%`);
+      userIdsFromWallet = (walletData || []).map((w: any) => w.user_id);
+    }
+    
     let query = client
       .from('users')
       .select('*', { count: 'exact' });
     
     if (search) {
-      // 支持ID精确搜索和其他字段的模糊搜索
       const searchStr = String(search);
-      if (searchStr.length >= 8) {
+      if (searchStr.toLowerCase().startsWith('0x')) {
+        // 钱包地址搜索：使用从 wallets 表查到的用户ID
+        if (userIdsFromWallet.length > 0) {
+          query = query.in('id', userIdsFromWallet);
+        } else {
+          // 没找到匹配的钱包地址，返回空结果
+          query = query.eq('id', 'no_match_placeholder');
+        }
+      } else if (searchStr.length >= 8) {
         // 如果搜索字符串长度>=8，可能是ID搜索
         query = query.or(`id.eq.${searchStr},nickname.ilike.%${searchStr}%,email.ilike.%${searchStr}%,phone.ilike.%${searchStr}%`);
       } else {
@@ -1039,7 +1057,17 @@ router.get('/assets', async (req: Request, res: Response) => {
     
     const client = getSupabaseClient();
     
-    const { data, count, error } = await client
+    // 如果搜索字符串看起来像钱包地址，先查找对应的用户ID
+    let userIdsFilter: string[] | null = null;
+    if (search && String(search).toLowerCase().startsWith('0x')) {
+      const { data: walletData } = await client
+        .from('wallets')
+        .select('user_id')
+        .ilike('address', `%${search}%`);
+      userIdsFilter = (walletData || []).map((w: any) => w.user_id);
+    }
+    
+    let query = client
       .from('assets')
       .select(`
         id,
@@ -1049,7 +1077,18 @@ router.get('/assets', async (req: Request, res: Response) => {
         frozen_balance,
         updated_at,
         users!inner(nickname)
-      `, { count: 'exact' })
+      `, { count: 'exact' });
+    
+    // 如果有钱包地址筛选
+    if (userIdsFilter !== null) {
+      if (userIdsFilter.length > 0) {
+        query = query.in('user_id', userIdsFilter);
+      } else {
+        query = query.eq('user_id', 'no_match_placeholder');
+      }
+    }
+    
+    const { data, count, error } = await query
       .order('updated_at', { ascending: false })
       .range(offset, offset + Number(pageSize) - 1);
     
@@ -1293,6 +1332,16 @@ router.get('/c2c/orders', async (req: Request, res: Response) => {
     
     const client = getSupabaseClient();
     
+    // 如果搜索字符串看起来像钱包地址，先查找对应的用户ID
+    let userIdsFromWallet: string[] = [];
+    if (search && String(search).toLowerCase().startsWith('0x')) {
+      const { data: walletData } = await client
+        .from('wallets')
+        .select('user_id')
+        .ilike('address', `%${search}%`);
+      userIdsFromWallet = (walletData || []).map((w: any) => w.user_id);
+    }
+    
     // 简单查询，不使用JOIN
     let query = client
       .from('c2c_orders')
@@ -1300,6 +1349,11 @@ router.get('/c2c/orders', async (req: Request, res: Response) => {
     
     if (status) {
       query = query.eq('status', status);
+    }
+    
+    // 钱包地址搜索：筛选卖家或买家
+    if (userIdsFromWallet.length > 0) {
+      query = query.or(`seller_id.in.(${userIdsFromWallet.join(',')}),buyer_id.in.(${userIdsFromWallet.join(',')})`);
     }
     
     const { data, count, error } = await query
@@ -1779,12 +1833,24 @@ router.get('/payment-info', async (req: Request, res: Response) => {
     const { page = 1, pageSize = 10, userId, paymentType } = req.query;
     const client = getSupabaseClient();
     
+    // 如果userId参数看起来像钱包地址，先查找对应的用户ID
+    let actualUserId = userId;
+    if (userId && String(userId).toLowerCase().startsWith('0x')) {
+      const { data: walletData } = await client
+        .from('wallets')
+        .select('user_id')
+        .ilike('address', `%${userId}%`)
+        .limit(1)
+        .maybeSingle();
+      actualUserId = walletData?.user_id || null;
+    }
+    
     let query = client
       .from('payment_info')
       .select('*', { count: 'exact' });
     
-    if (userId) {
-      query = query.eq('user_id', userId);
+    if (actualUserId) {
+      query = query.eq('user_id', actualUserId);
     }
     if (paymentType) {
       query = query.eq('payment_type', paymentType);
@@ -1910,6 +1976,17 @@ router.get('/support/conversations', async (req: Request, res: Response) => {
           user: userMap2.get(c.userId),
           walletAddress: walletMap.get(c.userId) || null,
         }));
+        
+        // 搜索过滤（支持钱包地址、昵称、手机号）
+        if (search) {
+          const searchStr = String(search).toLowerCase();
+          conversations = conversations.filter(c => {
+            const walletMatch = c.walletAddress?.toLowerCase().includes(searchStr);
+            const nicknameMatch = c.user?.nickname?.toLowerCase().includes(searchStr);
+            const phoneMatch = c.user?.phone?.includes(searchStr);
+            return walletMatch || nicknameMatch || phoneMatch;
+          });
+        }
       }
 
       const total = conversations.length;
