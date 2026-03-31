@@ -7,6 +7,7 @@ import {
   corsOptions,
   generalLimiter,
   sensitiveLimiter,
+  c2cLimiter,
   sanitizeInput,
   sqlInjectionGuard,
 } from "./middleware/security";
@@ -76,7 +77,7 @@ app.get('/api/v1/health', (req, res) => {
 
 // 敏感操作路由添加额外速率限制
 app.use('/api/v1/wallets', sensitiveLimiter, walletRoutes);
-app.use('/api/v1/c2c', sensitiveLimiter, c2cRoutes);
+app.use('/api/v1/c2c', c2cLimiter, c2cRoutes);
 
 // 普通路由
 app.use('/api/v1/users', userRoutes);

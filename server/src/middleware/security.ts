@@ -96,6 +96,19 @@ export const sensitiveLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// C2C 交易速率限制
+export const c2cLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 分钟
+  max: 30, // 每个 IP 最多 30 次请求
+  message: {
+    success: false,
+    message: '操作过于频繁，请稍后再试',
+    code: 'C2C_RATE_LIMIT_EXCEEDED',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // ==================== 输入验证中间件 ====================
 
 // 通用输入验证错误处理
