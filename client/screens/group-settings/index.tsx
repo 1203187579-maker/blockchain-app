@@ -518,7 +518,7 @@ export default function GroupSettingsScreen() {
     const balance = parseFloat(araBalance);
 
     if (balance < totalCost) {
-      Alert.alert('余额不足', `需要 ${totalCost} ARA，当前余额 ${balance.toFixed(2)} ARA`);
+      Alert.alert('余额不足', `需要 ${totalCost} AI，当前余额 ${balance.toFixed(2)} AI`);
       return;
     }
 
@@ -942,7 +942,7 @@ export default function GroupSettingsScreen() {
           <TouchableOpacity style={styles.settingItemWithDesc} onPress={handleOpenCapacity}>
             <View style={styles.settingLeft}>
               <ThemedText variant="body" style={styles.settingLabel}>群容量</ThemedText>
-              <ThemedText variant="caption" style={styles.settingDesc}>100人以上需花费ARA扩容</ThemedText>
+              <ThemedText variant="caption" style={styles.settingDesc}>100人以上需花费AI扩容</ThemedText>
             </View>
             <View style={styles.settingRight}>
               <ThemedText variant="small" style={styles.settingValue}>{members.length}/{group.capacity || 100}</ThemedText>
@@ -1228,8 +1228,8 @@ export default function GroupSettingsScreen() {
                 <ThemedText variant="h4" style={styles.capacityInfoValue}>{members.length}/{group?.capacity || 100}</ThemedText>
               </View>
               <View style={styles.capacityInfoRow}>
-                <ThemedText variant="body" style={styles.capacityInfoLabel}>ARA余额</ThemedText>
-                <ThemedText variant="body" style={styles.capacityInfoValue}>{parseFloat(araBalance).toFixed(2)} ARA</ThemedText>
+                <ThemedText variant="body" style={styles.capacityInfoLabel}>AI余额</ThemedText>
+                <ThemedText variant="body" style={styles.capacityInfoValue}>{parseFloat(araBalance).toFixed(2)} AI</ThemedText>
               </View>
             </View>
 
@@ -1259,10 +1259,10 @@ export default function GroupSettingsScreen() {
 
             <View style={styles.capacityCostInfo}>
               <ThemedText variant="caption" style={styles.capacityCostText}>
-                扩容费用：{(expandAmount / 100) * parseFloat(capacityConfig.pricePerHundred)} ARA
+                扩容费用：{(expandAmount / 100) * parseFloat(capacityConfig.pricePerHundred)} AI
               </ThemedText>
               <ThemedText variant="caption" style={styles.capacityCostHint}>
-                每100人 {capacityConfig.pricePerHundred} ARA
+                每100人 {capacityConfig.pricePerHundred} AI
               </ThemedText>
             </View>
 

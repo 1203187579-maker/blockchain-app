@@ -74,7 +74,7 @@ export default function SendRedPacketScreen() {
           <FontAwesome6 name="arrow-left" size={20} color="#FFFFFF" />
         </TouchableOpacity>
         <ThemedText variant="h4" style={styles.headerTitle}>
-          发ARA红包
+          发AI红包
         </ThemedText>
       </View>
 
@@ -82,7 +82,7 @@ export default function SendRedPacketScreen() {
         {/* Amount Card */}
         <View style={styles.card}>
           <ThemedText variant="small" style={styles.cardTitle}>
-            红包金额 (ARA)
+            红包金额 (AI)
           </ThemedText>
           <TextInput
             style={styles.amountInput}
@@ -93,10 +93,10 @@ export default function SendRedPacketScreen() {
             placeholderTextColor="rgba(255,255,255,0.3)"
           />
           <ThemedText variant="body" style={styles.amountUnit}>
-            ARA
+            AI
           </ThemedText>
           <ThemedText variant="caption" style={styles.balanceText}>
-            可用余额: {balance} ARA
+            可用余额: {balance} AI
           </ThemedText>
         </View>
 

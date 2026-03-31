@@ -135,7 +135,7 @@ export default function RewardsScreen() {
             累计领取收益
           </ThemedText>
           <ThemedText variant="stat" style={styles.statsValue}>
-            +{parseFloat(totalClaimed).toFixed(4)} ARA
+            +{parseFloat(totalClaimed).toFixed(4)} AI
           </ThemedText>
         </View>
 

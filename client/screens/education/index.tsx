@@ -20,51 +20,64 @@ interface ArticleItem {
   content?: string;
 }
 
-const ARA_ARTICLES: ArticleItem[] = [
+const HELP_ARTICLES: ArticleItem[] = [
   {
-    id: 'what-is-ara',
+    id: 'what-is-ai',
     icon: 'coins',
-    title: '什么是 ARA？',
-    description: '了解 ARA 代币的基本概念和用途',
-    content: `ARA 是 BoostAra 平台的原生代币，基于区块链技术发行。
+    title: '什么是 AI 代币？',
+    description: '了解 AI 代币的基本概念和用途',
+    content: `AI 是 BoostAra 平台的治理代币，基于区块链技术发行。
 
 主要用途：
-• C2C交易：ARA 是平台C2C交易的主要代币
-• 质押挖矿：持有 ARA 可参与质押获取收益
-• 手续费抵扣：使用 ARA 支付手续费可享折扣
-• 治理投票：持有 ARA 可参与平台治理决策
+• 行情交易：AI 是平台行情展示的主要代币
+• 治理投票：持有 AI 可参与平台治理决策
+• 手续费抵扣：使用 AI 支付手续费可享折扣
 
 总供应量：10亿枚
 初始流通：1亿枚`,
   },
   {
-    id: 'how-to-get-ara',
-    icon: 'hand-holding-dollar',
-    title: '如何获取 ARA？',
-    description: '多种方式获取 ARA 代币',
-    content: `获取 ARA 的方式：
+    id: 'what-is-gpu',
+    icon: 'microchip',
+    title: '什么是 GPU 代币？',
+    description: '了解 GPU 代币的基本概念和用途',
+    content: `GPU 是 BoostAra 平台的功能代币。
 
-1. C2C交易
-   在平台C2C交易区购买其他用户出售的ARA
+主要用途：
+• C2C交易：GPU 是平台C2C交易的主要代币
+• 质押挖矿：持有 GPU 可参与质押获取收益
+• 群组扩容：使用 GPU 扩容群组容量
 
-2. 质押收益
-   参与平台质押活动，获得ARA作为收益
-
-3. 推广奖励
-   邀请好友注册并完成交易，获得ARA奖励
-
-4. 空投活动
-   关注平台公告，参与各类空投活动
-
-5. 官方渠道
-   通过合作交易所购买ARA`,
+获取方式：
+• C2C交易区购买
+• 质押收益
+• 推广奖励`,
   },
   {
-    id: 'stake-ara',
+    id: 'how-to-get-tokens',
+    icon: 'hand-holding-dollar',
+    title: '如何获取代币？',
+    description: '多种方式获取 AI/GPU 代币',
+    content: `获取代币的方式：
+
+1. C2C交易
+   在平台C2C交易区购买其他用户出售的GPU
+
+2. 质押收益
+   参与平台质押活动，获得GPU作为收益
+
+3. 推广奖励
+   邀请好友注册并完成交易，获得奖励
+
+4. 空投活动
+   关注平台公告，参与各类空投活动`,
+  },
+  {
+    id: 'stake-guide',
     icon: 'seedling',
-    title: 'ARA 质押指南',
-    description: '如何通过质押 ARA 获取收益',
-    content: `ARA 质押说明：
+    title: 'GPU 质押指南',
+    description: '如何通过质押 GPU 获取收益',
+    content: `GPU 质押说明：
 
 质押方式：
 • 活期质押：随时可取，日收益率约0.3%
@@ -79,15 +92,15 @@ const ARA_ARTICLES: ArticleItem[] = [
 
 注意事项：
 • 定期质押中途不可取出
-• 收益以ARA形式发放
+• 收益以GPU形式发放
 • 质押越多，收益越高`,
   },
   {
     id: 'c2c-guide',
     icon: 'arrow-right-arrow-left',
     title: 'C2C交易指南',
-    description: '如何使用 ARA 进行C2C交易',
-    content: `ARA C2C交易说明：
+    description: '如何使用 GPU 进行C2C交易',
+    content: `GPU C2C交易说明：
 
 买家流程：
 1. 发布买单，填写购买数量和价格
@@ -98,7 +111,7 @@ const ARA_ARTICLES: ArticleItem[] = [
 卖家流程：
 1. 浏览买单列表
 2. 选择合适的买单点击出售
-3. ARA将被冻结
+3. GPU将被冻结
 4. 等待买家付款
 5. 确认收款后放币
 
@@ -111,7 +124,7 @@ const ARA_ARTICLES: ArticleItem[] = [
     id: 'security',
     icon: 'shield-halved',
     title: '安全提示',
-    description: '保护您的 ARA 资产安全',
+    description: '保护您的资产安全',
     content: `安全建议：
 
 钱包安全：
@@ -133,14 +146,14 @@ const ARA_ARTICLES: ArticleItem[] = [
     id: 'faq',
     icon: 'circle-question',
     title: '常见问题',
-    description: 'ARA 相关常见问题解答',
+    description: '常见问题解答',
     content: `常见问题：
 
-Q: ARA 提现需要多久？
+Q: 提现需要多久？
 A: 提现通常在10分钟内完成。
 
-Q: ARA 最小交易数量是多少？
-A: 最小交易数量为10 ARA。
+Q: 最小交易数量是多少？
+A: 最小交易数量为10 GPU。
 
 Q: 交易手续费是多少？
 A: C2C交易手续费为0.5%。
@@ -170,7 +183,7 @@ export default function EducationScreen() {
             <FontAwesome6 name="arrow-left" size={20} color={theme.textPrimary} />
           </TouchableOpacity>
           <ThemedText variant="h3" style={styles.headerTitle}>
-            ARA 帮助中心
+            帮助中心
           </ThemedText>
           <View style={{ width: 40 }} />
         </View>
@@ -182,10 +195,10 @@ export default function EducationScreen() {
           </View>
           <View style={styles.bannerContent}>
             <ThemedText variant="title" style={styles.bannerTitle}>
-              了解 ARA
+              了解平台代币
             </ThemedText>
             <ThemedText variant="small" style={styles.bannerDesc}>
-              BoostAra 平台原生代币，开启您的 DeFi 之旅
+              AI 用于行情交易，GPU 用于 C2C 和质押
             </ThemedText>
           </View>
         </View>
@@ -195,7 +208,7 @@ export default function EducationScreen() {
           <ThemedText variant="smallMedium" style={styles.sectionTitle}>
             新手入门
           </ThemedText>
-          {ARA_ARTICLES.slice(0, 3).map((article) => (
+          {HELP_ARTICLES.slice(0, 3).map((article) => (
             <TouchableOpacity 
               key={article.id}
               style={styles.articleCard}
@@ -221,7 +234,7 @@ export default function EducationScreen() {
           <ThemedText variant="smallMedium" style={styles.sectionTitle}>
             进阶指南
           </ThemedText>
-          {ARA_ARTICLES.slice(3).map((article) => (
+          {HELP_ARTICLES.slice(3).map((article) => (
             <TouchableOpacity 
               key={article.id}
               style={styles.articleCard}
