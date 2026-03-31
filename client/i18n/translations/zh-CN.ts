@@ -268,7 +268,7 @@ export default {
     inviteCode: '邀请码',
     inviteFriends: '邀请好友',
     myTeam: '我的团队',
-    referralRewards: '推广奖励',
+    referralRewards: '邀请好友',
     vipLevel: '会员等级',
     securityLevel: '安全等级',
     notCertified: '未认证',

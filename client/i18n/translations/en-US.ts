@@ -268,7 +268,7 @@ export default {
     inviteCode: 'Invite Code',
     inviteFriends: 'Invite Friends',
     myTeam: 'My Team',
-    referralRewards: 'Referral Rewards',
+    referralRewards: 'Invite Friends',
     vipLevel: 'VIP Level',
     securityLevel: 'Security Level',
     notCertified: 'Not Certified',

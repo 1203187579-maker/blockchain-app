@@ -256,7 +256,7 @@ export default {
     inviteCode: 'आमंत्रण कोड',
     inviteFriends: 'दोस्तों को आमंत्रित करें',
     myTeam: 'मेरी टीम',
-    referralRewards: 'रेफरल रिवॉर्ड्स',
+    referralRewards: 'मित्रों को आमंत्रित करें',
     vipLevel: 'VIP स्तर',
     securityLevel: 'सुरक्षा स्तर',
     notCertified: 'प्रमाणित नहीं',

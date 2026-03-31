@@ -267,7 +267,7 @@ export default {
     inviteCode: '초대 코드',
     inviteFriends: '친구 초대',
     myTeam: '내 팀',
-    referralRewards: '추천 보상',
+    referralRewards: '친구 초대',
     vipLevel: 'VIP 등급',
     securityLevel: '보안 등급',
     notCertified: '미인증',

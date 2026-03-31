@@ -256,7 +256,7 @@ export default {
     inviteCode: '招待コード',
     inviteFriends: '友達を招待',
     myTeam: 'マイチーム',
-    referralRewards: '紹介報酬',
+    referralRewards: '友達を招待',
     vipLevel: 'VIPレベル',
     securityLevel: 'セキュリティレベル',
     notCertified: '未認証',
