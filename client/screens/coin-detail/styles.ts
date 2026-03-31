@@ -217,9 +217,9 @@ export const createStyles = (theme: Theme) => {
       paddingHorizontal: Spacing.sm,
       borderRadius: 4,
       marginBottom: 2,
-      backgroundColor: 'rgba(34, 197, 94, 0.05)',
       position: 'relative',
       overflow: 'hidden',
+      minHeight: 28,
     },
     orderbookItemSell: {
       flexDirection: 'row',
@@ -228,22 +228,27 @@ export const createStyles = (theme: Theme) => {
       paddingHorizontal: Spacing.sm,
       borderRadius: 4,
       marginBottom: 2,
-      backgroundColor: 'rgba(239, 68, 68, 0.05)',
       position: 'relative',
       overflow: 'hidden',
+      minHeight: 28,
     },
+    // 热力背景条
     orderbookDepthBar: {
       position: 'absolute',
       top: 0,
       bottom: 0,
-      right: 0,
-      opacity: 0.2,
     },
     orderbookDepthBarBuy: {
-      backgroundColor: '#22C55E',
+      right: 0,
+      backgroundColor: 'rgba(34, 197, 94, 0.25)',
+      borderTopLeftRadius: 4,
+      borderBottomLeftRadius: 4,
     },
     orderbookDepthBarSell: {
-      backgroundColor: '#EF4444',
+      left: 0,
+      backgroundColor: 'rgba(239, 68, 68, 0.25)',
+      borderTopRightRadius: 4,
+      borderBottomRightRadius: 4,
     },
     orderbookPriceBuy: {
       fontSize: 12,

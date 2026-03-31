@@ -445,6 +445,12 @@ export default function CoinDetailScreen() {
   const changeValue = priceData?.change24h ? parseFloat(priceData.change24h) : 0;
   const isPositive = changeValue >= 0;
 
+  // 计算订单簿最大金额（用于热力背景条宽度比例）
+  const maxOrderAmount = useMemo(() => {
+    const allAmounts = [...bids.map(b => b.amount), ...asks.map(a => a.amount)];
+    return Math.max(...allAmounts, 1);
+  }, [bids, asks]);
+
   // 格式化价格
   const formatPrice = (priceStr: string | null | undefined) => {
     if (!priceStr) return '--';
@@ -703,13 +709,23 @@ export default function CoinDetailScreen() {
                     <Text style={styles.orderbookEmptyText}>暂无买单</Text>
                   </View>
                 ) : (
-                  bids.slice(0, 8).map((bid, index) => (
-                    <View key={`bid-${index}`} style={styles.orderbookItemBuy}>
-                      <View style={[styles.orderbookDepthBar, styles.orderbookDepthBarBuy]} />
-                      <Text style={styles.orderbookPriceBuy}>${formatPrice(bid.price)}</Text>
-                      <Text style={styles.orderbookAmountText}>{bid.amount.toFixed(2)}</Text>
-                    </View>
-                  ))
+                  bids.slice(0, 8).map((bid, index) => {
+                    const depthPercent = (bid.amount / maxOrderAmount) * 100;
+                    return (
+                      <View key={`bid-${index}`} style={styles.orderbookItemBuy}>
+                        {/* 热力背景条 - 从右向左延伸 */}
+                        <View 
+                          style={[
+                            styles.orderbookDepthBar, 
+                            styles.orderbookDepthBarBuy,
+                            { width: `${depthPercent}%` }
+                          ]} 
+                        />
+                        <Text style={styles.orderbookPriceBuy}>${formatPrice(bid.price)}</Text>
+                        <Text style={styles.orderbookAmountText}>{bid.amount.toFixed(2)}</Text>
+                      </View>
+                    );
+                  })
                 )}
               </View>
               
@@ -720,13 +736,23 @@ export default function CoinDetailScreen() {
                     <Text style={styles.orderbookEmptyText}>暂无卖单</Text>
                   </View>
                 ) : (
-                  asks.slice(0, 8).map((ask, index) => (
-                    <View key={`ask-${index}`} style={styles.orderbookItemSell}>
-                      <View style={[styles.orderbookDepthBar, styles.orderbookDepthBarSell]} />
-                      <Text style={styles.orderbookPriceSell}>${formatPrice(ask.price)}</Text>
-                      <Text style={styles.orderbookAmountText}>{ask.amount.toFixed(2)}</Text>
-                    </View>
-                  ))
+                  asks.slice(0, 8).map((ask, index) => {
+                    const depthPercent = (ask.amount / maxOrderAmount) * 100;
+                    return (
+                      <View key={`ask-${index}`} style={styles.orderbookItemSell}>
+                        {/* 热力背景条 - 从左向右延伸 */}
+                        <View 
+                          style={[
+                            styles.orderbookDepthBar, 
+                            styles.orderbookDepthBarSell,
+                            { width: `${depthPercent}%`, left: 0, right: 'auto' }
+                          ]} 
+                        />
+                        <Text style={styles.orderbookPriceSell}>${formatPrice(ask.price)}</Text>
+                        <Text style={styles.orderbookAmountText}>{ask.amount.toFixed(2)}</Text>
+                      </View>
+                    );
+                  })
                 )}
               </View>
             </View>
