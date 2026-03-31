@@ -159,16 +159,6 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'space-between',
       paddingVertical: 4,
     },
-    orderbookPriceBuy: {
-      fontSize: 13,
-      color: '#22C55E',
-      fontWeight: '500',
-    },
-    orderbookPriceSell: {
-      fontSize: 13,
-      color: '#EF4444',
-      fontWeight: '500',
-    },
     orderbookAmount: {
       fontSize: 13,
       color: '#9CA3AF',
@@ -191,6 +181,111 @@ export const createStyles = (theme: Theme) => {
       right: 0,
       backgroundColor: 'rgba(239, 68, 68, 0.15)',
       height: '100%',
+    },
+    // 订单簿 Tab 样式
+    orderbookSection: {
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: Spacing.md,
+    },
+    orderbookHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: Spacing.sm,
+    },
+    orderbookTitleText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    orderbookHalf: {
+      flex: 1,
+      paddingHorizontal: Spacing.xs,
+    },
+    orderbookHeaderLabel: {
+      fontSize: 11,
+      color: '#6B7280',
+      textAlign: 'center',
+    },
+    orderbookListRow: {
+      flexDirection: 'row',
+      marginTop: Spacing.xs,
+    },
+    orderbookItemBuy: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 6,
+      paddingHorizontal: Spacing.sm,
+      borderRadius: 4,
+      marginBottom: 2,
+      backgroundColor: 'rgba(34, 197, 94, 0.05)',
+      position: 'relative',
+      overflow: 'hidden',
+    },
+    orderbookItemSell: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 6,
+      paddingHorizontal: Spacing.sm,
+      borderRadius: 4,
+      marginBottom: 2,
+      backgroundColor: 'rgba(239, 68, 68, 0.05)',
+      position: 'relative',
+      overflow: 'hidden',
+    },
+    orderbookDepthBar: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      right: 0,
+      opacity: 0.2,
+    },
+    orderbookDepthBarBuy: {
+      backgroundColor: '#22C55E',
+    },
+    orderbookDepthBarSell: {
+      backgroundColor: '#EF4444',
+    },
+    orderbookPriceBuy: {
+      fontSize: 12,
+      color: '#22C55E',
+      fontWeight: '500',
+    },
+    orderbookPriceSell: {
+      fontSize: 12,
+      color: '#EF4444',
+      fontWeight: '500',
+    },
+    orderbookAmountText: {
+      fontSize: 12,
+      color: '#9CA3AF',
+    },
+    orderbookEmpty: {
+      paddingVertical: Spacing.xl,
+      alignItems: 'center',
+    },
+    orderbookEmptyText: {
+      fontSize: 12,
+      color: '#6B7280',
+    },
+    orderbookSummary: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      marginTop: Spacing.md,
+      paddingTop: Spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(255,255,255,0.1)',
+    },
+    orderbookSummaryItem: {
+      alignItems: 'center',
+    },
+    orderbookSummaryLabel: {
+      fontSize: 11,
+      color: '#6B7280',
+      marginBottom: 4,
+    },
+    orderbookSummaryValue: {
+      fontSize: 14,
+      fontWeight: '600',
     },
     // 挂单表单
     orderForm: {

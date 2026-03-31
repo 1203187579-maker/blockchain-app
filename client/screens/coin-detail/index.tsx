@@ -119,7 +119,7 @@ export default function CoinDetailScreen() {
   const [isTradingEnabled, setIsTradingEnabled] = useState(true);
   
   // Tab 切换
-  const [activeTab, setActiveTab] = useState<'info' | 'orders' | 'history'>('info');
+  const [activeTab, setActiveTab] = useState<'orderbook' | 'info' | 'orders' | 'history'>('orderbook');
   
   // 代币信息
   const [tokenInfo, setTokenInfo] = useState<TokenInfo | null>(null);
@@ -605,6 +605,12 @@ export default function CoinDetailScreen() {
         {/* Tab 切换 */}
         <View style={styles.tabContainer}>
           <TouchableOpacity 
+            style={[styles.tab, activeTab === 'orderbook' && styles.tabActive]}
+            onPress={() => setActiveTab('orderbook')}
+          >
+            <Text style={[styles.tabText, activeTab === 'orderbook' && styles.tabTextActive]}>订单簿</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
             style={[styles.tab, activeTab === 'info' && styles.tabActive]}
             onPress={() => setActiveTab('info')}
           >
@@ -623,6 +629,82 @@ export default function CoinDetailScreen() {
             <Text style={[styles.tabText, activeTab === 'history' && styles.tabTextActive]}>成交记录</Text>
           </TouchableOpacity>
         </View>
+
+        {/* 订单簿 */}
+        {activeTab === 'orderbook' && (
+          <View style={styles.orderbookSection}>
+            {/* 标题行 */}
+            <View style={styles.orderbookHeaderRow}>
+              <Text style={styles.orderbookTitleText}>买单 (买入)</Text>
+              <Text style={styles.orderbookTitleText}>卖单 (卖出)</Text>
+            </View>
+            
+            {/* 表头 */}
+            <View style={styles.orderbookHeaderRow}>
+              <View style={styles.orderbookHalf}>
+                <Text style={styles.orderbookHeaderLabel}>价格(USDT)</Text>
+                <Text style={styles.orderbookHeaderLabel}>数量</Text>
+              </View>
+              <View style={styles.orderbookHalf}>
+                <Text style={styles.orderbookHeaderLabel}>价格(USDT)</Text>
+                <Text style={styles.orderbookHeaderLabel}>数量</Text>
+              </View>
+            </View>
+
+            {/* 订单列表 */}
+            <View style={styles.orderbookListRow}>
+              {/* 买单列表 */}
+              <View style={styles.orderbookHalf}>
+                {bids.length === 0 ? (
+                  <View style={styles.orderbookEmpty}>
+                    <Text style={styles.orderbookEmptyText}>暂无买单</Text>
+                  </View>
+                ) : (
+                  bids.slice(0, 8).map((bid, index) => (
+                    <View key={`bid-${index}`} style={styles.orderbookItemBuy}>
+                      <View style={[styles.orderbookDepthBar, styles.orderbookDepthBarBuy]} />
+                      <Text style={styles.orderbookPriceBuy}>${formatPrice(bid.price)}</Text>
+                      <Text style={styles.orderbookAmountText}>{bid.amount.toFixed(2)}</Text>
+                    </View>
+                  ))
+                )}
+              </View>
+              
+              {/* 卖单列表 */}
+              <View style={styles.orderbookHalf}>
+                {asks.length === 0 ? (
+                  <View style={styles.orderbookEmpty}>
+                    <Text style={styles.orderbookEmptyText}>暂无卖单</Text>
+                  </View>
+                ) : (
+                  asks.slice(0, 8).map((ask, index) => (
+                    <View key={`ask-${index}`} style={styles.orderbookItemSell}>
+                      <View style={[styles.orderbookDepthBar, styles.orderbookDepthBarSell]} />
+                      <Text style={styles.orderbookPriceSell}>${formatPrice(ask.price)}</Text>
+                      <Text style={styles.orderbookAmountText}>{ask.amount.toFixed(2)}</Text>
+                    </View>
+                  ))
+                )}
+              </View>
+            </View>
+
+            {/* 汇总信息 */}
+            <View style={styles.orderbookSummary}>
+              <View style={styles.orderbookSummaryItem}>
+                <Text style={styles.orderbookSummaryLabel}>买单总量</Text>
+                <Text style={[styles.orderbookSummaryValue, { color: '#22C55E' }]}>
+                  {bids.reduce((sum, b) => sum + b.amount, 0).toFixed(2)} {symbol}
+                </Text>
+              </View>
+              <View style={styles.orderbookSummaryItem}>
+                <Text style={styles.orderbookSummaryLabel}>卖单总量</Text>
+                <Text style={[styles.orderbookSummaryValue, { color: '#EF4444' }]}>
+                  {asks.reduce((sum, a) => sum + a.amount, 0).toFixed(2)} {symbol}
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
 
         {/* 代币信息 */}
         {activeTab === 'info' && (
