@@ -384,6 +384,7 @@ export default function WalletScreen() {
                           asset.token_symbol === 'BTC' ? 'bitcoin' : 
                           asset.token_symbol === 'ETH' ? 'ethereum' : 
                           asset.token_symbol === 'AI' ? 'gem' :
+                          asset.token_symbol === 'GPU' ? 'microchip' :
                           'coins'
                         } 
                         size={20} 
@@ -396,6 +397,7 @@ export default function WalletScreen() {
                         {asset.token_symbol === 'BTC' ? 'Bitcoin' : 
                          asset.token_symbol === 'ETH' ? 'Ethereum' : 
                          asset.token_symbol === 'AI' ? 'AI Token' :
+                         asset.token_symbol === 'GPU' ? 'GPU Token' :
                          asset.token_symbol === 'USDT' ? 'Tether' : 
                          'Platform Token'}
                       </ThemedText>

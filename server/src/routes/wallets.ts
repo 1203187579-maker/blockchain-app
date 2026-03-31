@@ -99,9 +99,10 @@ router.post('/create', sensitiveLimiter, async (req: Request, res: Response) => 
       .update({ wallet_address: address })
       .eq('id', session.user_id);
 
-    // 初始化默认资产
+    // 初始化默认资产（AI + GPU）
     const defaultAssets = [
       { token_symbol: 'AI', balance: '0' },
+      { token_symbol: 'GPU', balance: '0' },
     ];
 
     for (const asset of defaultAssets) {
@@ -236,9 +237,10 @@ router.post('/import', sensitiveLimiter, async (req: Request, res: Response) => 
       .update({ wallet_address: address })
       .eq('id', session.user_id);
 
-    // 初始化默认资产
+    // 初始化默认资产（AI + GPU）
     const defaultAssets = [
       { token_symbol: 'AI', balance: '0' },
+      { token_symbol: 'GPU', balance: '0' },
     ];
 
     for (const asset of defaultAssets) {
