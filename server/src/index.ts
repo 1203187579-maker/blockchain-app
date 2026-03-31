@@ -31,6 +31,7 @@ import supportRoutes from "./routes/support";
 import plazaRoutes from "./routes/plaza";
 import updateRoutes from "./routes/updates";
 import marketRoutes from "./routes/market";
+import tradeRoutes from "./routes/trade";
 
 const app = express();
 const port = process.env.PORT || 9091;
@@ -92,6 +93,7 @@ app.use('/api/v1/support', supportRoutes);
 app.use('/api/v1/plaza', plazaRoutes);
 app.use('/api/v1/updates', updateRoutes);
 app.use('/api/v1/market', marketRoutes);
+app.use('/api/v1/trade', tradeRoutes);
 
 // ==================== 错误处理 ====================
 

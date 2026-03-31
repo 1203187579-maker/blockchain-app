@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,10 +6,13 @@ import {
   ActivityIndicator,
   ScrollView,
   Dimensions,
+  Alert,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { AnimatedKLine } from '@/components/AnimatedKLine';
+import TradeModal from '@/components/TradeModal';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
 import { createStyles } from './styles';
@@ -58,6 +61,12 @@ export default function CoinDetailScreen() {
   const [priceData, setPriceData] = useState<PriceData | null>(null);
   const [klineData, setKlineData] = useState<KLineData[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // 交易相关状态
+  const [tradeModalVisible, setTradeModalVisible] = useState(false);
+  const [usdtBalance, setUsdtBalance] = useState(0);
+  const [coinBalance, setCoinBalance] = useState(0);
+  const [isTradingEnabled, setIsTradingEnabled] = useState(true);
 
   // 获取价格数据
   const fetchPriceData = async () => {
@@ -92,15 +101,94 @@ export default function CoinDetailScreen() {
     }
   };
 
+  // 获取交易配置
+  const fetchTradeConfig = async () => {
+    try {
+      const response = await fetch(
+        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/trade/config/${symbol}`
+      );
+      const result = await response.json();
+      if (result.success && result.data) {
+        setIsTradingEnabled(result.data.isTradingEnabled);
+      }
+    } catch (error) {
+      console.error('获取交易配置失败:', error);
+    }
+  };
+
+  // 获取用户余额
+  const fetchUserBalance = async () => {
+    try {
+      const response = await fetch(
+        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/trade/balance`
+      );
+      const result = await response.json();
+      if (result.success && result.data) {
+        setUsdtBalance(parseFloat(result.data.usdtBalance) || 0);
+        setCoinBalance(parseFloat(result.data.coinBalances?.[symbol]) || 0);
+      }
+    } catch (error) {
+      console.error('获取余额失败:', error);
+    }
+  };
+
+  // 处理交易
+  const handleTrade = async (type: 'buy' | 'sell', amount: number, price: number) => {
+    try {
+      /**
+       * 服务端文件：server/src/routes/trade.ts
+       * 接口：POST /api/v1/trade/execute
+       * Body 参数：tradeType: 'buy'|'sell', baseCurrency: string, amount: number, price: number
+       */
+      const response = await fetch(
+        `${EXPO_PUBLIC_BACKEND_BASE_URL}/api/v1/trade/execute`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tradeType: type,
+            baseCurrency: symbol,
+            amount,
+            price,
+          }),
+        }
+      );
+      const result = await response.json();
+      if (result.success) {
+        Alert.alert('成功', `${type === 'buy' ? '买入' : '卖出'}成功`);
+        // 刷新余额
+        fetchUserBalance();
+        return;
+      } else {
+        throw new Error(result.message || '交易失败');
+      }
+    } catch (error: any) {
+      throw new Error(error.message || '交易失败');
+    }
+  };
+
   // 初始化加载
   useEffect(() => {
     const init = async () => {
       setLoading(true);
-      await Promise.all([fetchPriceData(), fetchKlineData()]);
+      await Promise.all([
+        fetchPriceData(),
+        fetchKlineData(),
+        fetchTradeConfig(),
+        fetchUserBalance(),
+      ]);
       setLoading(false);
     };
     init();
   }, [symbol]);
+
+  // 页面聚焦时刷新数据
+  useFocusEffect(
+    useCallback(() => {
+      fetchPriceData();
+      fetchUserBalance();
+    }, [symbol])
+  );
 
   const tokenInfo = TOKEN_INFO[symbol] || { name: symbol, icon: 'coins' };
   const changeValue = priceData?.change24h ? parseFloat(priceData.change24h) : 0;
@@ -204,13 +292,32 @@ export default function CoinDetailScreen() {
 
       {/* 底部交易按钮 */}
       <View style={styles.tradeButtons}>
-        <TouchableOpacity style={styles.buyButton}>
+        <TouchableOpacity 
+          style={styles.buyButton}
+          onPress={() => setTradeModalVisible(true)}
+        >
           <Text style={styles.tradeButtonText}>买入</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.sellButton}>
+        <TouchableOpacity 
+          style={styles.sellButton}
+          onPress={() => setTradeModalVisible(true)}
+        >
           <Text style={styles.tradeButtonText}>卖出</Text>
         </TouchableOpacity>
       </View>
+
+      {/* 交易弹窗 */}
+      <TradeModal
+        visible={tradeModalVisible}
+        coinId={symbol}
+        coinName={symbol}
+        currentPrice={priceData ? parseFloat(priceData.priceUsd) : 0}
+        usdtBalance={usdtBalance}
+        coinBalance={coinBalance}
+        isTradingEnabled={isTradingEnabled}
+        onClose={() => setTradeModalVisible(false)}
+        onTrade={handleTrade}
+      />
     </Screen>
   );
 }

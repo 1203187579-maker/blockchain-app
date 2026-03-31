@@ -281,6 +281,7 @@ export const tradingPairs = pgTable("trading_pairs", {
 	pair_symbol: varchar("pair_symbol", { length: 40 }).notNull().unique(),
 	price_source: varchar("price_source", { length: 20 }).default("third_party").notNull(), // third_party / manual / ai
 	is_active: boolean("is_active").default(true).notNull(),
+	is_trading_enabled: boolean("is_trading_enabled").default(true).notNull(), // 是否开放交易
 	min_trade_amount: numeric("min_trade_amount", { precision: 20, scale: 8 }).default("10"),
 	price_decimals: integer("price_decimals").default(4),
 	amount_decimals: integer("amount_decimals").default(2),
@@ -388,6 +389,23 @@ export const transactions = pgTable("transactions", {
 	index("transactions_type_idx").on(table.type),
 	index("transactions_status_idx").on(table.status),
 	index("transactions_created_at_idx").on(table.created_at),
+]);
+
+// 交易历史表
+export const tradeHistory = pgTable("trade_history", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id),
+	trade_type: varchar("trade_type", { length: 10 }).notNull(), // buy / sell
+	base_currency: varchar("base_currency", { length: 20 }).notNull(),
+	quote_currency: varchar("quote_currency", { length: 20 }).default("USDT").notNull(),
+	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+	price: numeric("price", { precision: 20, scale: 8 }).notNull(),
+	total_value: numeric("total_value", { precision: 20, scale: 8 }).notNull(),
+	status: varchar("status", { length: 20 }).default("completed").notNull(),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("trade_history_user_idx").on(table.user_id),
+	index("trade_history_created_at_idx").on(table.created_at),
 ]);
 
 // ==================== 管理后台 ====================
