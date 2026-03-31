@@ -313,7 +313,7 @@ router.post('/submit', async (req: Request, res: Response) => {
       const airdropAmount = airdropConfig ? parseFloat(airdropConfig.config_value) || 0 : 0;
       
       if (airdropAmount > 0) {
-        // 获取或创建ARA资产
+        // 获取或创建AI资产
         const { data: existingAsset } = await client
           .from('assets')
           .select('*')
@@ -336,9 +336,9 @@ router.post('/submit', async (req: Request, res: Response) => {
               id: `asset_${Date.now()}_${Math.random().toString(36).substring(7)}`,
               user_id: session.user_id,
               symbol: 'AI',
-              name: 'Ara Token',
+              name: 'AI Token',
               balance: airdropAmount.toString(),
-              icon_url: 'https://example.com/ara.png',
+              icon_url: 'https://example.com/ai.png',
             });
         }
 

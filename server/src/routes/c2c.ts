@@ -228,12 +228,12 @@ router.post('/sell', async (req: Request, res: Response) => {
 
     // 校验最小数量
     if (minAmount > 0 && sellAmount < minAmount) {
-      return res.status(400).json(errorResponse(`出售数量不能小于 ${minAmount} ARA`));
+      return res.status(400).json(errorResponse(`出售数量不能小于 ${minAmount} GPU`));
     }
 
     // 校验最大数量
     if (maxAmount > 0 && sellAmount > maxAmount) {
-      return res.status(400).json(errorResponse(`出售数量不能大于 ${maxAmount} ARA`));
+      return res.status(400).json(errorResponse(`出售数量不能大于 ${maxAmount} GPU`));
     }
 
     // 检查余额

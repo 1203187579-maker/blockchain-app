@@ -105,7 +105,7 @@ router.post('/wallet-create', async (req: Request, res: Response) => {
       user_id: userId,
     });
 
-    // 初始化默认资产（包含ARA代币）
+    // 初始化默认资产（包含AI代币）
     const defaultAssets = [
       { token_symbol: 'AI', balance: '0' },
       { token_symbol: 'BTC', balance: '0' },
