@@ -9,6 +9,209 @@ import {
 } from '../utils/wallet';
 import { authLimiter, auditMiddleware } from '../middleware/security';
 
+// ==================== 撮合引擎（机器人专用）====================
+
+/**
+ * 获取手续费率
+ */
+async function getTradeFeeRate(client: any): Promise<number> {
+  const { data } = await client
+    .from('system_config')
+    .select('config_value')
+    .eq('config_key', 'trade_fee_rate')
+    .maybeSingle();
+  return data ? parseFloat(data.config_value) / 100 : 0.003; // 默认0.3%
+}
+
+/**
+ * 更新资产余额
+ */
+async function updateAssetBalance(
+  client: any,
+  userId: string,
+  tokenSymbol: string,
+  amount: number,
+  operation: 'add' | 'subtract'
+): Promise<void> {
+  const { data: asset } = await client
+    .from('assets')
+    .select('balance')
+    .eq('user_id', userId)
+    .eq('token_symbol', tokenSymbol)
+    .maybeSingle();
+
+  const currentBalance = asset ? parseFloat(asset.balance) : 0;
+  const newBalance = operation === 'add' 
+    ? currentBalance + amount 
+    : currentBalance - amount;
+
+  if (asset) {
+    await client
+      .from('assets')
+      .update({ balance: Math.max(0, newBalance).toFixed(8) })
+      .eq('user_id', userId)
+      .eq('token_symbol', tokenSymbol);
+  } else {
+    await client
+      .from('assets')
+      .insert({
+        id: generateId(),
+        user_id: userId,
+        token_symbol: tokenSymbol,
+        balance: Math.max(0, newBalance).toFixed(8),
+        frozen_balance: 0,
+      });
+  }
+}
+
+/**
+ * 记录交易历史
+ */
+async function recordTradeHistory(
+  client: any,
+  userId: string,
+  tradeType: 'buy' | 'sell',
+  baseCurrency: string,
+  quoteCurrency: string,
+  amount: number,
+  price: number,
+  totalValue: number,
+  fee: number,
+  traderType: string = 'user'
+): Promise<void> {
+  await client.from('trade_history').insert({
+    id: generateId(),
+    user_id: userId,
+    trade_type: tradeType,
+    base_currency: baseCurrency,
+    quote_currency: quoteCurrency,
+    amount: amount.toFixed(8),
+    price: price.toFixed(8),
+    total_value: totalValue.toFixed(8),
+    fee: fee.toFixed(8),
+    trader_type: traderType,
+    status: 'completed',
+  });
+}
+
+/**
+ * 触发撮合引擎
+ */
+async function triggerMatching(
+  client: any,
+  newOrder: {
+    id: string;
+    user_id: string;
+    order_type: 'buy' | 'sell';
+    base_currency: string;
+    quote_currency: string;
+    amount: number;
+    price: number;
+  }
+): Promise<{ matchedAmount: number; matchedValue: number }> {
+  let totalMatchedAmount = 0;
+  let totalMatchedValue = 0;
+
+  // 获取手续费率
+  const totalFeeRate = await getTradeFeeRate(client);
+  const halfFeeRate = totalFeeRate / 2;
+
+  // 查找匹配的订单
+  const oppositeType = newOrder.order_type === 'buy' ? 'sell' : 'buy';
+  
+  const { data: matchingOrders } = await client
+    .from('trade_orders')
+    .select('*')
+    .eq('base_currency', newOrder.base_currency)
+    .eq('quote_currency', newOrder.quote_currency)
+    .eq('order_type', oppositeType)
+    .in('status', ['open', 'partial']);
+
+  if (!matchingOrders || matchingOrders.length === 0) {
+    return { matchedAmount: 0, matchedValue: 0 };
+  }
+
+  // 按价格排序
+  const sortedOrders = matchingOrders.sort((a: any, b: any) => {
+    const priceA = parseFloat(a.price);
+    const priceB = parseFloat(b.price);
+    // 买单匹配低价卖单（升序），卖单匹配高价买单（降序）
+    return newOrder.order_type === 'buy' ? priceA - priceB : priceB - priceA;
+  });
+
+  let remainingAmount = newOrder.amount;
+
+  for (const matchOrder of sortedOrders) {
+    if (remainingAmount <= 0) break;
+
+    const matchPrice = parseFloat(matchOrder.price);
+    
+    // 价格检查
+    if (newOrder.order_type === 'buy' && matchPrice > newOrder.price) continue;
+    if (newOrder.order_type === 'sell' && matchPrice < newOrder.price) continue;
+
+    // 不能自己匹配自己
+    if (matchOrder.user_id === newOrder.user_id) continue;
+
+    const matchAvailable = parseFloat(matchOrder.amount) - parseFloat(matchOrder.filled_amount || 0);
+    const fillAmount = Math.min(remainingAmount, matchAvailable);
+    const fillValue = fillAmount * matchPrice;
+
+    // 计算手续费
+    const buyerFee = fillValue * halfFeeRate;
+    const sellerFee = fillValue * halfFeeRate;
+    const buyerReceiveAmount = fillAmount * (1 - halfFeeRate);
+    const sellerReceiveValue = fillValue * (1 - halfFeeRate);
+
+    // 更新匹配订单
+    const newFilledAmount = parseFloat(matchOrder.filled_amount || 0) + fillAmount;
+    const newStatus = newFilledAmount >= parseFloat(matchOrder.amount) ? 'filled' : 'partial';
+
+    await client
+      .from('trade_orders')
+      .update({
+        filled_amount: newFilledAmount.toFixed(8),
+        status: newStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', matchOrder.id);
+
+    // 执行资产转移
+    const buyerId = newOrder.order_type === 'buy' ? newOrder.user_id : matchOrder.user_id;
+    const sellerId = newOrder.order_type === 'sell' ? newOrder.user_id : matchOrder.user_id;
+    const buyerType = newOrder.order_type === 'buy' ? 'bot' : (matchOrder.trader_type || 'user');
+    const sellerType = newOrder.order_type === 'sell' ? 'bot' : (matchOrder.trader_type || 'user');
+
+    await updateAssetBalance(client, buyerId, newOrder.base_currency, buyerReceiveAmount, 'add');
+    await updateAssetBalance(client, sellerId, newOrder.quote_currency, sellerReceiveValue, 'add');
+    
+    // 记录交易
+    await recordTradeHistory(client, buyerId, 'buy', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue, buyerFee, buyerType);
+    await recordTradeHistory(client, sellerId, 'sell', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue, sellerFee, sellerType);
+
+    remainingAmount -= fillAmount;
+    totalMatchedAmount += fillAmount;
+    totalMatchedValue += fillValue;
+
+    console.log(`[Matching] 成交: ${fillAmount.toFixed(2)} ${newOrder.base_currency} @ ${matchPrice.toFixed(4)}`);
+  }
+
+  // 更新新订单状态
+  if (totalMatchedAmount > 0) {
+    const newStatus = totalMatchedAmount >= newOrder.amount ? 'filled' : 'partial';
+    await client
+      .from('trade_orders')
+      .update({
+        filled_amount: totalMatchedAmount.toFixed(8),
+        status: newStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', newOrder.id);
+  }
+
+  return { matchedAmount: totalMatchedAmount, matchedValue: totalMatchedValue };
+}
+
 const router = express.Router();
 
 // 管理员登录（添加速率限制和审计）
@@ -3050,6 +3253,17 @@ router.post('/bot-trading/execute', async (req: Request, res: Response) => {
 
     if (orderError) throw orderError;
 
+    // === 触发撮合引擎 ===
+    await triggerMatching(client, {
+      id: orderId,
+      user_id: botUserId,
+      order_type: action,
+      base_currency: symbol,
+      quote_currency: 'USDT',
+      amount: orderAmount,
+      price: orderPrice,
+    });
+
     // 更新机器人统计
     if (action === 'buy') {
       await client
@@ -3313,6 +3527,29 @@ router.get('/bot-trading/dashboard', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Get dashboard error:', error);
     res.status(500).json({ success: false, message: '获取仪表盘数据失败' });
+  }
+});
+
+// ==================== 机器人交易触发 ====================
+
+/**
+ * POST /api/v1/admin/bot/trigger
+ * 手动触发机器人交易策略执行
+ */
+router.post('/bot/trigger', async (req: Request, res: Response) => {
+  try {
+    // 动态导入机器人交易服务
+    const { runAllBotStrategies } = await import('../services/bot-trading-service');
+    const result = await runAllBotStrategies();
+    
+    res.json({
+      success: true,
+      message: `机器人交易执行完成：${result.success} 个成功，${result.failed} 个失败`,
+      data: result,
+    });
+  } catch (error) {
+    console.error('触发机器人交易失败:', error);
+    res.status(500).json({ success: false, message: '触发机器人交易失败' });
   }
 });
 

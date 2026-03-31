@@ -40,6 +40,188 @@ interface OrderbookData {
 }
 
 /**
+ * 触发撮合引擎 - 在创建订单后立即尝试撮合
+ */
+async function triggerMatchingEngine(
+  client: ReturnType<typeof getSupabaseClient>,
+  newOrder: {
+    id: string;
+    user_id: string;
+    order_type: string;
+    base_currency: string;
+    quote_currency: string;
+    amount: number;
+    price: number;
+  }
+): Promise<{ matchedAmount: number; matchedCount: number }> {
+  let matchedAmount = 0;
+  let matchedCount = 0;
+
+  try {
+    // 查找可撮合的对手方订单（价格匹配）
+    const oppositeType = newOrder.order_type === 'buy' ? 'sell' : 'buy';
+    
+    if (newOrder.order_type === 'buy') {
+      // 买单找卖单：卖价 <= 买价
+      const { data: matchingOrders } = await client
+        .from('trade_orders')
+        .select('*')
+        .eq('order_type', 'sell')
+        .eq('base_currency', newOrder.base_currency)
+        .eq('quote_currency', newOrder.quote_currency)
+        .in('status', ['open', 'partial'])
+        .lte('price', newOrder.price)
+        .order('price', { ascending: true }) // 最优价格优先
+        .order('created_at', { ascending: true });
+
+      if (matchingOrders && matchingOrders.length > 0) {
+        let remainingAmount = newOrder.amount;
+        
+        for (const order of matchingOrders) {
+          if (remainingAmount <= 0) break;
+          
+          const availableAmount = order.amount - (order.filled_amount || 0);
+          const matchAmount = Math.min(remainingAmount, availableAmount);
+          const matchPrice = order.price;
+
+          // 创建成交记录（买方）
+          const tradeId = `trade_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+          await client.from('trade_history').insert({
+            id: tradeId,
+            user_id: newOrder.user_id,
+            trade_type: 'buy',
+            base_currency: newOrder.base_currency,
+            quote_currency: newOrder.quote_currency,
+            amount: matchAmount,
+            price: matchPrice,
+            total_value: matchAmount * matchPrice,
+            status: 'completed',
+            trader_type: 'bot',
+            bot_id: newOrder.id,
+          });
+
+          // 创建成交记录（卖方）
+          const tradeId2 = `trade_${Date.now() + 1}_${Math.random().toString(36).substr(2, 9)}`;
+          await client.from('trade_history').insert({
+            id: tradeId2,
+            user_id: order.user_id,
+            trade_type: 'sell',
+            base_currency: newOrder.base_currency,
+            quote_currency: newOrder.quote_currency,
+            amount: matchAmount,
+            price: matchPrice,
+            total_value: matchAmount * matchPrice,
+            status: 'completed',
+            trader_type: order.trader_type || 'user',
+            bot_id: order.bot_id || null,
+          });
+
+          // 更新卖单状态
+          const newFilledAmount = (order.filled_amount || 0) + matchAmount;
+          const newStatus = newFilledAmount >= order.amount ? 'filled' : 'partial';
+          await client
+            .from('trade_orders')
+            .update({ filled_amount: newFilledAmount, status: newStatus })
+            .eq('id', order.id);
+
+          matchedAmount += matchAmount;
+          matchedCount++;
+          remainingAmount -= matchAmount;
+        }
+
+        // 更新买单状态
+        const newFilledAmount = newOrder.amount - remainingAmount;
+        const newStatus = newFilledAmount >= newOrder.amount ? 'filled' : 'partial';
+        await client
+          .from('trade_orders')
+          .update({ filled_amount: newFilledAmount, status: newStatus })
+          .eq('id', newOrder.id);
+      }
+    } else {
+      // 卖单找买单：买价 >= 卖价
+      const { data: matchingOrders } = await client
+        .from('trade_orders')
+        .select('*')
+        .eq('order_type', 'buy')
+        .eq('base_currency', newOrder.base_currency)
+        .eq('quote_currency', newOrder.quote_currency)
+        .in('status', ['open', 'partial'])
+        .gte('price', newOrder.price)
+        .order('price', { ascending: false }) // 最优价格优先
+        .order('created_at', { ascending: true });
+
+      if (matchingOrders && matchingOrders.length > 0) {
+        let remainingAmount = newOrder.amount;
+        
+        for (const order of matchingOrders) {
+          if (remainingAmount <= 0) break;
+          
+          const availableAmount = order.amount - (order.filled_amount || 0);
+          const matchAmount = Math.min(remainingAmount, availableAmount);
+          const matchPrice = order.price;
+
+          // 创建成交记录（卖方）
+          const tradeId = `trade_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+          await client.from('trade_history').insert({
+            id: tradeId,
+            user_id: newOrder.user_id,
+            trade_type: 'sell',
+            base_currency: newOrder.base_currency,
+            quote_currency: newOrder.quote_currency,
+            amount: matchAmount,
+            price: matchPrice,
+            total_value: matchAmount * matchPrice,
+            status: 'completed',
+            trader_type: 'bot',
+            bot_id: newOrder.id,
+          });
+
+          // 创建成交记录（买方）
+          const tradeId2 = `trade_${Date.now() + 1}_${Math.random().toString(36).substr(2, 9)}`;
+          await client.from('trade_history').insert({
+            id: tradeId2,
+            user_id: order.user_id,
+            trade_type: 'buy',
+            base_currency: newOrder.base_currency,
+            quote_currency: newOrder.quote_currency,
+            amount: matchAmount,
+            price: matchPrice,
+            total_value: matchAmount * matchPrice,
+            status: 'completed',
+            trader_type: order.trader_type || 'user',
+            bot_id: order.bot_id || null,
+          });
+
+          // 更新买单状态
+          const newFilledAmount = (order.filled_amount || 0) + matchAmount;
+          const newStatus = newFilledAmount >= order.amount ? 'filled' : 'partial';
+          await client
+            .from('trade_orders')
+            .update({ filled_amount: newFilledAmount, status: newStatus })
+            .eq('id', order.id);
+
+          matchedAmount += matchAmount;
+          matchedCount++;
+          remainingAmount -= matchAmount;
+        }
+
+        // 更新卖单状态
+        const newFilledAmount = newOrder.amount - remainingAmount;
+        const newStatus = newFilledAmount >= newOrder.amount ? 'filled' : 'partial';
+        await client
+          .from('trade_orders')
+          .update({ filled_amount: newFilledAmount, status: newStatus })
+          .eq('id', newOrder.id);
+      }
+    }
+  } catch (error) {
+    console.error('[MatchingEngine] 撮合失败:', error);
+  }
+
+  return { matchedAmount, matchedCount };
+}
+
+/**
  * 获取机器人配置
  */
 export async function getActiveBotConfigs(): Promise<BotConfig[]> {
@@ -249,6 +431,17 @@ async function executeMarketMaking(config: BotConfig): Promise<void> {
     return;
   }
 
+  // === 触发撮合引擎 ===
+  const matchedResult = await triggerMatchingEngine(client, {
+    id: orderId,
+    user_id: BOT_USER_ID,
+    order_type: orderType,
+    base_currency: symbol,
+    quote_currency: 'USDT',
+    amount: orderAmount,
+    price: orderPrice,
+  });
+
   // 更新机器人统计
   const updateField = orderType === 'buy' ? 'today_buy_amount' : 'today_sell_amount';
   const newAmount = todayAmount + orderAmount;
@@ -262,7 +455,7 @@ async function executeMarketMaking(config: BotConfig): Promise<void> {
     })
     .eq('id', config.id);
 
-  console.log(`[BotTrading] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}`);
+  console.log(`[BotTrading] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}, 成交: ${matchedResult.matchedAmount.toFixed(2)}`);
 }
 
 /**
@@ -346,6 +539,17 @@ async function executeTrendFollow(config: BotConfig): Promise<void> {
     bot_id: config.id,
   });
 
+  // === 触发撮合引擎 ===
+  const matchedResult = await triggerMatchingEngine(client, {
+    id: orderId,
+    user_id: BOT_USER_ID,
+    order_type: orderType,
+    base_currency: symbol,
+    quote_currency: 'USDT',
+    amount: orderAmount,
+    price: orderPrice,
+  });
+
   // 更新统计
   const updateField = orderType === 'buy' ? 'today_buy_amount' : 'today_sell_amount';
   await client
@@ -357,7 +561,7 @@ async function executeTrendFollow(config: BotConfig): Promise<void> {
     })
     .eq('id', config.id);
 
-  console.log(`[BotTrading-Trend] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}`);
+  console.log(`[BotTrading-Trend] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}, 成交: ${matchedResult.matchedAmount.toFixed(2)}`);
 }
 
 /**
@@ -429,6 +633,17 @@ async function executeMeanRevert(config: BotConfig): Promise<void> {
     bot_id: config.id,
   });
 
+  // === 触发撮合引擎 ===
+  const matchedResult = await triggerMatchingEngine(client, {
+    id: orderId,
+    user_id: BOT_USER_ID,
+    order_type: orderType,
+    base_currency: symbol,
+    quote_currency: 'USDT',
+    amount: orderAmount,
+    price: orderPrice,
+  });
+
   // 更新统计
   const updateField = orderType === 'buy' ? 'today_buy_amount' : 'today_sell_amount';
   await client
@@ -440,7 +655,7 @@ async function executeMeanRevert(config: BotConfig): Promise<void> {
     })
     .eq('id', config.id);
 
-  console.log(`[BotTrading-MeanRevert] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}`);
+  console.log(`[BotTrading-MeanRevert] ${orderType.toUpperCase()} ${orderAmount.toFixed(2)} ${symbol} @ ${orderPrice.toFixed(4)}, 成交: ${matchedResult.matchedAmount.toFixed(2)}`);
 }
 
 /**

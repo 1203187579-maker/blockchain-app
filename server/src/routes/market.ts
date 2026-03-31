@@ -397,7 +397,7 @@ router.get('/token-info', async (req: Request, res: Response) => {
  */
 router.get('/token-info/:symbol', async (req: Request, res: Response) => {
   try {
-    const symbol = req.params.symbol.toUpperCase();
+    const symbol = String(req.params.symbol).toUpperCase();
     const client = getSupabaseClient();
 
     const { data, error } = await client
@@ -442,7 +442,7 @@ router.get('/token-info/:symbol', async (req: Request, res: Response) => {
  */
 router.put('/token-info/:symbol', async (req: Request, res: Response) => {
   try {
-    const symbol = req.params.symbol.toUpperCase();
+    const symbol = String(req.params.symbol).toUpperCase();
     const {
       name,
       description,

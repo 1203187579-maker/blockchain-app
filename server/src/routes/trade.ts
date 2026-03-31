@@ -457,7 +457,7 @@ router.delete('/order/:orderId', async (req: Request, res: Response) => {
  */
 router.get('/orderbook/:symbol', async (req: Request, res: Response) => {
   try {
-    const symbol = req.params.symbol.toUpperCase();
+    const symbol = String(req.params.symbol).toUpperCase();
     const limit = parseInt(req.query.limit as string) || 20;
     const client = getSupabaseClient();
 
@@ -506,8 +506,8 @@ router.get('/orderbook/:symbol', async (req: Request, res: Response) => {
       success: true,
       data: {
         symbol,
-        bids: aggregateOrders(bids), // 买单
-        asks: aggregateOrders(asks), // 卖单
+        bids: aggregateOrders(bids || []), // 买单
+        asks: aggregateOrders(asks || []), // 卖单
       },
     });
   } catch (error) {
