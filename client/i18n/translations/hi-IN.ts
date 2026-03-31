@@ -120,7 +120,7 @@ export default {
     recharge: 'जमा',
     withdraw: 'निकासी',
     transfer: 'ट्रांसफर',
-    history: 'इतिहास',
+    history: 'वित्तीय विवरण',
     assetDetail: 'संपत्ति विवरण',
     noAssets: 'कोई संपत्ति नहीं',
   },

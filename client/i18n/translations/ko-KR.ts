@@ -131,7 +131,7 @@ export default {
     recharge: '입금',
     withdraw: '출금',
     transfer: '이체',
-    history: '내역',
+    history: '재무 내역',
     assetDetail: '자산 상세',
     noAssets: '자산 없음',
   },

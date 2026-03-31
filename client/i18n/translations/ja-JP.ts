@@ -120,7 +120,7 @@ export default {
     recharge: '入金',
     withdraw: '出金',
     transfer: '振替',
-    history: '履歴',
+    history: '財務明細',
     assetDetail: '資産詳細',
     noAssets: '資産がありません',
   },

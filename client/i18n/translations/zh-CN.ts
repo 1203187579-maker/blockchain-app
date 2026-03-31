@@ -131,7 +131,7 @@ export default {
     recharge: '充值',
     withdraw: '提现',
     transfer: '划转',
-    history: '账单',
+    history: '财务明细',
     assetDetail: '资产明细',
     noAssets: '暂无资产',
   },

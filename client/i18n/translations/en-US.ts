@@ -131,7 +131,7 @@ export default {
     recharge: 'Deposit',
     withdraw: 'Withdraw',
     transfer: 'Transfer',
-    history: 'History',
+    history: 'Financial Details',
     assetDetail: 'Asset Details',
     noAssets: 'No assets',
   },
