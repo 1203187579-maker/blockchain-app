@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 import { Spacing, BorderRadius, Theme } from '@/constants/theme';
 
 export const createStyles = (theme: Theme) => {
@@ -17,101 +17,143 @@ export const createStyles = (theme: Theme) => {
     header: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'space-between',
       marginBottom: Spacing.xl,
     },
-    backButton: {
-      padding: Spacing.sm,
-      marginRight: Spacing.md,
+    backBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: 'rgba(255,255,255,0.1)',
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     headerTitle: {
       color: '#FFFFFF',
-      fontSize: 24,
+      fontSize: 20,
       fontWeight: '700',
     },
     
-    // Stats Card
-    statsCard: {
-      backgroundColor: 'rgba(245,158,11,0.08)',
-      borderWidth: 1.5,
-      borderColor: 'rgba(245,158,11,0.5)',
+    // Total Card
+    totalCard: {
+      backgroundColor: '#F59E0B',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      alignItems: 'center',
+      marginBottom: Spacing.lg,
+    },
+    totalIcon: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: 'rgba(0,0,0,0.15)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+    },
+    totalLabel: {
+      color: 'rgba(0,0,0,0.7)',
+      marginBottom: Spacing.xs,
+    },
+    totalValue: {
+      color: '#000000',
+      fontSize: 36,
+      fontWeight: '700',
+    },
+    
+    // Stats Row
+    statsRow: {
+      flexDirection: 'row',
+      backgroundColor: '#1F2937',
       borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
       marginBottom: Spacing.xl,
     },
-    statsLabel: {
-      color: '#9CA3AF',
-      fontSize: 12,
+    statItem: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    statValue: {
+      color: '#F59E0B',
+      fontSize: 24,
+      fontWeight: '700',
       marginBottom: Spacing.xs,
     },
-    statsValue: {
-      color: '#F59E0B',
-      fontSize: 28,
-      fontWeight: '700',
+    statLabel: {
+      color: '#9CA3AF',
+      fontSize: 12,
     },
     
-    // Section Header
+    // Section
     sectionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: Spacing.lg,
+      marginBottom: Spacing.md,
     },
     sectionTitle: {
       color: '#FFFFFF',
-      fontSize: 14,
-      fontWeight: '600',
     },
     
-    // Record Card
-    recordCard: {
-      backgroundColor: 'rgba(255,255,255,0.03)',
-      borderWidth: 1,
-      borderColor: 'rgba(255,255,255,0.08)',
+    // Reward Item
+    rewardItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#1F2937',
       borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
-      marginBottom: Spacing.md,
+      marginBottom: Spacing.sm,
+      gap: Spacing.md,
     },
-    recordRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+    rewardIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: 'rgba(245,158,11,0.15)',
+      justifyContent: 'center',
       alignItems: 'center',
     },
-    recordLeft: {
+    rewardInfo: {
       flex: 1,
     },
-    recordLabel: {
-      color: '#9CA3AF',
-      fontSize: 12,
-      marginBottom: 4,
+    rewardHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+      marginBottom: 2,
     },
-    recordDate: {
+    rewardTitle: {
       color: '#FFFFFF',
-      fontSize: 14,
-      fontWeight: '500',
     },
-    recordRight: {
-      alignItems: 'flex-end',
+    levelBadge: {
+      backgroundColor: 'rgba(245,158,11,0.2)',
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.sm,
     },
-    recordAmount: {
+    levelText: {
       color: '#F59E0B',
-      fontSize: 18,
-      fontWeight: '600',
     },
-    recordStatus: {
+    rewardFrom: {
+      color: '#9CA3AF',
+      marginBottom: 2,
+    },
+    rewardDate: {
+      color: '#6B7280',
+    },
+    rewardAmount: {
       color: '#10B981',
-      fontSize: 11,
-      marginTop: 4,
     },
     
-    // Empty State
+    // Empty
     emptyState: {
       alignItems: 'center',
       paddingVertical: Spacing['4xl'],
     },
     emptyText: {
-      color: '#6B7280',
-      fontSize: 14,
+      color: '#9CA3AF',
       marginTop: Spacing.md,
+    },
+    emptyHint: {
+      color: '#6B7280',
+      marginTop: Spacing.xs,
     },
     
     // Loading
@@ -119,16 +161,6 @@ export const createStyles = (theme: Theme) => {
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-    },
-    
-    // Footer
-    footer: {
-      paddingVertical: Spacing.lg,
-      alignItems: 'center',
-    },
-    footerText: {
-      color: '#6B7280',
-      fontSize: 12,
     },
   });
 };

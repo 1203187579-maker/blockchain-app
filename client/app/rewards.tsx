@@ -1,1 +1,1 @@
-export { default } from "@/screens/rewards";
+export { default } from '@/screens/rewards';

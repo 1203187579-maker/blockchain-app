@@ -36,6 +36,7 @@ export default function RootLayout() {
             <Stack.Screen name="payment-info" />
             <Stack.Screen name="support" />
             <Stack.Screen name="friends" />
+            <Stack.Screen name="team" />
             <Stack.Screen name="chat/[groupId]" />
             <Stack.Screen name="group-settings/[groupId]" />
             <Stack.Screen name="red-packet/send" />
