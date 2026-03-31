@@ -430,5 +430,96 @@ export const createStyles = (theme: Theme) => {
       height: 24,
       opacity: 0.15,
     },
+    // 代币信息
+    tokenInfoContainer: {
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: Spacing.xl,
+    },
+    tokenInfoCard: {
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      marginBottom: Spacing.md,
+    },
+    tokenInfoHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+    },
+    tokenIconLarge: {
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      backgroundColor: 'rgba(245,158,11,0.15)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: Spacing.md,
+    },
+    tokenInfoTitle: {
+      flex: 1,
+    },
+    tokenName: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: '#FFFFFF',
+      marginBottom: 4,
+    },
+    tokenSymbol: {
+      fontSize: 14,
+      color: '#9CA3AF',
+    },
+    tokenDescription: {
+      fontSize: 14,
+      color: '#D1D5DB',
+      lineHeight: 22,
+    },
+    tokenDataCard: {
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.lg,
+      marginBottom: Spacing.md,
+    },
+    cardTitle: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: '#FFFFFF',
+      marginBottom: Spacing.md,
+    },
+    dataRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: Spacing.xs,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255,255,255,0.05)',
+    },
+    dataLabel: {
+      fontSize: 14,
+      color: '#9CA3AF',
+    },
+    dataValue: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: '#FFFFFF',
+    },
+    featureGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: Spacing.md,
+    },
+    featureItem: {
+      width: '45%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: 'rgba(245,158,11,0.1)',
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      gap: Spacing.sm,
+    },
+    featureLabel: {
+      fontSize: 13,
+      color: '#F59E0B',
+      fontWeight: '500',
+    },
   });
 };

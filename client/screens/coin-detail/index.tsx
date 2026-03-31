@@ -101,7 +101,7 @@ export default function CoinDetailScreen() {
   const [isTradingEnabled, setIsTradingEnabled] = useState(true);
   
   // Tab 切换
-  const [activeTab, setActiveTab] = useState<'orderbook' | 'orders' | 'history'>('orderbook');
+  const [activeTab, setActiveTab] = useState<'info' | 'orders' | 'history'>('info');
   
   // 订单簿
   const [bids, setBids] = useState<OrderbookItem[]>([]);
@@ -435,7 +435,6 @@ export default function CoinDetailScreen() {
             color="#F59E0B"
             animationDuration={1500}
             autoPlay={true}
-            showVolume={true}
             interval={klineInterval}
             onIntervalChange={handleIntervalChange}
           />
@@ -529,10 +528,10 @@ export default function CoinDetailScreen() {
         {/* Tab 切换 */}
         <View style={styles.tabContainer}>
           <TouchableOpacity 
-            style={[styles.tab, activeTab === 'orderbook' && styles.tabActive]}
-            onPress={() => setActiveTab('orderbook')}
+            style={[styles.tab, activeTab === 'info' && styles.tabActive]}
+            onPress={() => setActiveTab('info')}
           >
-            <Text style={[styles.tabText, activeTab === 'orderbook' && styles.tabTextActive]}>订单簿</Text>
+            <Text style={[styles.tabText, activeTab === 'info' && styles.tabTextActive]}>代币信息</Text>
           </TouchableOpacity>
           <TouchableOpacity 
             style={[styles.tab, activeTab === 'orders' && styles.tabActive]}
@@ -548,49 +547,148 @@ export default function CoinDetailScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* 订单簿 */}
-        {activeTab === 'orderbook' && (
-          <View style={styles.orderbookContainer}>
-            {/* 卖单（从低到高显示，视觉上从上到下价格递增） */}
-            <View style={styles.orderbookHeader}>
-              <Text style={[styles.orderbookTitle, { color: '#EF4444' }]}>卖单</Text>
-            </View>
-            {[...asks].slice(0, 5).reverse().map((order, idx) => (
-              <View key={`ask-${idx}`} style={styles.depthBarContainer}>
-                <View style={[styles.depthBar, styles.orderbookBarSell, { 
-                  width: `${(order.amount / maxDepth) * 100}%`,
-                  right: 0 
-                }]} />
-                <View style={styles.orderbookRow}>
-                  <Text style={styles.orderbookPriceSell}>{formatPrice(order.price)}</Text>
-                  <Text style={styles.orderbookAmount}>{order.amount.toFixed(4)}</Text>
+        {/* 代币信息 */}
+        {activeTab === 'info' && (
+          <View style={styles.tokenInfoContainer}>
+            {/* 代币基本信息 */}
+            <View style={styles.tokenInfoCard}>
+              <View style={styles.tokenInfoHeader}>
+                <View style={styles.tokenIconLarge}>
+                  <FontAwesome6 
+                    name={TOKEN_INFO[symbol]?.icon || 'coins'} 
+                    size={32} 
+                    color="#F59E0B" 
+                  />
+                </View>
+                <View style={styles.tokenInfoTitle}>
+                  <Text style={styles.tokenName}>{TOKEN_INFO[symbol]?.name || symbol}</Text>
+                  <Text style={styles.tokenSymbol}>{symbol}</Text>
                 </View>
               </View>
-            ))}
-            
-            {/* 当前价格 */}
-            <View style={{ paddingVertical: 8, alignItems: 'center' }}>
-              <Text style={[styles.currentPrice, isPositive ? styles.priceUp : styles.priceDown]}>
-                ${formatPrice(priceData?.priceUsd)}
+              
+              <Text style={styles.tokenDescription}>
+                {symbol === 'ARA' 
+                  ? 'ARA是平台的治理代币，持有者可参与平台决策投票，享受质押收益分红，并用于支付平台手续费。ARA总供应量有限，通过质押奖励和活动激励逐步释放。'
+                  : symbol === 'BTC'
+                  ? 'Bitcoin（比特币）是世界上第一个去中心化的加密货币，由中本聪于2009年创建。它采用工作量证明机制，具有稀缺性、去中心化和安全性等特点，被视为数字黄金。'
+                  : symbol === 'ETH'
+                  ? 'Ethereum（以太坊）是一个开源的区块链平台，支持智能合约和去中心化应用（DApp）的开发。ETH是以太坊网络的原生代币，用于支付交易费用和计算服务。'
+                  : symbol === 'USDT'
+                  ? 'Tether USD（泰达币）是一种与美元1:1锚定的稳定币，由Tether公司发行。USDT广泛用于加密货币交易和转账，提供价格稳定性和流动性。'
+                  : `${symbol}是一种数字资产，可在本平台进行交易和转账。`
+                }
               </Text>
             </View>
-            
-            {/* 买单（从高到低显示，视觉上从上到下价格递减） */}
-            <View style={styles.orderbookHeader}>
-              <Text style={[styles.orderbookTitle, { color: '#22C55E' }]}>买单</Text>
+
+            {/* 代币数据 */}
+            <View style={styles.tokenDataCard}>
+              <Text style={styles.cardTitle}>市场数据</Text>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>当前价格</Text>
+                <Text style={[styles.dataValue, isPositive ? styles.priceUp : styles.priceDown]}>
+                  ${formatPrice(priceData?.priceUsd)}
+                </Text>
+              </View>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>24h涨跌幅</Text>
+                <Text style={[styles.dataValue, isPositive ? styles.priceUp : styles.priceDown]}>
+                  {isPositive ? '+' : ''}{changeValue.toFixed(2)}%
+                </Text>
+              </View>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>24h最高价</Text>
+                <Text style={styles.dataValue}>${formatPrice(priceData?.high24h)}</Text>
+              </View>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>24h最低价</Text>
+                <Text style={styles.dataValue}>${formatPrice(priceData?.low24h)}</Text>
+              </View>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>24h成交量</Text>
+                <Text style={styles.dataValue}>${formatVolume(priceData?.volume24h)}</Text>
+              </View>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>市值</Text>
+                <Text style={styles.dataValue}>
+                  {priceData?.marketCap ? `$${formatVolume(priceData.marketCap)}` : '--'}
+                </Text>
+              </View>
             </View>
-            {bids.slice(0, 5).map((order, idx) => (
-              <View key={`bid-${idx}`} style={styles.depthBarContainer}>
-                <View style={[styles.depthBar, styles.orderbookBarBuy, { 
-                  width: `${(order.amount / maxDepth) * 100}%`,
-                  right: 0 
-                }]} />
-                <View style={styles.orderbookRow}>
-                  <Text style={styles.orderbookPriceBuy}>{formatPrice(order.price)}</Text>
-                  <Text style={styles.orderbookAmount}>{order.amount.toFixed(4)}</Text>
+
+            {/* 代币特性 */}
+            <View style={styles.tokenDataCard}>
+              <Text style={styles.cardTitle}>代币特性</Text>
+              
+              <View style={styles.featureGrid}>
+                <View style={styles.featureItem}>
+                  <FontAwesome6 name="shield-halved" size={20} color="#F59E0B" />
+                  <Text style={styles.featureLabel}>安全可靠</Text>
+                </View>
+                <View style={styles.featureItem}>
+                  <FontAwesome6 name="bolt" size={20} color="#F59E0B" />
+                  <Text style={styles.featureLabel}>快速交易</Text>
+                </View>
+                <View style={styles.featureItem}>
+                  <FontAwesome6 name="chart-line" size={20} color="#F59E0B" />
+                  <Text style={styles.featureLabel}>实时行情</Text>
+                </View>
+                <View style={styles.featureItem}>
+                  <FontAwesome6 name="lock" size={20} color="#F59E0B" />
+                  <Text style={styles.featureLabel}>资产安全</Text>
                 </View>
               </View>
-            ))}
+            </View>
+
+            {/* 链上信息 */}
+            <View style={styles.tokenDataCard}>
+              <Text style={styles.cardTitle}>链上信息</Text>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>发行时间</Text>
+                <Text style={styles.dataValue}>
+                  {symbol === 'BTC' ? '2009-01-03' : 
+                   symbol === 'ETH' ? '2015-07-30' : 
+                   symbol === 'USDT' ? '2014-10-06' : 
+                   symbol === 'ARA' ? '2024-01-01' : '--'}
+                </Text>
+              </View>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>发行总量</Text>
+                <Text style={styles.dataValue}>
+                  {symbol === 'BTC' ? '2100万' : 
+                   symbol === 'ETH' ? '无上限' : 
+                   symbol === 'USDT' ? '动态增发' : 
+                   symbol === 'ARA' ? '1亿' : '--'}
+                </Text>
+              </View>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>共识机制</Text>
+                <Text style={styles.dataValue}>
+                  {symbol === 'BTC' ? '工作量证明(PoW)' : 
+                   symbol === 'ETH' ? '权益证明(PoS)' : 
+                   symbol === 'USDT' ? '中心化发行' : 
+                   symbol === 'ARA' ? '权益证明(PoS)' : '--'}
+                </Text>
+              </View>
+              
+              <View style={styles.dataRow}>
+                <Text style={styles.dataLabel}>区块链网络</Text>
+                <Text style={styles.dataValue}>
+                  {symbol === 'BTC' ? 'Bitcoin' : 
+                   symbol === 'ETH' ? 'Ethereum' : 
+                   symbol === 'USDT' ? '多链' : 
+                   symbol === 'ARA' ? 'ARA Chain' : '--'}
+                </Text>
+              </View>
+            </View>
           </View>
         )}
 
