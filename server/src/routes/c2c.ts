@@ -734,6 +734,33 @@ router.post('/cancel', async (req: Request, res: Response) => {
       .delete()
       .eq('order_id', order_id);
 
+    // 发送邮件通知卖家
+    try {
+      const { data: seller } = await client
+        .from('users')
+        .select('email, nickname')
+        .eq('id', order.seller_id)
+        .maybeSingle();
+      
+      const { data: buyer } = await client
+        .from('users')
+        .select('nickname')
+        .eq('id', session.user_id)
+        .maybeSingle();
+
+      if (seller?.email) {
+        await sendC2COrderNotification(seller.email, {
+          orderId: order_id,
+          status: 'cancelled',
+          amount: order.amount,
+          tokenSymbol: order.token_symbol,
+          buyerName: buyer?.nickname || '买家',
+        });
+      }
+    } catch (emailError) {
+      console.error('[Email] Failed to send notification:', emailError);
+    }
+
     res.json(successResponse(null, '订单已取消'));
   } catch (error: any) {
     console.error('Cancel error:', error);
@@ -916,6 +943,33 @@ router.post('/appeal', async (req: Request, res: Response) => {
         message_type: 'system',
       });
 
+    // 发送邮件通知买家
+    try {
+      const { data: buyer } = await client
+        .from('users')
+        .select('email, nickname')
+        .eq('id', order.buyer_id)
+        .maybeSingle();
+      
+      const { data: seller } = await client
+        .from('users')
+        .select('nickname')
+        .eq('id', session.user_id)
+        .maybeSingle();
+
+      if (buyer?.email) {
+        await sendC2COrderNotification(buyer.email, {
+          orderId: order_id,
+          status: 'appealing',
+          amount: order.amount || '0',
+          tokenSymbol: order.token_symbol || 'GPU',
+          sellerName: seller?.nickname || '卖家',
+        });
+      }
+    } catch (emailError) {
+      console.error('[Email] Failed to send notification:', emailError);
+    }
+
     res.json(successResponse({}, '申诉已提交'));
   } catch (error: any) {
     console.error('Appeal order error:', error);
@@ -990,6 +1044,33 @@ router.post('/cancel-appeal', async (req: Request, res: Response) => {
         message: '卖家已取消申诉',
         message_type: 'system',
       });
+
+    // 发送邮件通知买家
+    try {
+      const { data: buyer } = await client
+        .from('users')
+        .select('email, nickname')
+        .eq('id', order.buyer_id)
+        .maybeSingle();
+      
+      const { data: seller } = await client
+        .from('users')
+        .select('nickname')
+        .eq('id', session.user_id)
+        .maybeSingle();
+
+      if (buyer?.email) {
+        await sendC2COrderNotification(buyer.email, {
+          orderId: order_id,
+          status: 'paid', // 恢复为已付款状态
+          amount: order.amount || '0',
+          tokenSymbol: order.token_symbol || 'GPU',
+          sellerName: seller?.nickname || '卖家',
+        });
+      }
+    } catch (emailError) {
+      console.error('[Email] Failed to send notification:', emailError);
+    }
 
     res.json(successResponse({}, '申诉已取消'));
   } catch (error: any) {
