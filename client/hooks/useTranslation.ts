@@ -20,10 +20,10 @@ interface UseTranslationReturn {
 }
 
 export function useTranslation(): UseTranslationReturn {
-  const [locale, setLocaleState] = useState<string>(globalLocale);
+  const [locale, setLocaleState] = useState<string>(defaultLanguage);
 
   useEffect(() => {
-    // 初始化语言
+    // 初始化语言（默认中文，或读取用户保存的语言）
     initLanguage().then((lang) => {
       globalLocale = lang;
       setLocaleState(lang);
@@ -57,7 +57,7 @@ export function useTranslation(): UseTranslationReturn {
 
 // 状态 Hook - 用于需要响应语言变化的组件
 export function useTranslationState() {
-  const [locale, setLocaleState] = useState<string>(globalLocale);
+  const [locale, setLocaleState] = useState<string>(defaultLanguage);
 
   useEffect(() => {
     initLanguage().then((lang) => {

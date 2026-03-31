@@ -35,6 +35,9 @@ export const defaultLanguage = 'zh-CN';
 
 // 创建 I18n 实例
 const i18n = new I18n(translations);
+// 设置默认语言
+i18n.locale = defaultLanguage;
+i18n.defaultLocale = defaultLanguage;
 
 // 获取系统语言
 function getSystemLanguage(): string {
@@ -67,10 +70,9 @@ export async function initLanguage(): Promise<string> {
     console.error('Failed to load saved language:', error);
   }
 
-  // 使用系统语言
-  const systemLanguage = getSystemLanguage();
-  i18n.locale = systemLanguage;
-  return systemLanguage;
+  // 默认使用中文（不再跟随系统语言）
+  i18n.locale = defaultLanguage;
+  return defaultLanguage;
 }
 
 // 设置语言
