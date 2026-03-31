@@ -109,19 +109,69 @@ const isSSERequest = (req) => {
 
 config.server = {
   ...config.server,
-  enhanceMiddleware: (metroMiddleware, metroServer) => {
-    return connect()
-      .use((req, res, next) => {
+  // 使用 middleware 选项在 Expo 中间件之前插入代理
+  middleware: [
+    {
+      path: '/api',
+      handler: (req, res, next) => {
+        // 添加 CORS 头
+        const origin = req.headers.origin;
+        if (origin) {
+          res.setHeader('Access-Control-Allow-Origin', origin);
+          res.setHeader('Access-Control-Allow-Credentials', 'true');
+          res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+          res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+        }
+        
+        // 处理 OPTIONS 预检请求
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204;
+          res.end();
+          return;
+        }
+        
         if (shouldProxyToBackend(req.url)) {
           console.log(`[Metro Proxy] Forwarding ${req.method} ${req.url}`);
-
           if (isWebSocketRequest(req) || isSSERequest(req)) {
             return streamProxy(req, res, next);
           }
           return apiProxy(req, res, next);
         }
         next();
-      })
+      },
+    },
+  ],
+  enhanceMiddleware: (metroMiddleware, metroServer) => {
+    const proxyHandler = (req, res, next) => {
+      if (shouldProxyToBackend(req.url)) {
+        console.log(`[Metro Proxy Enhance] Forwarding ${req.method} ${req.url}`);
+        
+        // 添加 CORS 头以绕过 Expo 的 CORS 检查
+        const origin = req.headers.origin;
+        if (origin) {
+          res.setHeader('Access-Control-Allow-Origin', origin);
+          res.setHeader('Access-Control-Allow-Credentials', 'true');
+          res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+          res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+        }
+        
+        // 处理 OPTIONS 预检请求
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204;
+          res.end();
+          return;
+        }
+
+        if (isWebSocketRequest(req) || isSSERequest(req)) {
+          return streamProxy(req, res, next);
+        }
+        return apiProxy(req, res, next);
+      }
+      next();
+    };
+
+    return connect()
+      .use(proxyHandler)
       .use(metroMiddleware);
   },
 };

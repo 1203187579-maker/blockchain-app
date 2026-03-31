@@ -234,8 +234,10 @@ export default function PaymentInfoScreen() {
     try {
       setSaving(true);
       const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+      console.log('[Payment Info] Saving to:', `${baseUrl}/api/v1/payment-info`);
       
-      const response = await fetch(`${getBaseUrl()}/api/v1/payment-info`, {
+      const response = await fetch(`${baseUrl}/api/v1/payment-info`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -250,13 +252,16 @@ export default function PaymentInfoScreen() {
         }),
       });
       
+      console.log('[Payment Info] Response status:', response.status);
       const data = await response.json();
+      console.log('[Payment Info] Response data:', data);
+      
       if (data.success) {
         alert('成功', '保存成功');
         cancelEdit();
         loadPaymentInfo();
       } else {
-        alert('保存失败', data.error || '请稍后重试');
+        alert('保存失败', data.error || data.message || '请稍后重试');
       }
     } catch (error) {
       console.error('Save payment info error:', error);

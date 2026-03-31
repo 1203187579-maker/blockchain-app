@@ -4343,7 +4343,7 @@ router.post('/tokens', async (req: Request, res: Response) => {
 router.delete('/tokens/:symbol', async (req: Request, res: Response) => {
   try {
     const { symbol } = req.params;
-    const upperSymbol = symbol.toUpperCase();
+    const upperSymbol = (Array.isArray(symbol) ? symbol[0] : symbol).toUpperCase();
     const client = getSupabaseClient();
     
     // 保护核心代币
@@ -4421,7 +4421,7 @@ router.put('/tokens/:symbol', async (req: Request, res: Response) => {
   try {
     const { symbol } = req.params;
     const { price, name, description, isViewable, isTradingEnabled, minTradeAmount } = req.body;
-    const upperSymbol = symbol.toUpperCase();
+    const upperSymbol = (Array.isArray(symbol) ? symbol[0] : symbol).toUpperCase();
     const client = getSupabaseClient();
     
     // 更新价格

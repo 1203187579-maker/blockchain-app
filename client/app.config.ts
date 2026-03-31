@@ -3,6 +3,7 @@ import { ExpoConfig, ConfigContext } from 'expo/config';
 const appName = process.env.COZE_PROJECT_NAME || process.env.EXPO_PUBLIC_COZE_PROJECT_NAME || '应用';
 const projectId = process.env.COZE_PROJECT_ID || process.env.EXPO_PUBLIC_COZE_PROJECT_ID;
 const slugAppName = projectId ? `app${projectId}` : 'myapp';
+const backendUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || '';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   // 保存 _internal 属性
@@ -70,7 +71,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    // 配置外部域名以绕过 CORS 检查
+    "extra": {
+      ...config.extra,
+      "router": {
+        ...(config.extra as any)?.router,
+        "origin": backendUrl,
+      },
+    },
   };
 
   // 确保 _internal 属性被保留
