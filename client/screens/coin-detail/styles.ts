@@ -12,8 +12,6 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
       paddingHorizontal: Spacing.lg,
       paddingVertical: Spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: 'rgba(255,255,255,0.1)',
     },
     backButton: {
       width: 40,
@@ -48,7 +46,6 @@ export const createStyles = (theme: Theme) => {
     priceCard: {
       paddingHorizontal: Spacing.lg,
       paddingVertical: Spacing.md,
-      backgroundColor: '#111827',
     },
     currentPrice: {
       fontSize: 28,
