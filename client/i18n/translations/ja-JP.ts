@@ -25,6 +25,7 @@ export default {
   // ナビゲーション
   tabs: {
     home: 'ホーム',
+    market: 'マーケット',
     assets: '資産',
     stake: 'ステーキング',
     c2c: 'C2C',

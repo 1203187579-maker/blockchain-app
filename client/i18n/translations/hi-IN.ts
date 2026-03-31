@@ -25,6 +25,7 @@ export default {
   // नेविगेशन
   tabs: {
     home: 'होम',
+    market: 'मार्केट',
     assets: 'संपत्ति',
     stake: 'स्टेक',
     c2c: 'C2C',

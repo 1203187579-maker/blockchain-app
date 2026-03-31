@@ -30,21 +30,14 @@ export default function TabLayout() {
         fontWeight: '500',
       },
     }}>
-      {/* 资产 - 首页 */}
+      {/* 行情 - 首页 */}
       <Tabs.Screen
         name="index"
         options={{
-          title: t('tabs.assets'),
+          title: t('tabs.market'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="wallet" size={20} color={color} />
+            <FontAwesome6 name="chart-line" size={20} color={color} />
           ),
-        }}
-      />
-      {/* 行情 - 隐藏Tab，通过首页币种卡片进入 */}
-      <Tabs.Screen
-        name="market"
-        options={{
-          href: null,
         }}
       />
       {/* 质押 */}

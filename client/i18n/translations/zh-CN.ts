@@ -25,6 +25,7 @@ export default {
   // 导航
   tabs: {
     home: '首页',
+    market: '行情',
     assets: '资产',
     stake: '质押',
     c2c: 'C2C',
