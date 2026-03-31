@@ -27,34 +27,6 @@ async function verifyUser(authHeader: string | undefined): Promise<string | null
 }
 
 /**
- * 获取交易对信息
- */
-async function getTradingPair(client: any, baseCurrency: string, quoteCurrency: string) {
-  const pairSymbol = `${baseCurrency}${quoteCurrency}`;
-  const { data, error } = await client
-    .from('trading_pairs')
-    .select('*')
-    .eq('pair_symbol', pairSymbol)
-    .eq('is_active', true)
-    .maybeSingle();
-
-  if (error || !data) {
-    // 尝试反向交易对
-    const reverseSymbol = `${quoteCurrency}${baseCurrency}`;
-    const { data: reverseData } = await client
-      .from('trading_pairs')
-      .select('*')
-      .eq('pair_symbol', reverseSymbol)
-      .eq('is_active', true)
-      .maybeSingle();
-
-    return reverseData ? { ...reverseData, isReverse: true } : null;
-  }
-
-  return { ...data, isReverse: false };
-}
-
-/**
  * 获取用户资产余额
  */
 async function getAssetBalance(client: any, userId: string, symbol: string): Promise<number> {
@@ -65,7 +37,7 @@ async function getAssetBalance(client: any, userId: string, symbol: string): Pro
     .eq('token_symbol', symbol)
     .maybeSingle();
 
-  return data ? parseFloat(data.balance) : 0;
+  return data ? parseFloat(data.balance) || 0 : 0;
 }
 
 /**
@@ -86,11 +58,10 @@ async function updateAssetBalance(
   } else {
     newBalance = currentBalance - amount;
     if (newBalance < 0) {
-      return false; // 余额不足
+      return false;
     }
   }
 
-  // 检查资产是否存在
   const { data: existingAsset } = await client
     .from('assets')
     .select('id')
@@ -99,7 +70,6 @@ async function updateAssetBalance(
     .maybeSingle();
 
   if (existingAsset) {
-    // 更新现有资产
     const { error } = await client
       .from('assets')
       .update({
@@ -107,10 +77,8 @@ async function updateAssetBalance(
         updated_at: new Date().toISOString(),
       })
       .eq('id', existingAsset.id);
-
     return !error;
   } else {
-    // 创建新资产
     const { error } = await client
       .from('assets')
       .insert({
@@ -119,22 +87,8 @@ async function updateAssetBalance(
         token_symbol: symbol,
         balance: newBalance.toFixed(8),
       });
-
     return !error;
   }
-}
-
-/**
- * 获取当前价格
- */
-async function getCurrentPrice(client: any, symbol: string): Promise<number | null> {
-  const { data } = await client
-    .from('token_prices')
-    .select('price_usd')
-    .eq('token_symbol', symbol)
-    .maybeSingle();
-
-  return data ? parseFloat(data.price_usd) : null;
 }
 
 /**
@@ -164,150 +118,406 @@ async function recordTransaction(
 }
 
 /**
- * 买入交易
- * POST /api/v1/trade/buy
- * Body: { symbol: 'BTC', amount: 0.1 } 表示用USDT买入0.1个BTC
+ * 订单撮合引擎
+ * 当新订单进入时，尝试与反方向订单撮合
  */
-router.post('/buy', async (req: Request, res: Response) => {
+async function matchOrder(
+  client: any,
+  newOrder: {
+    id: string;
+    user_id: string;
+    order_type: 'buy' | 'sell';
+    base_currency: string;
+    quote_currency: string;
+    amount: number;
+    price: number;
+  }
+): Promise<{ matchedAmount: number; matchedValue: number }> {
+  let totalMatchedAmount = 0;
+  let totalMatchedValue = 0;
+
+  // 查找匹配的订单
+  // 买单匹配：价格 >= 卖单价格的卖单，按价格从低到高
+  // 卖单匹配：价格 <= 买单价格的买单，按价格从高到低
+  const oppositeType = newOrder.order_type === 'buy' ? 'sell' : 'buy';
+  const priceCondition = newOrder.order_type === 'buy' 
+    ? `price <= ${newOrder.price}`  // 买单匹配低价卖单
+    : `price >= ${newOrder.price}`; // 卖单匹配高价买单
+  const priceOrder = newOrder.order_type === 'buy' ? 'price ASC' : 'price DESC';
+
+  const { data: matchingOrders } = await client
+    .from('trade_orders')
+    .select('*')
+    .eq('base_currency', newOrder.base_currency)
+    .eq('quote_currency', newOrder.quote_currency)
+    .eq('order_type', oppositeType)
+    .in('status', ['open', 'partial'])
+    .order(priceOrder.split(' ')[0], { ascending: priceOrder.includes('ASC') });
+
+  if (!matchingOrders || matchingOrders.length === 0) {
+    return { matchedAmount: 0, matchedValue: 0 };
+  }
+
+  let remainingAmount = newOrder.amount;
+
+  for (const matchOrder of matchingOrders) {
+    if (remainingAmount <= 0) break;
+
+    // 再次检查价格条件（因为查询可能返回不满足条件的订单）
+    const matchPrice = parseFloat(matchOrder.price);
+    if (newOrder.order_type === 'buy' && matchPrice > newOrder.price) continue;
+    if (newOrder.order_type === 'sell' && matchPrice < newOrder.price) continue;
+
+    // 不能自己匹配自己
+    if (matchOrder.user_id === newOrder.user_id) continue;
+
+    const matchAvailable = parseFloat(matchOrder.amount) - parseFloat(matchOrder.filled_amount || 0);
+    const fillAmount = Math.min(remainingAmount, matchAvailable);
+    const fillValue = fillAmount * matchPrice;
+
+    // 更新匹配订单
+    const newFilledAmount = parseFloat(matchOrder.filled_amount || 0) + fillAmount;
+    const newStatus = newFilledAmount >= parseFloat(matchOrder.amount) ? 'filled' : 'partial';
+
+    await client
+      .from('trade_orders')
+      .update({
+        filled_amount: newFilledAmount.toFixed(8),
+        status: newStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', matchOrder.id);
+
+    // 执行资产转移
+    if (newOrder.order_type === 'buy') {
+      // 买方获得代币，卖方获得USDT
+      await updateAssetBalance(client, newOrder.user_id, newOrder.base_currency, fillAmount, 'add');
+      await updateAssetBalance(client, matchOrder.user_id, newOrder.quote_currency, fillValue, 'add');
+      // 记录交易
+      await recordTransaction(client, newOrder.user_id, 'buy', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue);
+      await recordTransaction(client, matchOrder.user_id, 'sell', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue);
+    } else {
+      // 卖方获得USDT，买方获得代币
+      await updateAssetBalance(client, newOrder.user_id, newOrder.quote_currency, fillValue, 'add');
+      await updateAssetBalance(client, matchOrder.user_id, newOrder.base_currency, fillAmount, 'add');
+      // 记录交易
+      await recordTransaction(client, newOrder.user_id, 'sell', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue);
+      await recordTransaction(client, matchOrder.user_id, 'buy', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue);
+    }
+
+    remainingAmount -= fillAmount;
+    totalMatchedAmount += fillAmount;
+    totalMatchedValue += fillValue;
+  }
+
+  return { matchedAmount: totalMatchedAmount, matchedValue: totalMatchedValue };
+}
+
+/**
+ * 创建限价挂单
+ * POST /api/v1/trade/order
+ * Body: { orderType: 'buy'|'sell', baseCurrency: string, amount: number, price: number }
+ */
+router.post('/order', async (req: Request, res: Response) => {
   try {
     const userId = await verifyUser(req.headers.authorization);
     if (!userId) {
       return res.status(401).json(errorResponse('未授权访问'));
     }
 
-    const { symbol, amount } = req.body;
+    const { orderType, baseCurrency, amount, price } = req.body;
 
-    if (!symbol || !amount || parseFloat(amount) <= 0) {
-      return res.status(400).json(errorResponse('参数错误'));
+    if (!orderType || !baseCurrency || !amount || !price) {
+      return res.status(400).json(errorResponse('参数不完整'));
     }
 
-    const tradeAmount = parseFloat(amount);
+    const orderAmount = parseFloat(amount);
+    const orderPrice = parseFloat(price);
+
+    if (orderAmount <= 0 || orderPrice <= 0) {
+      return res.status(400).json(errorResponse('数量和价格必须大于0'));
+    }
+
     const client = getSupabaseClient();
 
-    // 获取交易对信息
-    const tradingPair = await getTradingPair(client, symbol, 'USDT');
-    if (!tradingPair) {
-      return res.status(400).json(errorResponse('交易对不存在'));
+    // 检查余额
+    if (orderType === 'buy') {
+      // 买入需要USDT
+      const requiredUsdt = orderAmount * orderPrice;
+      const usdtBalance = await getAssetBalance(client, userId, 'USDT');
+      if (usdtBalance < requiredUsdt) {
+        return res.status(400).json(errorResponse(`USDT余额不足，需要 ${requiredUsdt.toFixed(2)} USDT`));
+      }
+      // 冻结USDT
+      await updateAssetBalance(client, userId, 'USDT', requiredUsdt, 'subtract');
+    } else {
+      // 卖出需要代币
+      const tokenBalance = await getAssetBalance(client, userId, baseCurrency);
+      if (tokenBalance < orderAmount) {
+        return res.status(400).json(errorResponse(`${baseCurrency}余额不足`));
+      }
+      // 冻结代币
+      await updateAssetBalance(client, userId, baseCurrency, orderAmount, 'subtract');
     }
 
-    if (!tradingPair.is_trading_enabled) {
-      return res.status(400).json(errorResponse('该交易对暂未开放交易'));
+    // 创建订单
+    const orderId = generateId();
+    const { error: orderError } = await client
+      .from('trade_orders')
+      .insert({
+        id: orderId,
+        user_id: userId,
+        order_type: orderType,
+        base_currency: baseCurrency.toUpperCase(),
+        quote_currency: 'USDT',
+        amount: orderAmount.toFixed(8),
+        price: orderPrice.toFixed(8),
+        filled_amount: '0',
+        status: 'open',
+      });
+
+    if (orderError) {
+      // 回滚余额
+      if (orderType === 'buy') {
+        await updateAssetBalance(client, userId, 'USDT', orderAmount * orderPrice, 'add');
+      } else {
+        await updateAssetBalance(client, userId, baseCurrency, orderAmount, 'add');
+      }
+      throw orderError;
     }
 
-    // 获取当前价格
-    const price = await getCurrentPrice(client, symbol);
-    if (!price) {
-      return res.status(400).json(errorResponse('无法获取价格'));
+    // 尝试撮合
+    const { matchedAmount, matchedValue } = await matchOrder(client, {
+      id: orderId,
+      user_id: userId,
+      order_type: orderType,
+      base_currency: baseCurrency.toUpperCase(),
+      quote_currency: 'USDT',
+      amount: orderAmount,
+      price: orderPrice,
+    });
+
+    // 更新订单状态
+    if (matchedAmount > 0) {
+      const newFilledAmount = matchedAmount;
+      const newStatus = matchedAmount >= orderAmount ? 'filled' : 'partial';
+      const remainingAmount = orderAmount - matchedAmount;
+
+      await client
+        .from('trade_orders')
+        .update({
+          filled_amount: newFilledAmount.toFixed(8),
+          status: newStatus,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', orderId);
+
+      // 如果部分成交，退还剩余冻结的资金
+      if (newStatus === 'partial' && orderType === 'buy') {
+        const remainingUsdt = remainingAmount * orderPrice;
+        await updateAssetBalance(client, userId, 'USDT', remainingUsdt, 'add');
+      }
     }
-
-    // 计算需要的USDT数量
-    const requiredUsdt = tradeAmount * price;
-
-    // 检查USDT余额
-    const usdtBalance = await getAssetBalance(client, userId, 'USDT');
-    if (usdtBalance < requiredUsdt) {
-      return res.status(400).json(errorResponse(`USDT余额不足，需要 ${requiredUsdt.toFixed(2)} USDT`));
-    }
-
-    // 执行交易
-    const success = await updateAssetBalance(client, userId, 'USDT', requiredUsdt, 'subtract');
-    if (!success) {
-      return res.status(400).json(errorResponse('扣款失败'));
-    }
-
-    await updateAssetBalance(client, userId, symbol, tradeAmount, 'add');
-
-    // 记录交易历史
-    await recordTransaction(client, userId, 'buy', symbol, 'USDT', tradeAmount, price, requiredUsdt);
 
     res.json({
       success: true,
       data: {
-        type: 'buy',
-        symbol,
-        amount: tradeAmount,
-        price,
-        totalUsdt: requiredUsdt,
-        message: `成功买入 ${tradeAmount} ${symbol}`,
+        orderId,
+        orderType,
+        baseCurrency,
+        amount: orderAmount,
+        price: orderPrice,
+        matchedAmount,
+        matchedValue,
+        status: matchedAmount >= orderAmount ? 'filled' : (matchedAmount > 0 ? 'partial' : 'open'),
+        message: matchedAmount > 0 
+          ? `成功成交 ${matchedAmount.toFixed(8)} ${baseCurrency}`
+          : '挂单成功，等待撮合',
       },
     });
   } catch (error) {
-    console.error('买入交易失败:', error);
-    res.status(500).json(errorResponse('交易失败'));
+    console.error('创建订单失败:', error);
+    res.status(500).json(errorResponse('创建订单失败'));
   }
 });
 
 /**
- * 卖出交易
- * POST /api/v1/trade/sell
- * Body: { symbol: 'BTC', amount: 0.1 } 表示卖出0.1个BTC获得USDT
+ * 取消挂单
+ * DELETE /api/v1/trade/order/:orderId
  */
-router.post('/sell', async (req: Request, res: Response) => {
+router.delete('/order/:orderId', async (req: Request, res: Response) => {
   try {
     const userId = await verifyUser(req.headers.authorization);
     if (!userId) {
       return res.status(401).json(errorResponse('未授权访问'));
     }
 
-    const { symbol, amount } = req.body;
-
-    if (!symbol || !amount || parseFloat(amount) <= 0) {
-      return res.status(400).json(errorResponse('参数错误'));
-    }
-
-    const tradeAmount = parseFloat(amount);
+    const { orderId } = req.params;
     const client = getSupabaseClient();
 
-    // 获取交易对信息
-    const tradingPair = await getTradingPair(client, symbol, 'USDT');
-    if (!tradingPair) {
-      return res.status(400).json(errorResponse('交易对不存在'));
+    // 查询订单
+    const { data: order, error } = await client
+      .from('trade_orders')
+      .select('*')
+      .eq('id', orderId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!order) {
+      return res.status(404).json(errorResponse('订单不存在'));
     }
 
-    if (!tradingPair.is_trading_enabled) {
-      return res.status(400).json(errorResponse('该交易对暂未开放交易'));
+    if (order.status === 'filled') {
+      return res.status(400).json(errorResponse('订单已完成，无法取消'));
     }
 
-    // 获取当前价格
-    const price = await getCurrentPrice(client, symbol);
-    if (!price) {
-      return res.status(400).json(errorResponse('无法获取价格'));
+    if (order.status === 'cancelled') {
+      return res.status(400).json(errorResponse('订单已取消'));
     }
 
-    // 检查币种余额
-    const symbolBalance = await getAssetBalance(client, userId, symbol);
-    if (symbolBalance < tradeAmount) {
-      return res.status(400).json(errorResponse(`${symbol}余额不足`));
+    // 计算未成交数量
+    const orderAmount = parseFloat(order.amount);
+    const filledAmount = parseFloat(order.filled_amount || 0);
+    const remainingAmount = orderAmount - filledAmount;
+    const orderPrice = parseFloat(order.price);
+
+    // 退还冻结的资金
+    if (order.order_type === 'buy') {
+      const refundUsdt = remainingAmount * orderPrice;
+      await updateAssetBalance(client, userId, 'USDT', refundUsdt, 'add');
+    } else {
+      await updateAssetBalance(client, userId, order.base_currency, remainingAmount, 'add');
     }
 
-    // 计算获得的USDT数量
-    const receivedUsdt = tradeAmount * price;
+    // 更新订单状态
+    await client
+      .from('trade_orders')
+      .update({
+        status: 'cancelled',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', orderId);
 
-    // 执行交易
-    const success = await updateAssetBalance(client, userId, symbol, tradeAmount, 'subtract');
-    if (!success) {
-      return res.status(400).json(errorResponse('扣款失败'));
-    }
+    res.json({
+      success: true,
+      message: '订单已取消',
+      data: {
+        refundAmount: remainingAmount,
+        refundCurrency: order.order_type === 'buy' ? 'USDT' : order.base_currency,
+      },
+    });
+  } catch (error) {
+    console.error('取消订单失败:', error);
+    res.status(500).json(errorResponse('取消订单失败'));
+  }
+});
 
-    await updateAssetBalance(client, userId, 'USDT', receivedUsdt, 'add');
+/**
+ * 获取订单簿（买卖盘深度）
+ * GET /api/v1/trade/orderbook/:symbol
+ * Query: limit (default 20)
+ */
+router.get('/orderbook/:symbol', async (req: Request, res: Response) => {
+  try {
+    const symbol = req.params.symbol.toUpperCase();
+    const limit = parseInt(req.query.limit as string) || 20;
+    const client = getSupabaseClient();
 
-    // 记录交易历史
-    await recordTransaction(client, userId, 'sell', symbol, 'USDT', tradeAmount, price, receivedUsdt);
+    // 获取买单（价格从高到低）
+    const { data: bids } = await client
+      .from('trade_orders')
+      .select('price, amount, filled_amount')
+      .eq('base_currency', symbol)
+      .eq('quote_currency', 'USDT')
+      .eq('order_type', 'buy')
+      .in('status', ['open', 'partial'])
+      .order('price', { ascending: false })
+      .limit(limit);
+
+    // 获取卖单（价格从低到高）
+    const { data: asks } = await client
+      .from('trade_orders')
+      .select('price, amount, filled_amount')
+      .eq('base_currency', symbol)
+      .eq('quote_currency', 'USDT')
+      .eq('order_type', 'sell')
+      .in('status', ['open', 'partial'])
+      .order('price', { ascending: true })
+      .limit(limit);
+
+    // 聚合相同价格
+    const aggregateOrders = (orders: any[]) => {
+      const priceMap = new Map<string, { price: string; amount: number; count: number }>();
+      for (const order of orders || []) {
+        const price = parseFloat(order.price).toFixed(8);
+        const remaining = parseFloat(order.amount) - parseFloat(order.filled_amount || 0);
+        if (remaining > 0) {
+          if (priceMap.has(price)) {
+            const existing = priceMap.get(price)!;
+            existing.amount += remaining;
+            existing.count += 1;
+          } else {
+            priceMap.set(price, { price, amount: remaining, count: 1 });
+          }
+        }
+      }
+      return Array.from(priceMap.values());
+    };
 
     res.json({
       success: true,
       data: {
-        type: 'sell',
         symbol,
-        amount: tradeAmount,
-        price,
-        receivedUsdt,
-        message: `成功卖出 ${tradeAmount} ${symbol}，获得 ${receivedUsdt.toFixed(2)} USDT`,
+        bids: aggregateOrders(bids), // 买单
+        asks: aggregateOrders(asks), // 卖单
       },
     });
   } catch (error) {
-    console.error('卖出交易失败:', error);
-    res.status(500).json(errorResponse('交易失败'));
+    console.error('获取订单簿失败:', error);
+    res.status(500).json(errorResponse('获取订单簿失败'));
+  }
+});
+
+/**
+ * 获取我的挂单
+ * GET /api/v1/trade/my-orders
+ * Query: symbol?, status?
+ */
+router.get('/my-orders', async (req: Request, res: Response) => {
+  try {
+    const userId = await verifyUser(req.headers.authorization);
+    if (!userId) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const { symbol, status } = req.query;
+    const client = getSupabaseClient();
+
+    let query = client
+      .from('trade_orders')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (symbol) {
+      query = query.eq('base_currency', (symbol as string).toUpperCase());
+    }
+
+    if (status) {
+      query = query.eq('status', status);
+    }
+
+    const { data: orders, error } = await query;
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: orders || [],
+    });
+  } catch (error) {
+    console.error('获取我的订单失败:', error);
+    res.status(500).json(errorResponse('获取订单失败'));
   }
 });
 
@@ -373,7 +583,6 @@ router.get('/config/:symbol', async (req: Request, res: Response) => {
     const symbol = String(req.params.symbol);
     const client = getSupabaseClient();
 
-    // 查询该币种的交易对配置
     const { data, error } = await client
       .from('trading_pairs')
       .select('id, base_currency, quote_currency, pair_symbol, is_trading_enabled, min_trade_amount')
@@ -392,7 +601,7 @@ router.get('/config/:symbol', async (req: Request, res: Response) => {
       } : {
         base_currency: symbol.toUpperCase(),
         quote_currency: 'USDT',
-        isTradingEnabled: true, // 默认开启交易
+        isTradingEnabled: true,
         min_trade_amount: 0.0001,
       },
     });
@@ -415,7 +624,6 @@ router.get('/balance', async (req: Request, res: Response) => {
 
     const client = getSupabaseClient();
 
-    // 获取用户所有资产
     const { data: assets, error } = await client
       .from('assets')
       .select('token_symbol, balance')
@@ -423,7 +631,6 @@ router.get('/balance', async (req: Request, res: Response) => {
 
     if (error) throw error;
 
-    // 整理余额数据
     const coinBalances: Record<string, string> = {};
     let usdtBalance = '0';
 
@@ -449,7 +656,7 @@ router.get('/balance', async (req: Request, res: Response) => {
 });
 
 /**
- * 统一交易接口（买入/卖出）
+ * 即时交易接口（市价单，保持兼容）
  * POST /api/v1/trade/execute
  * Body: { tradeType: 'buy'|'sell', baseCurrency: string, amount: number, price: number }
  */
@@ -470,19 +677,8 @@ router.post('/execute', async (req: Request, res: Response) => {
     const tradePrice = parseFloat(price);
     const client = getSupabaseClient();
 
-    // 获取交易对信息
-    const tradingPair = await getTradingPair(client, baseCurrency, 'USDT');
-    if (!tradingPair) {
-      return res.status(400).json(errorResponse('交易对不存在'));
-    }
-
-    if (!tradingPair.is_trading_enabled) {
-      return res.status(400).json(errorResponse('该交易对暂未开放交易'));
-    }
-
-    // 执行交易逻辑
+    // 即时交易：直接按当前价格成交
     if (tradeType === 'buy') {
-      // 买入
       const requiredUsdt = tradeAmount * tradePrice;
       const usdtBalance = await getAssetBalance(client, userId, 'USDT');
       
@@ -490,11 +686,7 @@ router.post('/execute', async (req: Request, res: Response) => {
         return res.status(400).json(errorResponse(`USDT余额不足，需要 ${requiredUsdt.toFixed(2)} USDT`));
       }
 
-      const success = await updateAssetBalance(client, userId, 'USDT', requiredUsdt, 'subtract');
-      if (!success) {
-        return res.status(400).json(errorResponse('扣款失败'));
-      }
-
+      await updateAssetBalance(client, userId, 'USDT', requiredUsdt, 'subtract');
       await updateAssetBalance(client, userId, baseCurrency, tradeAmount, 'add');
       await recordTransaction(client, userId, 'buy', baseCurrency, 'USDT', tradeAmount, tradePrice, requiredUsdt);
 
@@ -509,8 +701,7 @@ router.post('/execute', async (req: Request, res: Response) => {
           message: `成功买入 ${tradeAmount} ${baseCurrency}`,
         },
       });
-    } else if (tradeType === 'sell') {
-      // 卖出
+    } else {
       const symbolBalance = await getAssetBalance(client, userId, baseCurrency);
       
       if (symbolBalance < tradeAmount) {
@@ -518,12 +709,7 @@ router.post('/execute', async (req: Request, res: Response) => {
       }
 
       const receivedUsdt = tradeAmount * tradePrice;
-      const success = await updateAssetBalance(client, userId, baseCurrency, tradeAmount, 'subtract');
-      
-      if (!success) {
-        return res.status(400).json(errorResponse('扣款失败'));
-      }
-
+      await updateAssetBalance(client, userId, baseCurrency, tradeAmount, 'subtract');
       await updateAssetBalance(client, userId, 'USDT', receivedUsdt, 'add');
       await recordTransaction(client, userId, 'sell', baseCurrency, 'USDT', tradeAmount, tradePrice, receivedUsdt);
 
@@ -538,8 +724,6 @@ router.post('/execute', async (req: Request, res: Response) => {
           message: `成功卖出 ${tradeAmount} ${baseCurrency}，获得 ${receivedUsdt.toFixed(2)} USDT`,
         },
       });
-    } else {
-      return res.status(400).json(errorResponse('无效的交易类型'));
     }
   } catch (error) {
     console.error('交易失败:', error);

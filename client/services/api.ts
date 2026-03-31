@@ -678,7 +678,7 @@ export const tradeApi = {
     request<{ base_currency: string; quote_currency: string; isTradingEnabled: boolean; min_trade_amount: number }>(`/trade/config/${symbol}`),
 
   /**
-   * 执行交易（买入/卖出）
+   * 执行交易（买入/卖出）- 即时成交
    * POST /api/v1/trade/execute
    * Body: tradeType, baseCurrency, amount, price
    */
@@ -694,6 +694,49 @@ export const tradeApi = {
    */
   getHistory: (limit: number = 20, offset: number = 0) =>
     request<any[]>(`/trade/history?limit=${limit}&offset=${offset}`),
+
+  /**
+   * 创建限价挂单
+   * POST /api/v1/trade/order
+   * Body: orderType, baseCurrency, amount, price
+   */
+  createOrder: (data: { orderType: 'buy' | 'sell'; baseCurrency: string; amount: number; price: number }) =>
+    request<{ orderId: string; orderType: string; amount: number; price: number; matchedAmount: number; status: string; message: string }>('/trade/order', {
+      method: 'POST',
+      body: data,
+    }),
+
+  /**
+   * 取消挂单
+   * DELETE /api/v1/trade/order/:orderId
+   */
+  cancelOrder: (orderId: string) =>
+    request<{ refundAmount: number; refundCurrency: string }>(`/trade/order/${orderId}`, {
+      method: 'DELETE',
+    }),
+
+  /**
+   * 获取订单簿（买卖盘深度）
+   * GET /api/v1/trade/orderbook/:symbol
+   */
+  getOrderbook: (symbol: string, limit: number = 20) =>
+    request<{
+      symbol: string;
+      bids: { price: string; amount: number; count: number }[];
+      asks: { price: string; amount: number; count: number }[];
+    }>(`/trade/orderbook/${symbol}?limit=${limit}`),
+
+  /**
+   * 获取我的挂单
+   * GET /api/v1/trade/my-orders
+   */
+  getMyOrders: (symbol?: string, status?: string) => {
+    const params = new URLSearchParams();
+    if (symbol) params.append('symbol', symbol);
+    if (status) params.append('status', status);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return request<any[]>(`/trade/my-orders${query}`);
+  },
 };
 
 // ==================== 配置相关 API ====================

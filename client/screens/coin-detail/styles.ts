@@ -108,7 +108,238 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
       color: '#FFFFFF',
     },
-    // 交易历史区域
+    // Tab 切换
+    tabContainer: {
+      flexDirection: 'row',
+      paddingHorizontal: Spacing.lg,
+      marginBottom: Spacing.md,
+    },
+    tab: {
+      flex: 1,
+      paddingVertical: Spacing.sm,
+      alignItems: 'center',
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
+    },
+    tabActive: {
+      borderBottomColor: '#F59E0B',
+    },
+    tabText: {
+      fontSize: 14,
+      color: '#6B7280',
+    },
+    tabTextActive: {
+      color: '#F59E0B',
+      fontWeight: '600',
+    },
+    // 订单簿
+    orderbookContainer: {
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: Spacing.md,
+    },
+    orderbookHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: Spacing.sm,
+    },
+    orderbookTitle: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    orderbookRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 4,
+    },
+    orderbookPriceBuy: {
+      fontSize: 13,
+      color: '#22C55E',
+      fontWeight: '500',
+    },
+    orderbookPriceSell: {
+      fontSize: 13,
+      color: '#EF4444',
+      fontWeight: '500',
+    },
+    orderbookAmount: {
+      fontSize: 13,
+      color: '#9CA3AF',
+    },
+    orderbookBarContainer: {
+      position: 'absolute',
+      right: 0,
+      top: 0,
+      bottom: 0,
+      width: '50%',
+    },
+    orderbookBarBuy: {
+      position: 'absolute',
+      right: 0,
+      backgroundColor: 'rgba(34, 197, 94, 0.15)',
+      height: '100%',
+    },
+    orderbookBarSell: {
+      position: 'absolute',
+      right: 0,
+      backgroundColor: 'rgba(239, 68, 68, 0.15)',
+      height: '100%',
+    },
+    // 挂单表单
+    orderForm: {
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      backgroundColor: 'rgba(255,255,255,0.03)',
+      borderRadius: BorderRadius.lg,
+      marginHorizontal: Spacing.lg,
+      marginBottom: Spacing.md,
+    },
+    orderFormHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+    },
+    orderFormTitle: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    orderTypeToggle: {
+      flexDirection: 'row',
+      backgroundColor: 'rgba(255,255,255,0.1)',
+      borderRadius: BorderRadius.sm,
+    },
+    orderTypeBtn: {
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.sm,
+    },
+    orderTypeBtnActive: {
+      backgroundColor: '#F59E0B',
+    },
+    orderTypeText: {
+      fontSize: 13,
+      color: '#9CA3AF',
+    },
+    orderTypeTextActive: {
+      color: '#FFFFFF',
+      fontWeight: '600',
+    },
+    inputGroup: {
+      marginBottom: Spacing.sm,
+    },
+    inputLabel: {
+      fontSize: 12,
+      color: '#6B7280',
+      marginBottom: 4,
+    },
+    input: {
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderRadius: BorderRadius.sm,
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.sm,
+      fontSize: 16,
+      color: '#FFFFFF',
+    },
+    inputRow: {
+      flexDirection: 'row',
+      gap: Spacing.sm,
+    },
+    balanceInfo: {
+      fontSize: 12,
+      color: '#6B7280',
+      marginTop: 2,
+    },
+    submitBtn: {
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.md,
+      alignItems: 'center',
+      marginTop: Spacing.sm,
+    },
+    submitBtnBuy: {
+      backgroundColor: '#22C55E',
+    },
+    submitBtnSell: {
+      backgroundColor: '#EF4444',
+    },
+    submitBtnText: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    // 我的挂单
+    myOrdersSection: {
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: Spacing.xl,
+    },
+    myOrdersHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: Spacing.sm,
+    },
+    myOrdersTitle: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    myOrdersEmpty: {
+      alignItems: 'center',
+      paddingVertical: Spacing.xl,
+    },
+    myOrdersEmptyText: {
+      fontSize: 14,
+      color: '#6B7280',
+      marginTop: Spacing.sm,
+    },
+    myOrderItem: {
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      marginBottom: Spacing.sm,
+    },
+    myOrderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    myOrderLeft: {
+      flex: 1,
+    },
+    myOrderType: {
+      fontSize: 12,
+      fontWeight: '600',
+      marginBottom: 2,
+    },
+    myOrderAmount: {
+      fontSize: 14,
+      color: '#FFFFFF',
+    },
+    myOrderRight: {
+      alignItems: 'flex-end',
+    },
+    myOrderPrice: {
+      fontSize: 14,
+      color: '#FFFFFF',
+    },
+    myOrderStatus: {
+      fontSize: 12,
+      color: '#6B7280',
+      marginTop: 2,
+    },
+    cancelBtn: {
+      marginTop: Spacing.xs,
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 2,
+      backgroundColor: 'rgba(239,68,68,0.2)',
+      borderRadius: 4,
+    },
+    cancelBtnText: {
+      fontSize: 12,
+      color: '#EF4444',
+    },
+    // 交易历史
     historySection: {
       paddingHorizontal: Spacing.lg,
       paddingBottom: Spacing.xl,
@@ -181,6 +412,16 @@ export const createStyles = (theme: Theme) => {
       fontSize: 11,
       color: '#6B7280',
       marginTop: 2,
+    },
+    // 订单簿深度条
+    depthBarContainer: {
+      position: 'relative',
+      marginBottom: 2,
+    },
+    depthBar: {
+      position: 'absolute',
+      height: 24,
+      opacity: 0.15,
     },
   });
 };
