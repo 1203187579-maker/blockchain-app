@@ -2063,4 +2063,112 @@ router.get('/chat-groups/stats', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 违禁词管理 ====================
+
+/**
+ * GET /api/v1/admin/banned-words
+ * 获取违禁词列表
+ */
+router.get('/banned-words', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('banned_words')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: (data || []).map((item: any) => ({
+        id: item.id,
+        word: item.word,
+        type: item.type,
+        replaceText: item.replace_text,
+        createdAt: item.created_at,
+      })),
+    });
+  } catch (error) {
+    console.error('Get banned words error:', error);
+    res.status(500).json({ success: false, message: '获取违禁词列表失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/banned-words
+ * 添加违禁词
+ */
+router.post('/banned-words', async (req: Request, res: Response) => {
+  try {
+    const { word, type = 'keyword', replaceText } = req.body;
+
+    if (!word) {
+      return res.status(400).json({ success: false, message: '违禁词不能为空' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 检查是否已存在
+    const { data: existing } = await client
+      .from('banned_words')
+      .select('id')
+      .eq('word', word)
+      .maybeSingle();
+
+    if (existing) {
+      return res.status(400).json({ success: false, message: '该违禁词已存在' });
+    }
+
+    const { data, error } = await client
+      .from('banned_words')
+      .insert({
+        word,
+        type,
+        replace_text: replaceText || null,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: {
+        id: data.id,
+        word: data.word,
+        type: data.type,
+        replaceText: data.replace_text,
+        createdAt: data.created_at,
+      },
+    });
+  } catch (error) {
+    console.error('Add banned word error:', error);
+    res.status(500).json({ success: false, message: '添加违禁词失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/admin/banned-words/:id
+ * 删除违禁词
+ */
+router.delete('/banned-words/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    const { error } = await client
+      .from('banned_words')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Delete banned word error:', error);
+    res.status(500).json({ success: false, message: '删除违禁词失败' });
+  }
+});
+
 export default router;

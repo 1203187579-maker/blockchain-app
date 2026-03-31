@@ -554,3 +554,17 @@ export const privateMessages = pgTable("private_messages", {
 	index("private_messages_receiver_id_idx").on(table.receiver_id),
 	index("private_messages_created_at_idx").on(table.created_at),
 ]);
+
+// ==================== 违禁词管理 ====================
+
+// 违禁词表
+export const bannedWords = pgTable("banned_words", {
+	id: serial("id").primaryKey(),
+	word: varchar("word", { length: 200 }).notNull(),
+	type: varchar("type", { length: 20 }).default("keyword").notNull(), // keyword, regex, sensitive
+	replace_text: varchar("replace_text", { length: 100 }), // 替换文本
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("banned_words_word_idx").on(table.word),
+	index("banned_words_type_idx").on(table.type),
+]);
