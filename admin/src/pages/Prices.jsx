@@ -1,7 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Input, Result, Spin } from 'antd';
-import { EditOutlined, RiseOutlined, FallOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+  Table, Card, Space, Button, Modal, Form, InputNumber, message, Row, Col,
+  Statistic, Input, Result, Spin, Tabs, Divider, Typography, Tag, Tooltip
+} from 'antd';
+import {
+  EditOutlined, RiseOutlined, FallOutlined, ReloadOutlined,
+  LineChartOutlined, HistoryOutlined, SettingOutlined, PlusOutlined
+} from '@ant-design/icons';
 import * as api from '../utils/api';
+
+const { Title, Text } = Typography;
+const { TabPane } = Tabs;
 
 export default function Prices() {
   const [loading, setLoading] = useState(true);
@@ -11,19 +20,50 @@ export default function Prices() {
   const [currentPrice, setCurrentPrice] = useState(null);
   const [form] = Form.useForm();
 
+  // ARA价格管理
+  const [araPrice, setAraPrice] = useState(null);
+  const [araHistory, setAraHistory] = useState([]);
+  const [araForm] = Form.useForm();
+  const [araModalVisible, setAraModalVisible] = useState(false);
+
+  // K线生成
+  const [klineForm] = Form.useForm();
+  const [klineModalVisible, setKlineModalVisible] = useState(false);
+  const [pairs, setPairs] = useState([]);
+
   useEffect(() => {
-    fetchPrices();
+    fetchData();
   }, []);
 
-  const fetchPrices = async () => {
+  const fetchData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.getTokenPrices();
-      if (res && res.data) {
-        setPrices(res.data);
+      const [pricesRes, pairsRes] = await Promise.all([
+        api.getTokenPrices(),
+        api.getMarketPairs().catch(() => ({ data: [] })),
+      ]);
+      
+      if (pricesRes && pricesRes.data) {
+        setPrices(pricesRes.data);
+        const ara = pricesRes.data.find(p => p.symbol === 'ARA');
+        setAraPrice(ara);
       } else {
         setPrices([]);
+      }
+      
+      if (pairsRes && pairsRes.data) {
+        setPairs(pairsRes.data);
+      }
+      
+      // 获取ARA价格历史
+      try {
+        const historyRes = await api.getAraPriceHistory(20);
+        if (historyRes && historyRes.data) {
+          setAraHistory(historyRes.data);
+        }
+      } catch (err) {
+        console.log('ARA历史加载失败:', err);
       }
     } catch (err) {
       console.error('Failed to fetch prices:', err);
@@ -47,9 +87,43 @@ export default function Prices() {
       await api.updateTokenPrice(currentPrice.symbol, values);
       message.success('价格更新成功');
       setEditVisible(false);
-      fetchPrices();
+      fetchData();
     } catch (err) {
       message.error('更新失败');
+    }
+  };
+
+  // ARA价格调整
+  const handleAraPriceSubmit = async (values) => {
+    try {
+      const res = await api.updateAraPrice(values.price, values.reason, 'manual');
+      if (res && res.success) {
+        message.success(`ARA价格已更新: $${res.data.newPrice}`);
+        setAraModalVisible(false);
+        araForm.resetFields();
+        fetchData();
+      }
+    } catch (err) {
+      message.error('价格调整失败');
+    }
+  };
+
+  // K线数据生成
+  const handleKlineGenerate = async (values) => {
+    try {
+      const res = await api.generateKlineData(
+        values.pairSymbol,
+        values.interval,
+        values.count || 100,
+        values.basePrice || 100
+      );
+      if (res && res.success) {
+        message.success(res.message || 'K线数据生成成功');
+        setKlineModalVisible(false);
+        klineForm.resetFields();
+      }
+    } catch (err) {
+      message.error('生成失败');
     }
   };
 
@@ -69,7 +143,7 @@ export default function Prices() {
         title="加载失败"
         subTitle={error}
         extra={
-          <Button type="primary" icon={<ReloadOutlined />} onClick={fetchPrices}>
+          <Button type="primary" icon={<ReloadOutlined />} onClick={fetchData}>
             重试
           </Button>
         }
@@ -83,14 +157,15 @@ export default function Prices() {
       'ETH': '#627EEA',
       'USDT': '#26A17B',
       'BNB': '#F0B90B',
+      'ARA': '#F59E0B',
       'PLATFORM': '#F59E0B',
     };
     return colors[symbol] || '#666';
   };
 
   const columns = [
-    { 
-      title: '代币', 
+    {
+      title: '代币',
       dataIndex: 'symbol',
       render: (symbol) => (
         <Space>
@@ -111,18 +186,18 @@ export default function Prices() {
         </Space>
       )
     },
-    { 
-      title: '名称', 
+    {
+      title: '名称',
       dataIndex: 'name',
       render: (v) => v || '-'
     },
-    { 
-      title: '当前价格', 
+    {
+      title: '当前价格',
       dataIndex: 'price',
       render: (price) => <span style={{ color: '#F59E0B', fontWeight: 'bold', fontSize: 16 }}>${price || 0}</span>
     },
-    { 
-      title: '24h涨跌', 
+    {
+      title: '24h涨跌',
       dataIndex: 'change24h',
       render: (change) => {
         const val = change || 0;
@@ -136,8 +211,8 @@ export default function Prices() {
         );
       }
     },
-    { 
-      title: '更新时间', 
+    {
+      title: '更新时间',
       dataIndex: 'updatedAt',
       width: 180,
       render: (v) => v || '-'
@@ -146,9 +221,9 @@ export default function Prices() {
       title: '操作',
       key: 'action',
       render: (_, record) => (
-        <Button 
-          type="link" 
-          size="small" 
+        <Button
+          type="link"
+          size="small"
           icon={<EditOutlined />}
           onClick={() => handleEdit(record)}
         >
@@ -158,66 +233,159 @@ export default function Prices() {
     },
   ];
 
+  // ARA历史表格列
+  const historyColumns = [
+    {
+      title: '时间',
+      dataIndex: 'created_at',
+      width: 180,
+      render: (v) => v ? new Date(v).toLocaleString() : '-',
+    },
+    {
+      title: '原价格',
+      dataIndex: 'old_price',
+      render: (v) => v ? `$${parseFloat(v).toFixed(4)}` : '-',
+    },
+    {
+      title: '新价格',
+      dataIndex: 'new_price',
+      render: (v) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>${v ? parseFloat(v).toFixed(4) : '-'}</span>,
+    },
+    {
+      title: '涨跌幅',
+      dataIndex: 'price_change_percent',
+      render: (v) => {
+        if (!v) return '-';
+        const val = parseFloat(v);
+        return (
+          <span style={{ color: val >= 0 ? '#52c41a' : '#ff4d4f' }}>
+            {val >= 0 ? '+' : ''}{val.toFixed(2)}%
+          </span>
+        );
+      },
+    },
+    {
+      title: '类型',
+      dataIndex: 'adjustment_type',
+      render: (v) => (
+        <Tag color={v === 'ai_auto' ? 'blue' : 'orange'}>
+          {v === 'ai_auto' ? 'AI调控' : '手动调整'}
+        </Tag>
+      ),
+    },
+    {
+      title: '原因',
+      dataIndex: 'reason',
+      render: (v) => v || '-',
+    },
+  ];
+
   return (
     <div>
-      <h2 style={{ marginBottom: 24 }}>📈 价格管理</h2>
-      
-      {prices.length > 0 && (
-        <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-          {prices.slice(0, 4).map((token, index) => (
-            <Col xs={24} sm={6} key={token.symbol || index}>
-              <Card style={{ borderRadius: 12 }} hoverable>
-                <Statistic
-                  title={
-                    <Space>
-                      <div style={{
-                        width: 24,
-                        height: 24,
-                        borderRadius: '50%',
-                        background: getSymbolColor(token.symbol),
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#fff',
-                        fontWeight: 'bold',
-                        fontSize: 10
-                      }}>
-                        {token.symbol ? token.symbol.slice(0, 2) : '??'}
-                      </div>
-                      {token.symbol || 'Unknown'}
-                    </Space>
-                  }
-                  value={token.price || 0}
-                  prefix="$"
-                  precision={2}
-                  valueStyle={{ color: '#F59E0B', fontWeight: 'bold' }}
-                  suffix={
-                    <span style={{ 
-                      fontSize: 14, 
-                      color: (token.change24h || 0) >= 0 ? '#52c41a' : '#ff4d4f',
-                      marginLeft: 8
-                    }}>
-                      {(token.change24h || 0) >= 0 ? '+' : ''}{token.change24h || 0}%
-                    </span>
-                  }
-                />
-              </Card>
-            </Col>
-          ))}
-        </Row>
-      )}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <Title level={3} style={{ margin: 0 }}>📈 行情管理</Title>
+        <Space>
+          <Button icon={<LineChartOutlined />} onClick={() => setKlineModalVisible(true)}>
+            生成K线数据
+          </Button>
+          <Button icon={<ReloadOutlined />} onClick={fetchData}>
+            刷新
+          </Button>
+        </Space>
+      </div>
 
-      <Card style={{ borderRadius: 12 }}>
-        <Table
-          columns={columns}
-          dataSource={prices}
-          rowKey="symbol"
-          loading={loading}
-          pagination={false}
-          locale={{ emptyText: '暂无数据' }}
-        />
-      </Card>
+      <Tabs defaultActiveKey="prices">
+        <TabPane tab="价格列表" key="prices">
+          {prices.length > 0 && (
+            <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+              {prices.slice(0, 4).map((token, index) => (
+                <Col xs={24} sm={6} key={token.symbol || index}>
+                  <Card style={{ borderRadius: 12 }} hoverable>
+                    <Statistic
+                      title={
+                        <Space>
+                          <div style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: '50%',
+                            background: getSymbolColor(token.symbol),
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#fff',
+                            fontWeight: 'bold',
+                            fontSize: 10
+                          }}>
+                            {token.symbol ? token.symbol.slice(0, 2) : '??'}
+                          </div>
+                          {token.symbol || 'Unknown'}
+                        </Space>
+                      }
+                      value={token.price || 0}
+                      prefix="$"
+                      precision={2}
+                      valueStyle={{ color: '#F59E0B', fontWeight: 'bold' }}
+                      suffix={
+                        <span style={{
+                          fontSize: 14,
+                          color: (token.change24h || 0) >= 0 ? '#52c41a' : '#ff4d4f',
+                          marginLeft: 8
+                        }}>
+                          {(token.change24h || 0) >= 0 ? '+' : ''}{token.change24h || 0}%
+                        </span>
+                      }
+                    />
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          )}
 
+          <Card style={{ borderRadius: 12 }}>
+            <Table
+              columns={columns}
+              dataSource={prices}
+              rowKey="symbol"
+              loading={loading}
+              pagination={false}
+              locale={{ emptyText: '暂无数据' }}
+            />
+          </Card>
+        </TabPane>
+
+        <TabPane tab="ARA价格调控" key="ara">
+          <Card style={{ borderRadius: 12, marginBottom: 24 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <Text type="secondary">当前ARA价格</Text>
+                <Title level={2} style={{ color: '#F59E0B', margin: 0 }}>
+                  ${araPrice?.price || '0.00'}
+                </Title>
+              </div>
+              <Button
+                type="primary"
+                icon={<EditOutlined />}
+                style={{ background: '#F59E0B', borderColor: '#F59E0B' }}
+                onClick={() => setAraModalVisible(true)}
+              >
+                调整价格
+              </Button>
+            </div>
+          </Card>
+
+          <Card title={<><HistoryOutlined /> 价格调整历史</>} style={{ borderRadius: 12 }}>
+            <Table
+              columns={historyColumns}
+              dataSource={araHistory}
+              rowKey="id"
+              pagination={{ pageSize: 10 }}
+              locale={{ emptyText: '暂无调整记录' }}
+            />
+          </Card>
+        </TabPane>
+      </Tabs>
+
+      {/* 编辑价格弹窗 */}
       <Modal
         title="💵 编辑价格"
         open={editVisible}
@@ -239,6 +407,72 @@ export default function Prices() {
               <Button onClick={() => setEditVisible(false)}>取消</Button>
               <Button type="primary" htmlType="submit" style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
                 保存
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* ARA价格调整弹窗 */}
+      <Modal
+        title="🎯 ARA价格调整"
+        open={araModalVisible}
+        onCancel={() => setAraModalVisible(false)}
+        footer={null}
+      >
+        <Form form={araForm} onFinish={handleAraPriceSubmit} layout="vertical">
+          <Form.Item label="当前价格">
+            <Input value={`$${araPrice?.price || '0.00'}`} disabled />
+          </Form.Item>
+          <Form.Item name="price" label="新价格($)" rules={[{ required: true }]}>
+            <InputNumber style={{ width: '100%' }} min={0} precision={8} />
+          </Form.Item>
+          <Form.Item name="reason" label="调整原因">
+            <Input.TextArea rows={3} placeholder="请输入调整原因（可选）" />
+          </Form.Item>
+          <Form.Item>
+            <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
+              <Button onClick={() => setAraModalVisible(false)}>取消</Button>
+              <Button type="primary" htmlType="submit" style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
+                确认调整
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* K线数据生成弹窗 */}
+      <Modal
+        title="📊 生成K线数据"
+        open={klineModalVisible}
+        onCancel={() => setKlineModalVisible(false)}
+        footer={null}
+      >
+        <Form form={klineForm} onFinish={handleKlineGenerate} layout="vertical" 
+          initialValues={{ interval: '1h', count: 100, basePrice: 100 }}>
+          <Form.Item name="pairSymbol" label="交易对" rules={[{ required: true }]}>
+            <Input placeholder="例如: ARA/USDT" />
+          </Form.Item>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="interval" label="时间周期">
+                <Input placeholder="1m, 5m, 15m, 1h, 4h, 1d" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="count" label="数据条数">
+                <InputNumber style={{ width: '100%' }} min={10} max={1000} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="basePrice" label="基准价格">
+            <InputNumber style={{ width: '100%' }} min={0} precision={8} />
+          </Form.Item>
+          <Form.Item>
+            <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
+              <Button onClick={() => setKlineModalVisible(false)}>取消</Button>
+              <Button type="primary" htmlType="submit" style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
+                生成数据
               </Button>
             </Space>
           </Form.Item>

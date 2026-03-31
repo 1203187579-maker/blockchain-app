@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, timestamp, boolean, integer, numeric, text, jsonb, index, uniqueIndex } from "drizzle-orm/pg-core"
+import { pgTable, serial, varchar, timestamp, boolean, integer, numeric, text, jsonb, index, uniqueIndex, bigint } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 // ==================== 系统表 ====================
@@ -260,11 +260,70 @@ export const tokenPrices = pgTable("token_prices", {
 	token_symbol: varchar("token_symbol", { length: 20 }).notNull().unique(),
 	price_usd: numeric("price_usd", { precision: 20, scale: 8 }).notNull(),
 	change_24h: numeric("change_24h", { precision: 10, scale: 4 }), // 24h涨跌幅
+	volume_24h: numeric("volume_24h", { precision: 20, scale: 2 }), // 24h成交量
+	high_24h: numeric("high_24h", { precision: 20, scale: 8 }), // 24h最高价
+	low_24h: numeric("low_24h", { precision: 20, scale: 8 }), // 24h最低价
+	market_cap: numeric("market_cap", { precision: 20, scale: 2 }), // 市值
+	circulating_supply: numeric("circulating_supply", { precision: 20, scale: 2 }), // 流通量
+	price_source: varchar("price_source", { length: 20 }).default("third_party"), // 价格来源
 	is_platform_token: boolean("is_platform_token").default(false).notNull(),
 	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	updated_at: timestamp("updated_at", { withTimezone: true }),
 }, (table) => [
 	uniqueIndex("token_prices_symbol_idx").on(table.token_symbol),
+]);
+
+// 交易对配置表
+export const tradingPairs = pgTable("trading_pairs", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	base_currency: varchar("base_currency", { length: 20 }).notNull(),
+	quote_currency: varchar("quote_currency", { length: 20 }).default("USDT").notNull(),
+	pair_symbol: varchar("pair_symbol", { length: 40 }).notNull().unique(),
+	price_source: varchar("price_source", { length: 20 }).default("third_party").notNull(), // third_party / manual / ai
+	is_active: boolean("is_active").default(true).notNull(),
+	min_trade_amount: numeric("min_trade_amount", { precision: 20, scale: 8 }).default("10"),
+	price_decimals: integer("price_decimals").default(4),
+	amount_decimals: integer("amount_decimals").default(2),
+	display_order: integer("display_order").default(0),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("trading_pairs_base_currency_idx").on(table.base_currency),
+	index("trading_pairs_is_active_idx").on(table.is_active),
+]);
+
+// K线数据表
+export const klines = pgTable("klines", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	pair_symbol: varchar("pair_symbol", { length: 40 }).notNull(),
+	interval: varchar("interval", { length: 10 }).notNull(), // 1m, 5m, 15m, 1h, 4h, 1d
+	open_time: bigint("open_time", { mode: "number" }).notNull(),
+	open_price: numeric("open_price", { precision: 20, scale: 8 }).notNull(),
+	high_price: numeric("high_price", { precision: 20, scale: 8 }).notNull(),
+	low_price: numeric("low_price", { precision: 20, scale: 8 }).notNull(),
+	close_price: numeric("close_price", { precision: 20, scale: 8 }).notNull(),
+	volume: numeric("volume", { precision: 20, scale: 8 }).default("0"),
+	quote_volume: numeric("quote_volume", { precision: 20, scale: 8 }).default("0"),
+	trades_count: integer("trades_count").default(0),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+	index("klines_pair_interval_time_idx").on(table.pair_symbol, table.interval, table.open_time),
+]);
+
+// ARA价格调控记录表
+export const araPriceAdjustments = pgTable("ara_price_adjustments", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	old_price: numeric("old_price", { precision: 20, scale: 8 }).notNull(),
+	new_price: numeric("new_price", { precision: 20, scale: 8 }).notNull(),
+	price_change_percent: numeric("price_change_percent", { precision: 10, scale: 4 }),
+	adjustment_type: varchar("adjustment_type", { length: 20 }).notNull(), // manual / ai_auto
+	reason: text("reason"),
+	ai_strategy: varchar("ai_strategy", { length: 50 }), // trend_follow, mean_revert, volatility
+	target_kline_pattern: varchar("target_kline_pattern", { length: 50 }),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	created_by: varchar("created_by", { length: 36 }),
+}, (table) => [
+	index("ara_price_adjustments_created_at_idx").on(table.created_at),
 ]);
 
 // 质押配置表
