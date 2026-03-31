@@ -106,6 +106,13 @@ export interface StakeRecord {
   total_reward: string;
 }
 
+export interface RewardRecord {
+  id: string;
+  amount: string;
+  rewardDate: string;
+  claimedAt: string;
+}
+
 export interface C2COrder {
   id: string;
   buyer_id: string;
@@ -443,6 +450,16 @@ export const stakeApi = {
    */
   getPendingRewards: () =>
     request<{ total: string }>('/stake/my-stakes'),
+
+  /**
+   * 获取收益领取记录
+   * GET /api/v1/stake/reward-records
+   * Query: page, pageSize
+   */
+  getRewardRecords: (page: number = 1, pageSize: number = 20) =>
+    request<{ records: RewardRecord[]; total: number; totalClaimed: string; page: number; pageSize: number }>(
+      `/stake/reward-records?page=${page}&pageSize=${pageSize}`
+    ),
 };
 
 // ==================== C2C交易相关 API ====================

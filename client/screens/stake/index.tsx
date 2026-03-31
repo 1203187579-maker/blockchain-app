@@ -258,14 +258,20 @@ export default function StakeScreen() {
                 质押总额
               </ThemedText>
             </View>
-            <View style={styles.statItem}>
+            <TouchableOpacity 
+              style={styles.statItem} 
+              onPress={() => router.push('/rewards')}
+            >
               <ThemedText variant="stat" style={[styles.statValue, { color: '#F59E0B' }]}>
                 +{totalRewards.toFixed(2)}
               </ThemedText>
-              <ThemedText variant="caption" style={styles.statLabel}>
-                累计收益
-              </ThemedText>
-            </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <ThemedText variant="caption" style={styles.statLabel}>
+                  累计收益
+                </ThemedText>
+                <FontAwesome6 name="chevron-right" size={10} color="#6B7280" style={{ marginLeft: 4 }} />
+              </View>
+            </TouchableOpacity>
           </View>
         </View>
 

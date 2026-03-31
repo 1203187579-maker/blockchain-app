@@ -637,4 +637,75 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
   }
 }
 
+/**
+ * 获取收益记录
+ * GET /api/v1/stake/reward-records
+ * Headers: Authorization: Bearer <token>
+ * Query: page, pageSize
+ */
+router.get('/reward-records', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { page = 1, pageSize = 20 } = req.query;
+    const offset = (Number(page) - 1) * Number(pageSize);
+
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取收益记录（只返回已领取的）
+    const { data: rewards, error, count } = await client
+      .from('stake_rewards')
+      .select('*', { count: 'exact' })
+      .eq('user_id', session.user_id)
+      .eq('status', 'claimed')
+      .order('claimed_at', { ascending: false })
+      .range(offset, offset + Number(pageSize) - 1);
+
+    if (error) throw error;
+
+    // 计算总收益
+    const { data: allRewards } = await client
+      .from('stake_rewards')
+      .select('amount')
+      .eq('user_id', session.user_id)
+      .eq('status', 'claimed');
+
+    const totalClaimed = (allRewards || []).reduce(
+      (sum: number, r: any) => sum + parseFloat(r.amount || '0'), 0
+    );
+
+    res.json(successResponse({
+      records: (rewards || []).map((r: any) => ({
+        id: r.id,
+        amount: r.amount,
+        rewardDate: r.reward_date,
+        claimedAt: r.claimed_at,
+      })),
+      total: count || 0,
+      totalClaimed: totalClaimed.toFixed(8),
+      page: Number(page),
+      pageSize: Number(pageSize),
+    }));
+  } catch (error: any) {
+    console.error('Get reward records error:', error);
+    res.status(500).json(errorResponse(error.message || '获取收益记录失败'));
+  }
+});
+
 export default router;

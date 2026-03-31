@@ -39,6 +39,7 @@ export default function RootLayout() {
             <Stack.Screen name="group-settings/[groupId]" />
             <Stack.Screen name="red-packet/send" />
             <Stack.Screen name="discover" />
+            <Stack.Screen name="rewards" />
           </Stack>
           <Toast />
         </GestureHandlerRootView>
