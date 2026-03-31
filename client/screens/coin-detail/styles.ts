@@ -241,6 +241,23 @@ export const createStyles = (theme: Theme) => {
       color: '#6B7280',
       marginBottom: 4,
     },
+    inputLabelRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    maxBtn: {
+      backgroundColor: 'rgba(245, 158, 11, 0.2)',
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 4,
+    },
+    maxBtnText: {
+      fontSize: 11,
+      color: '#F59E0B',
+      fontWeight: '600',
+    },
     input: {
       backgroundColor: 'rgba(255,255,255,0.05)',
       borderRadius: BorderRadius.sm,

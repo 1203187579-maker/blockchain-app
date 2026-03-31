@@ -537,7 +537,26 @@ export default function CoinDetailScreen() {
           
           <View style={styles.inputRow}>
             <View style={[styles.inputGroup, { flex: 1 }]}>
-              <Text style={styles.inputLabel}>数量 ({symbol})</Text>
+              <View style={styles.inputLabelRow}>
+                <Text style={styles.inputLabel}>数量 ({symbol})</Text>
+                <TouchableOpacity 
+                  style={styles.maxBtn}
+                  onPress={() => {
+                    if (orderType === 'buy') {
+                      // 买入时，根据 USDT 余额计算可买数量
+                      const price = parseFloat(orderPrice) || 0;
+                      if (price > 0) {
+                        setOrderAmount((usdtBalance / price).toFixed(6));
+                      }
+                    } else {
+                      // 卖出时，填入代币余额
+                      setOrderAmount(coinBalance.toFixed(6));
+                    }
+                  }}
+                >
+                  <Text style={styles.maxBtnText}>全部</Text>
+                </TouchableOpacity>
+              </View>
               <TextInput
                 style={styles.input}
                 value={orderAmount}
