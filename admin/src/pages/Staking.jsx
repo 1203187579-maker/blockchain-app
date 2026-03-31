@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Tooltip, Alert, Divider, Input } from 'antd';
+import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Tooltip, Alert, Divider, Input, Switch } from 'antd';
 import { LockOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, PlusOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
@@ -48,6 +48,7 @@ export default function Staking() {
     form.setFieldsValue({
       daily_rate: record.daily_rate ? (record.daily_rate * 100) : 0,
       minAmount: record.minAmount,
+      accumulate_rewards: record.accumulate_rewards !== false, // 默认累计
     });
     
     // 灵活质押设置收益配置
@@ -95,6 +96,7 @@ export default function Staking() {
       const dataToSave = {
         daily_rate: values.daily_rate / 100,
         minAmount: values.minAmount,
+        accumulate_rewards: values.accumulate_rewards,
       };
       
       // 灵活质押保存收益配置
@@ -194,11 +196,15 @@ export default function Staking() {
             <p><strong>灵活质押收益规则：</strong>可自定义循环周期，每天收益率可单独配置</p>
             <p style={{ color: '#10B981' }}>默认：第1天 0.6% → 第2天 0.7% → ... → 第10天 1.5%，第11天重新循环</p>
             <p style={{ marginTop: 12 }}><strong>定期质押：</strong>固定日利率，到期自动结算</p>
-            <p><strong>质押记录状态说明：</strong></p>
+            <p style={{ marginTop: 12 }}><strong>收益累计规则：</strong></p>
             <ul style={{ margin: '8px 0', paddingLeft: 20 }}>
-              <li><Tag color="blue">质押中</Tag> - 用户资产已锁定，正在计息</li>
-              <li><Tag color="green">已完成</Tag> - 质押到期，收益已结算，待用户提取</li>
-              <li><Tag color="orange">已提取</Tag> - 用户已提取本金和收益</li>
+              <li><Tag color="green">累计</Tag> - 收益会一直累计，用户可随时领取</li>
+              <li><Tag color="orange">不累计</Tag> - 收益24小时不领取则失效（刺激用户每日登录）</li>
+            </ul>
+            <p style={{ marginTop: 12 }}><strong>收益生成规则：</strong></p>
+            <ul style={{ margin: '8px 0', paddingLeft: 20 }}>
+              <li>质押满24小时后开始生成收益</li>
+              <li>收益在用户查询或领取时实时计算</li>
             </ul>
           </div>
         }
@@ -321,6 +327,17 @@ export default function Staking() {
               title: '最小金额', 
               dataIndex: 'minAmount', 
               render: (v) => `${v} USDT` 
+            },
+            { 
+              title: '收益累计', 
+              dataIndex: 'accumulate_rewards',
+              render: (v) => (
+                <Tooltip title={v ? '收益会一直累计，用户可随时领取' : '收益24小时不领取则失效'}>
+                  <Tag color={v ? 'green' : 'orange'}>
+                    {v ? '累计' : '不累计'}
+                  </Tag>
+                </Tooltip>
+              )
             },
             { 
               title: '参与人数', 
@@ -490,6 +507,26 @@ export default function Staking() {
           >
             <InputNumber style={{ width: '100%' }} min={0} precision={2} />
           </Form.Item>
+          
+          {/* 收益累计开关 */}
+          <Form.Item 
+            name="accumulate_rewards" 
+            label="收益累计" 
+            valuePropName="checked"
+            extra={
+              <div style={{ marginTop: 4 }}>
+                <span style={{ color: '#52c41a' }}>开启：</span>收益会一直累计，用户可随时领取
+                <br />
+                <span style={{ color: '#faad14' }}>关闭：</span>收益24小时不领取则失效，不累计
+              </div>
+            }
+          >
+            <Switch 
+              checkedChildren="累计" 
+              unCheckedChildren="不累计"
+            />
+          </Form.Item>
+          
           <Divider />
           <Form.Item style={{ marginBottom: 0 }}>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>

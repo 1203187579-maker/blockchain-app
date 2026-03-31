@@ -108,7 +108,8 @@ export const stakeRewards = pgTable("stake_rewards", {
 	stake_record_id: varchar("stake_record_id", { length: 36 }).notNull().references(() => stakeRecords.id),
 	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
 	reward_date: timestamp("reward_date", { withTimezone: true }).notNull(),
-	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, claimed
+	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, claimed, expired
+	expired_at: timestamp("expired_at", { withTimezone: true }), // 收益过期时间，24小时后失效
 	claimed_at: timestamp("claimed_at", { withTimezone: true }),
 	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
@@ -116,6 +117,7 @@ export const stakeRewards = pgTable("stake_rewards", {
 	index("stake_rewards_stake_record_id_idx").on(table.stake_record_id),
 	index("stake_rewards_status_idx").on(table.status),
 	index("stake_rewards_reward_date_idx").on(table.reward_date),
+	index("stake_rewards_expired_at_idx").on(table.expired_at),
 ]);
 
 // ==================== C2C交易相关 ====================
@@ -272,6 +274,7 @@ export const stakeConfig = pgTable("stake_config", {
 	daily_rate: numeric("daily_rate", { precision: 8, scale: 6 }).notNull(),
 	duration_days: integer("duration_days"), // 定期天数
 	min_amount: numeric("min_amount", { precision: 20, scale: 8 }).default("100").notNull(),
+	accumulate_rewards: boolean("accumulate_rewards").default(true).notNull(), // 是否累计收益：true=累计，false=24小时不领取则失效
 	is_active: boolean("is_active").default(true).notNull(),
 	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	updated_at: timestamp("updated_at", { withTimezone: true }),

@@ -967,7 +967,7 @@ router.get('/stakes/config', async (req: Request, res: Response) => {
 router.put('/stakes/config/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { daily_rate, minAmount, rate_config } = req.body;
+    const { daily_rate, minAmount, rate_config, accumulate_rewards } = req.body;
     const client = getSupabaseClient();
 
     const updateData: any = {
@@ -982,6 +982,9 @@ router.put('/stakes/config/:id', async (req: Request, res: Response) => {
     }
     if (rate_config !== undefined) {
       updateData.rate_config = rate_config;
+    }
+    if (accumulate_rewards !== undefined) {
+      updateData.accumulate_rewards = accumulate_rewards;
     }
 
     const { error } = await client

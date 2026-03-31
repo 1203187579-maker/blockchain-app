@@ -172,12 +172,14 @@ router.get('/my-stakes', async (req: Request, res: Response) => {
       return stake;
     });
 
-    // 获取待领取收益
+    // 获取待领取收益（只查询有效的，未过期的）
+    const now = new Date();
     const { data: pendingRewards } = await client
       .from('stake_rewards')
       .select('*')
       .eq('user_id', session.user_id)
-      .eq('status', 'pending');
+      .eq('status', 'pending')
+      .or(`expired_at.is.null,expired_at.gt.${now.toISOString()}`);
 
     const totalPendingReward = pendingRewards?.reduce(
       (sum, r) => sum + parseFloat(r.amount), 0
@@ -323,18 +325,22 @@ router.post('/create', async (req: Request, res: Response) => {
 
 /**
  * 计算并生成质押收益
- * 灵活质押：按配置的循环收益计算
- * 定期质押：按固定日利率计算
+ * 规则：
+ * 1. 质押满24小时后才开始生成收益（第一天不生成）
+ * 2. 每天的收益生成后，设置24小时过期时间
+ * 3. 如果配置为不累计（accumulate_rewards=false），过期收益会被标记为expired
  */
 async function calculateAndGenerateRewards(userId: string, client: any) {
-  // 获取灵活质押配置
-  const { data: flexibleConfig } = await client
+  const now = new Date();
+
+  // 获取所有质押配置，检查是否累计
+  const { data: allConfigs } = await client
     .from('stake_config')
-    .select('rate_config')
-    .eq('stake_type', 'flexible')
-    .eq('is_active', true)
-    .maybeSingle();
-  
+    .select('stake_type, rate_config, accumulate_rewards')
+    .eq('is_active', true);
+
+  // 获取灵活质押配置
+  const flexibleConfig = allConfigs?.find((c: any) => c.stake_type === 'flexible');
   const rateConfig = flexibleConfig?.rate_config || DEFAULT_FLEXIBLE_RATE_CONFIG;
 
   // 获取所有活跃的质押记录
@@ -346,37 +352,78 @@ async function calculateAndGenerateRewards(userId: string, client: any) {
 
   if (error || !activeStakes) return { totalNewReward: 0, rewards: [] };
 
+  // 先处理过期的收益（针对不累计的质押类型）
+  for (const stake of activeStakes) {
+    const stakeConfig = allConfigs?.find((c: any) => c.stake_type === stake.stake_type);
+    const accumulateRewards = stakeConfig?.accumulate_rewards ?? true;
+
+    // 如果不累计，标记过期的收益为 expired
+    if (!accumulateRewards) {
+      await client
+        .from('stake_rewards')
+        .update({ status: 'expired' })
+        .eq('user_id', userId)
+        .eq('stake_record_id', stake.id)
+        .eq('status', 'pending')
+        .lt('expired_at', now.toISOString());
+    }
+  }
+
   const rewards: any[] = [];
   let totalNewReward = 0;
-  const now = new Date();
 
   for (const stake of activeStakes) {
     const startDate = new Date(stake.start_date);
     const lastRewardDate = stake.last_reward_date ? new Date(stake.last_reward_date) : startDate;
-    
+
+    // 获取该质押类型的配置
+    const stakeConfig = allConfigs?.find((c: any) => c.stake_type === stake.stake_type);
+    const accumulateRewards = stakeConfig?.accumulate_rewards ?? true;
+
+    // 计算质押已经过去的小时数
+    const hoursSinceStart = (now.getTime() - startDate.getTime()) / (1000 * 60 * 60);
+
+    // 质押不满24小时，不生成收益
+    if (hoursSinceStart < 24) {
+      continue;
+    }
+
     // 计算需要生成收益的天数
+    // 从质押满24小时后开始计算（即第2天开始）
+    // lastRewardDay: 上次发放收益是第几天（0=质押当天，1=满24小时后的第一天）
     const lastRewardDay = Math.floor((lastRewardDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
+    // currentDay: 当前是第几天
     const currentDay = Math.floor((now.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
-    
-    // 从上次发收益的下一天开始计算
+
+    // 从上次发收益的下一天开始计算（满24小时后的天数）
+    // day=1 表示质押满24小时后的第一天
     for (let day = lastRewardDay + 1; day <= currentDay; day++) {
+      // day=0 是质押当天，不生成收益
+      if (day === 0) continue;
+
       let dailyRate: number;
-      
+
       if (stake.stake_type === 'flexible') {
-        // 灵活质押：从配置读取循环收益
-        dailyRate = getFlexibleDailyRate(day + 1, rateConfig);
+        // 灵活质押：从配置读取循环收益，day从1开始
+        dailyRate = getFlexibleDailyRate(day, rateConfig);
       } else {
         // 定期质押：固定利率
         dailyRate = parseFloat(stake.daily_rate) || 0.006;
       }
-      
+
       const stakeAmount = parseFloat(stake.amount);
       const dayReward = stakeAmount * dailyRate;
-      
+
       // 生成收益记录
       const rewardDate = new Date(startDate.getTime() + day * 24 * 60 * 60 * 1000);
       const rewardId = generateId();
-      
+
+      // 设置过期时间：收益生成后24小时
+      // 如果不累计，设置24小时后过期；如果累计，设置一个很远的过期时间
+      const expiredAt = accumulateRewards
+        ? new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000) // 累计模式：1年后过期（实际不会过期）
+        : new Date(now.getTime() + 24 * 60 * 60 * 1000); // 不累计模式：24小时后过期
+
       await client.from('stake_rewards').insert({
         id: rewardId,
         user_id: userId,
@@ -384,23 +431,26 @@ async function calculateAndGenerateRewards(userId: string, client: any) {
         amount: dayReward.toFixed(8),
         reward_date: rewardDate.toISOString(),
         status: 'pending',
+        expired_at: expiredAt.toISOString(),
       });
-      
+
       rewards.push({
         date: rewardDate.toISOString(),
         amount: dayReward.toFixed(8),
         rate: dailyRate * 100,
-        day: day + 1,
+        day: day,
+        expired_at: expiredAt.toISOString(),
+        accumulate: accumulateRewards,
       });
-      
+
       totalNewReward += dayReward;
     }
-    
+
     // 更新最后收益日期
     if (currentDay > lastRewardDay) {
       await client
         .from('stake_records')
-        .update({ 
+        .update({
           last_reward_date: now.toISOString(),
           updated_at: now.toISOString(),
         })
@@ -438,15 +488,17 @@ router.post('/claim-rewards', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
-    // 先计算并生成新的收益
+    // 先计算并生成新的收益（内部已处理过期逻辑）
     await calculateAndGenerateRewards(session.user_id, client);
 
-    // 获取所有待领取收益
+    // 获取所有有效的待领取收益（未过期的）
+    const now = new Date();
     const { data: pendingRewards, error: rewardsError } = await client
       .from('stake_rewards')
       .select('*')
       .eq('user_id', session.user_id)
-      .eq('status', 'pending');
+      .eq('status', 'pending')
+      .or(`expired_at.is.null,expired_at.gt.${now.toISOString()}`);
 
     if (rewardsError) throw rewardsError;
 
@@ -461,12 +513,11 @@ router.post('/claim-rewards', async (req: Request, res: Response) => {
     // 更新收益状态
     await client
       .from('stake_rewards')
-      .update({ 
+      .update({
         status: 'claimed',
         claimed_at: new Date().toISOString(),
       })
-      .eq('user_id', session.user_id)
-      .eq('status', 'pending');
+      .in('id', pendingRewards.map((r: any) => r.id));
 
     // 增加余额
     const { data: asset } = await client
