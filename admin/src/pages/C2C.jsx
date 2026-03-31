@@ -75,7 +75,7 @@ export default function C2C() {
   const fetchBuyOrders = async () => {
     setLoading(true);
     try {
-      const res = await api.getBuyOrders({ page, pageSize });
+      const res = await api.getBuyOrders({ page, pageSize, search: searchText });
       setBuyOrders(res.data?.list || []);
     } catch (error) {
       console.error('Failed to fetch buy orders:', error);

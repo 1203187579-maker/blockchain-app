@@ -1409,15 +1409,35 @@ router.get('/c2c/orders', async (req: Request, res: Response) => {
 // 购买订单
 router.get('/c2c/buy-orders', async (req: Request, res: Response) => {
   try {
-    const { page = 1, pageSize = 10 } = req.query;
+    const { page = 1, pageSize = 10, search } = req.query;
     const offset = (Number(page) - 1) * Number(pageSize);
     
     const client = getSupabaseClient();
     
-    // 简单查询，不使用JOIN
-    const { data, count, error } = await client
+    // 如果搜索字符串看起来像钱包地址，先查找对应的用户ID
+    let userIdsFilter: string[] | null = null;
+    if (search && String(search).toLowerCase().startsWith('0x')) {
+      const { data: walletData } = await client
+        .from('wallets')
+        .select('user_id')
+        .ilike('address', `%${search}%`);
+      userIdsFilter = (walletData || []).map((w: any) => w.user_id);
+    }
+    
+    let query = client
       .from('buy_orders')
-      .select('*', { count: 'exact' })
+      .select('*', { count: 'exact' });
+    
+    // 如果有钱包地址筛选
+    if (userIdsFilter !== null) {
+      if (userIdsFilter.length > 0) {
+        query = query.in('user_id', userIdsFilter);
+      } else {
+        query = query.eq('user_id', 'no_match_placeholder');
+      }
+    }
+    
+    const { data, count, error } = await query
       .order('created_at', { ascending: false })
       .range(offset, offset + Number(pageSize) - 1);
     
