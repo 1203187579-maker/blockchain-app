@@ -57,10 +57,10 @@ export const corsOptions = {
 
 // ==================== 速率限制 ====================
 
-// 通用 API 速率限制
+// 通用 API 速率限制（开发环境放宽限制）
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 分钟
-  max: 200, // 每个 IP 最多 200 次请求
+  max: process.env.NODE_ENV === 'production' ? 200 : 2000, // 生产环境 200 次，开发环境 2000 次
   message: {
     success: false,
     message: '请求过于频繁，请稍后再试',
