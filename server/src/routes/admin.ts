@@ -1052,7 +1052,7 @@ router.get('/wallets', async (req: Request, res: Response) => {
 // 资产管理
 router.get('/assets', async (req: Request, res: Response) => {
   try {
-    const { page = 1, pageSize = 10, search } = req.query;
+    const { page = 1, pageSize = 10, search, symbol } = req.query;
     const offset = (Number(page) - 1) * Number(pageSize);
     
     const client = getSupabaseClient();
@@ -1086,6 +1086,11 @@ router.get('/assets', async (req: Request, res: Response) => {
       } else {
         query = query.eq('user_id', 'no_match_placeholder');
       }
+    }
+    
+    // 如果有代币符号筛选
+    if (symbol) {
+      query = query.eq('token_symbol', symbol);
     }
     
     const { data, count, error } = await query

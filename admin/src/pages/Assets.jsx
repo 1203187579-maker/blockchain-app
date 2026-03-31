@@ -13,18 +13,19 @@ export default function Assets() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [searchText, setSearchText] = useState('');
+  const [symbolFilter, setSymbolFilter] = useState('');
   const [editVisible, setEditVisible] = useState(false);
   const [currentAsset, setCurrentAsset] = useState(null);
   const [form] = Form.useForm();
 
   useEffect(() => {
     fetchAssets();
-  }, [page, pageSize]);
+  }, [page, pageSize, symbolFilter]);
 
   const fetchAssets = async () => {
     setLoading(true);
     try {
-      const res = await api.getAssets({ page, pageSize, search: searchText });
+      const res = await api.getAssets({ page, pageSize, search: searchText, symbol: symbolFilter });
       setAssets(res.data?.list || []);
       setTotal(res.data?.total || 0);
     } catch (error) {
@@ -79,7 +80,7 @@ export default function Assets() {
       title: '代币', 
       dataIndex: 'symbol',
       render: (symbol) => {
-        const colors = { USDT: '#F59E0B', BNB: '#1890ff', ETH: '#722ed1' };
+        const colors = { USDT: '#F59E0B', ARA: '#FF6B35', BNB: '#1890ff', ETH: '#722ed1', BTC: '#F7931A' };
         return (
           <Tag color={colors[symbol] || 'blue'} style={{ fontWeight: 'bold' }}>
             {symbol}
@@ -130,7 +131,7 @@ export default function Assets() {
       <Card style={{ marginBottom: 16, borderRadius: 12 }}>
         <Space wrap>
           <Search
-            placeholder="搜索用户名"
+            placeholder="搜索钱包地址"
             allowClear
             style={{ width: 300 }}
             value={searchText}
@@ -138,10 +139,18 @@ export default function Assets() {
             onSearch={() => { setPage(1); fetchAssets(); }}
             enterButton={<SearchOutlined />}
           />
-          <Select style={{ width: 150 }} placeholder="代币筛选" allowClear>
+          <Select 
+            style={{ width: 150 }} 
+            placeholder="代币筛选" 
+            allowClear
+            value={symbolFilter}
+            onChange={(value) => { setSymbolFilter(value || ''); setPage(1); }}
+          >
             <Option value="USDT">USDT</Option>
+            <Option value="ARA">ARA</Option>
             <Option value="BNB">BNB</Option>
             <Option value="ETH">ETH</Option>
+            <Option value="BTC">BTC</Option>
           </Select>
           <Button type="primary" onClick={() => { setPage(1); fetchAssets(); }} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
             搜索
