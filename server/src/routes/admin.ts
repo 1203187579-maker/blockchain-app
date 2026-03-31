@@ -4734,4 +4734,117 @@ router.get('/referrals', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 等级配置管理 (S1-S6) ====================
+
+// 获取等级配置
+router.get('/level-config', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    
+    const { data, error } = await client
+      .from('level_config')
+      .select('*')
+      .order('min_team_stake', { ascending: true });
+    
+    if (error) throw error;
+    
+    res.json({
+      success: true,
+      data: {
+        levels: data || [],
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch level config:', error);
+    res.status(500).json({ success: false, message: '获取等级配置失败' });
+  }
+});
+
+// 更新等级配置
+router.put('/level-config/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { level_name, min_team_stake, big_zone_rate, small_zone_rate } = req.body;
+    const client = getSupabaseClient();
+    
+    const updateData: any = {
+      updated_at: new Date().toISOString(),
+    };
+    
+    if (level_name !== undefined) {
+      updateData.level_name = level_name;
+    }
+    if (min_team_stake !== undefined) {
+      updateData.min_team_stake = min_team_stake;
+    }
+    if (big_zone_rate !== undefined) {
+      updateData.big_zone_rate = big_zone_rate;
+    }
+    if (small_zone_rate !== undefined) {
+      updateData.small_zone_rate = small_zone_rate;
+    }
+    
+    const { error } = await client
+      .from('level_config')
+      .update(updateData)
+      .eq('id', id);
+    
+    if (error) throw error;
+    
+    res.json({ success: true, message: '更新成功' });
+  } catch (error) {
+    console.error('Failed to update level config:', error);
+    res.status(500).json({ success: false, message: '更新失败' });
+  }
+});
+
+// 创建等级配置
+router.post('/level-config', async (req: Request, res: Response) => {
+  try {
+    const { level_name, min_team_stake, big_zone_rate, small_zone_rate } = req.body;
+    const client = getSupabaseClient();
+    
+    if (!level_name || min_team_stake === undefined) {
+      return res.status(400).json({ success: false, message: '等级名称和团队质押额不能为空' });
+    }
+    
+    const { error } = await client
+      .from('level_config')
+      .insert({
+        id: generateId(),
+        level_name,
+        min_team_stake,
+        big_zone_rate: big_zone_rate || 0,
+        small_zone_rate: small_zone_rate || 0,
+      });
+    
+    if (error) throw error;
+    
+    res.json({ success: true, message: '创建成功' });
+  } catch (error) {
+    console.error('Failed to create level config:', error);
+    res.status(500).json({ success: false, message: '创建失败' });
+  }
+});
+
+// 删除等级配置
+router.delete('/level-config/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+    
+    const { error } = await client
+      .from('level_config')
+      .delete()
+      .eq('id', id);
+    
+    if (error) throw error;
+    
+    res.json({ success: true, message: '删除成功' });
+  } catch (error) {
+    console.error('Failed to delete level config:', error);
+    res.status(500).json({ success: false, message: '删除失败' });
+  }
+});
+
 export default router;

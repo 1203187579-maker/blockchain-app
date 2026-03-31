@@ -84,6 +84,15 @@ export const updateReferralMaxLevel = (maxLevel) =>
 export const batchUpdateReferralConfig = (data) => 
   api.post('/admin/referral-config/batch', data);
 
+// 等级配置管理 (S1-S6)
+export const getLevelConfig = () => api.get('/admin/level-config');
+export const updateLevelConfig = (id, data) => 
+  api.put(`/admin/level-config/${id}`, data);
+export const createLevelConfig = (data) => 
+  api.post('/admin/level-config', data);
+export const deleteLevelConfig = (id) => 
+  api.delete(`/admin/level-config/${id}`);
+
 // 系统配置
 export const getSystemConfig = () => api.get('/admin/config');
 export const updateSystemConfig = (key, value) => 
