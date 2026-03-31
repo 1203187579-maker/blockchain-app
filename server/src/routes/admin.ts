@@ -1346,7 +1346,7 @@ router.get('/stakes/config', async (req: Request, res: Response) => {
 router.put('/stakes/config/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { daily_rate, minAmount, rate_config, accumulate_rewards } = req.body;
+    const { daily_rate, minAmount, rate_config, accumulate_rewards, is_active } = req.body;
     const client = getSupabaseClient();
 
     const updateData: any = {
@@ -1365,6 +1365,9 @@ router.put('/stakes/config/:id', async (req: Request, res: Response) => {
     if (accumulate_rewards !== undefined) {
       updateData.accumulate_rewards = accumulate_rewards;
     }
+    if (is_active !== undefined) {
+      updateData.is_active = is_active;
+    }
 
     const { error } = await client
       .from('stake_config')
@@ -1377,6 +1380,49 @@ router.put('/stakes/config/:id', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Failed to update stake config:', error);
     res.status(500).json({ success: false, message: '更新失败' });
+  }
+});
+
+// 创建质押配置
+router.post('/stakes/config', async (req: Request, res: Response) => {
+  try {
+    const { stake_type, duration_days, daily_rate, min_amount, rate_config, accumulate_rewards } = req.body;
+    const client = getSupabaseClient();
+
+    if (!stake_type) {
+      return res.status(400).json({ success: false, message: '质押类型不能为空' });
+    }
+
+    // 检查是否已存在
+    const { data: existing } = await client
+      .from('stake_config')
+      .select('id')
+      .eq('stake_type', stake_type)
+      .maybeSingle();
+
+    if (existing) {
+      return res.status(400).json({ success: false, message: '该质押类型已存在' });
+    }
+
+    const { error } = await client
+      .from('stake_config')
+      .insert({
+        id: generateId(),
+        stake_type,
+        duration_days: duration_days || null,
+        daily_rate: daily_rate || '0.006',
+        min_amount: min_amount || '100',
+        rate_config: rate_config || null,
+        accumulate_rewards: accumulate_rewards !== false,
+        is_active: true,
+      });
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '创建成功' });
+  } catch (error) {
+    console.error('Failed to create stake config:', error);
+    res.status(500).json({ success: false, message: '创建失败' });
   }
 });
 

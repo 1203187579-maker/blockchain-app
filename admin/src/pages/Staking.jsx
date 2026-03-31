@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Tooltip, Alert, Divider, Input, Switch } from 'antd';
-import { LockOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, PlusOutlined, MinusCircleOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Tooltip, Alert, Divider, Input, Switch, Select } from 'antd';
+import { LockOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, PlusOutlined, MinusCircleOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
+
+const { Option } = Select;
 
 export default function Staking() {
   const [loading, setLoading] = useState(true);
@@ -14,6 +16,23 @@ export default function Staking() {
   const [currentConfig, setCurrentConfig] = useState(null);
   const [form] = Form.useForm();
   const [rateConfig, setRateConfig] = useState([]);
+  
+  // 新增产品相关状态
+  const [addVisible, setAddVisible] = useState(false);
+  const [addForm] = Form.useForm();
+  const [addRateConfig, setAddRateConfig] = useState([
+    { day: 1, rate: 0.6 },
+    { day: 2, rate: 0.7 },
+    { day: 3, rate: 0.8 },
+    { day: 4, rate: 0.9 },
+    { day: 5, rate: 1.0 },
+    { day: 6, rate: 1.1 },
+    { day: 7, rate: 1.2 },
+    { day: 8, rate: 1.3 },
+    { day: 9, rate: 1.4 },
+    { day: 10, rate: 1.5 },
+  ]);
+  const [addLoading, setAddLoading] = useState(false);
 
   useEffect(() => {
     fetchRecords();
@@ -111,6 +130,87 @@ export default function Staking() {
     } catch (error) {
       message.error('更新失败');
     }
+  };
+
+  // 切换产品开关
+  const handleToggleActive = async (record, isActive) => {
+    try {
+      await api.updateStakeConfig(record.id, { is_active: isActive });
+      message.success(isActive ? '已开启' : '已关闭');
+      fetchConfig();
+    } catch (error) {
+      message.error('操作失败');
+    }
+  };
+
+  // 打开新增产品弹窗
+  const handleOpenAdd = () => {
+    addForm.resetFields();
+    addForm.setFieldsValue({
+      stake_type: 'flexible',
+      duration_days: undefined,
+      daily_rate: 0.8,
+      min_amount: 100,
+      accumulate_rewards: true,
+    });
+    setAddRateConfig([
+      { day: 1, rate: 0.6 },
+      { day: 2, rate: 0.7 },
+      { day: 3, rate: 0.8 },
+      { day: 4, rate: 0.9 },
+      { day: 5, rate: 1.0 },
+      { day: 6, rate: 1.1 },
+      { day: 7, rate: 1.2 },
+      { day: 8, rate: 1.3 },
+      { day: 9, rate: 1.4 },
+      { day: 10, rate: 1.5 },
+    ]);
+    setAddVisible(true);
+  };
+
+  // 处理新增产品
+  const handleAddSubmit = async (values) => {
+    setAddLoading(true);
+    try {
+      const dataToSave = {
+        stake_type: values.stake_type,
+        duration_days: values.stake_type === 'flexible' ? null : values.duration_days,
+        daily_rate: values.daily_rate / 100,
+        min_amount: values.min_amount,
+        accumulate_rewards: values.accumulate_rewards,
+      };
+      
+      // 灵活质押保存收益配置
+      if (values.stake_type === 'flexible' && addRateConfig.length > 0) {
+        dataToSave.rate_config = addRateConfig;
+      }
+      
+      await api.createStakeConfig(dataToSave);
+      message.success('产品创建成功');
+      setAddVisible(false);
+      fetchConfig();
+    } catch (error) {
+      message.error(error.message || '创建失败');
+    } finally {
+      setAddLoading(false);
+    }
+  };
+
+  // 新增产品的收益配置操作
+  const handleAddRateConfigChange = (index, field, value) => {
+    const newConfig = [...addRateConfig];
+    newConfig[index] = { ...newConfig[index], [field]: value };
+    setAddRateConfig(newConfig);
+  };
+
+  const handleAddNewRateDay = () => {
+    const lastDay = addRateConfig.length > 0 ? addRateConfig[addRateConfig.length - 1].day : 0;
+    setAddRateConfig([...addRateConfig, { day: lastDay + 1, rate: 0.5 }]);
+  };
+
+  const handleRemoveAddRateDay = (index) => {
+    const newConfig = addRateConfig.filter((_, i) => i !== index);
+    setAddRateConfig(newConfig);
   };
 
   // 计算统计数据
@@ -295,6 +395,11 @@ export default function Staking() {
             </Tooltip>
           </span>
         }
+        extra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenAdd} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
+            新增产品
+          </Button>
+        }
         style={{ marginBottom: 16, borderRadius: 12 }}
       >
         <Table
@@ -349,6 +454,18 @@ export default function Staking() {
                     {v ? '累计' : '不累计'}
                   </Tag>
                 </Tooltip>
+              )
+            },
+            { 
+              title: '状态', 
+              dataIndex: 'is_active',
+              render: (v, record) => (
+                <Switch
+                  checked={v}
+                  onChange={(checked) => handleToggleActive(record, checked)}
+                  checkedChildren={<CheckOutlined />}
+                  unCheckedChildren={<CloseOutlined />}
+                />
               )
             },
             { 
@@ -545,6 +662,176 @@ export default function Staking() {
               <Button onClick={() => setConfigVisible(false)}>取消</Button>
               <Button type="primary" htmlType="submit" style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
                 保存配置
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* 新增产品弹窗 */}
+      <Modal
+        title={<span style={{ fontSize: 18 }}>➕ 新增质押产品</span>}
+        open={addVisible}
+        onCancel={() => setAddVisible(false)}
+        footer={null}
+        width={700}
+      >
+        <Alert
+          message="新增产品后，前端将立即显示该质押选项"
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
+        <Form form={addForm} onFinish={handleAddSubmit} layout="vertical">
+          <Form.Item 
+            name="stake_type" 
+            label="质押类型" 
+            rules={[{ required: true, message: '请选择质押类型' }]}
+          >
+            <Select placeholder="选择质押类型">
+              <Option value="flexible">灵活质押</Option>
+              <Option value="fixed_180">180天定期</Option>
+              <Option value="fixed_360">360天定期</Option>
+            </Select>
+          </Form.Item>
+          
+          <Form.Item 
+            noStyle
+            shouldUpdate={(prevValues, currentValues) => prevValues.stake_type !== currentValues.stake_type}
+          >
+            {({ getFieldValue }) => {
+              const stakeType = getFieldValue('stake_type');
+              return stakeType && stakeType !== 'flexible' ? (
+                <Form.Item 
+                  name="duration_days" 
+                  label="质押天数" 
+                  rules={[{ required: true, message: '请输入质押天数' }]}
+                >
+                  <InputNumber style={{ width: '100%' }} min={1} placeholder="如：180" />
+                </Form.Item>
+              ) : null;
+            }}
+          </Form.Item>
+          
+          {/* 灵活质押收益配置 */}
+          <Form.Item 
+            noStyle
+            shouldUpdate={(prevValues, currentValues) => prevValues.stake_type !== currentValues.stake_type}
+          >
+            {({ getFieldValue }) => {
+              const stakeType = getFieldValue('stake_type');
+              return stakeType === 'flexible' ? (
+                <div style={{ marginBottom: 24 }}>
+                  <div style={{ marginBottom: 12, fontWeight: 500 }}>
+                    📈 循环收益配置
+                    <Tooltip title="设置每个周期的日收益率，质押天数超过周期后重新循环">
+                      <InfoCircleOutlined style={{ marginLeft: 8, fontSize: 12, color: '#999' }} />
+                    </Tooltip>
+                  </div>
+                  <div style={{ 
+                    background: '#f5f5f5', 
+                    borderRadius: 8, 
+                    padding: 16,
+                    maxHeight: 300,
+                    overflowY: 'auto'
+                  }}>
+                    {addRateConfig.map((item, index) => (
+                      <div key={index} style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        marginBottom: 8,
+                        gap: 12
+                      }}>
+                        <span style={{ width: 60, color: '#666' }}>第{item.day}天</span>
+                        <InputNumber
+                          value={item.rate}
+                          onChange={(v) => handleAddRateConfigChange(index, 'rate', v)}
+                          min={0}
+                          max={100}
+                          precision={1}
+                          style={{ width: 100 }}
+                        />
+                        <span style={{ color: '#666' }}>%</span>
+                        {addRateConfig.length > 1 && (
+                          <Button 
+                            type="text" 
+                            danger 
+                            icon={<MinusCircleOutlined />}
+                            onClick={() => handleRemoveAddRateDay(index)}
+                          />
+                        )}
+                      </div>
+                    ))}
+                    <Button 
+                      type="dashed" 
+                      icon={<PlusOutlined />} 
+                      onClick={handleAddNewRateDay}
+                      style={{ marginTop: 8, width: '100%' }}
+                    >
+                      添加天数
+                    </Button>
+                  </div>
+                  <div style={{ marginTop: 8, color: '#666', fontSize: 12 }}>
+                    循环周期：{addRateConfig.length}天 | 
+                    收益范围：{Math.min(...addRateConfig.map(r => r.rate))}% ~ {Math.max(...addRateConfig.map(r => r.rate))}%
+                  </div>
+                </div>
+              ) : null;
+            }}
+          </Form.Item>
+          
+          {/* 定期质押日利率 */}
+          <Form.Item 
+            noStyle
+            shouldUpdate={(prevValues, currentValues) => prevValues.stake_type !== currentValues.stake_type}
+          >
+            {({ getFieldValue }) => {
+              const stakeType = getFieldValue('stake_type');
+              return stakeType && stakeType !== 'flexible' ? (
+                <Form.Item 
+                  name="daily_rate" 
+                  label="日利率(%)" 
+                  rules={[{ required: true, message: '请输入日利率' }]}
+                  extra="例如：输入 1.2 表示日利率 1.2%"
+                >
+                  <InputNumber style={{ width: '100%' }} min={0} max={100} precision={2} />
+                </Form.Item>
+              ) : null;
+            }}
+          </Form.Item>
+          
+          <Form.Item 
+            name="min_amount" 
+            label="最小质押金额(USDT)" 
+            rules={[{ required: true, message: '请输入最小金额' }]}
+          >
+            <InputNumber style={{ width: '100%' }} min={0} precision={2} />
+          </Form.Item>
+          
+          <Form.Item 
+            name="accumulate_rewards" 
+            label="收益累计" 
+            valuePropName="checked"
+            extra={
+              <div style={{ marginTop: 4 }}>
+                <span style={{ color: '#52c41a' }}>开启：</span>收益会一直累计，用户可随时领取
+                <br />
+                <span style={{ color: '#faad14' }}>关闭：</span>收益24小时不领取则失效，不累计
+              </div>
+            }
+          >
+            <Switch 
+              checkedChildren="累计" 
+              unCheckedChildren="不累计"
+            />
+          </Form.Item>
+          
+          <Divider />
+          <Form.Item style={{ marginBottom: 0 }}>
+            <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
+              <Button onClick={() => setAddVisible(false)}>取消</Button>
+              <Button type="primary" htmlType="submit" loading={addLoading} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
+                创建产品
               </Button>
             </Space>
           </Form.Item>
