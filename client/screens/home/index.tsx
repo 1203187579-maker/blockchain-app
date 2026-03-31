@@ -357,7 +357,12 @@ export default function HomeScreen() {
             };
             
             return (
-              <View key={item.token_symbol} style={styles.marketCard}>
+              <TouchableOpacity 
+                key={item.token_symbol} 
+                style={styles.marketCard}
+                onPress={() => router.push('/coin-detail', { symbol: item.token_symbol })}
+                activeOpacity={0.7}
+              >
                 <View style={styles.marketRow}>
                   <View style={styles.marketLeft}>
                     <View style={styles.marketIcon}>
@@ -399,7 +404,7 @@ export default function HomeScreen() {
                     </ThemedText>
                   </View>
                 </View>
-              </View>
+              </TouchableOpacity>
             );
           }) : (
             <View style={styles.emptyTokenState}>
