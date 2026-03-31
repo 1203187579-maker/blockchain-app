@@ -13,16 +13,6 @@ export const createStyles = (theme: Theme) => {
       paddingBottom: Spacing['6xl'],
     },
     
-    // Header
-    header: {
-      marginBottom: Spacing.xl,
-    },
-    headerTitle: {
-      color: '#FFFFFF',
-      fontSize: 24,
-      fontWeight: '700',
-    },
-    
     // Asset Card (Orange gradient background)
     assetCard: {
       backgroundColor: '#F59E0B',

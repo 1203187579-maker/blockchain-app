@@ -198,13 +198,6 @@ export default function ProfileScreen() {
           />
         }
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <ThemedText variant="h3" style={styles.headerTitle}>
-            {t('nav.profile')}
-          </ThemedText>
-        </View>
-
         {/* Asset Card - Orange Background */}
         <TouchableOpacity 
           style={styles.assetCard}
