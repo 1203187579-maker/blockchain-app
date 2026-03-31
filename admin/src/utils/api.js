@@ -136,4 +136,10 @@ export const createTokenInfo = (data) =>
 export const getTradingPairs = () => api.get('/admin/trading-pairs');
 export const updateTradingPair = (id, data) => api.put(`/admin/trading-pairs/${id}`, data);
 
+// 代币管理
+export const getTokens = () => api.get('/admin/tokens');
+export const createToken = (data) => api.post('/admin/tokens', data);
+export const updateToken = (symbol, data) => api.put(`/admin/tokens/${symbol}`, data);
+export const deleteToken = (symbol) => api.delete(`/admin/tokens/${symbol}`);
+
 export default api;

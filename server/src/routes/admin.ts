@@ -4140,4 +4140,285 @@ router.put('/trading-pairs/:id', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 代币管理 ====================
+
+/**
+ * GET /api/v1/admin/tokens
+ * 获取所有代币信息（整合 token_prices + trading_pairs + token_info）
+ */
+router.get('/tokens', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    
+    // 获取价格
+    const { data: prices } = await client
+      .from('token_prices')
+      .select('*')
+      .order('token_symbol');
+    
+    // 获取交易对
+    const { data: pairs } = await client
+      .from('trading_pairs')
+      .select('*');
+    
+    // 获取代币信息
+    const { data: tokenInfo } = await client
+      .from('token_info')
+      .select('*');
+    
+    // 整合数据
+    const tokenMap = new Map();
+    
+    for (const p of prices || []) {
+      tokenMap.set(p.token_symbol, {
+        symbol: p.token_symbol,
+        price: p.price_usd,
+        change24h: p.change_24h,
+        isPlatformToken: p.is_platform_token,
+        priceSource: p.price_source,
+        updatedAt: p.updated_at,
+      });
+    }
+    
+    for (const pair of pairs || []) {
+      const existing = tokenMap.get(pair.base_currency) || { symbol: pair.base_currency };
+      tokenMap.set(pair.base_currency, {
+        ...existing,
+        pairId: pair.id,
+        pairSymbol: pair.pair_symbol,
+        isViewable: pair.is_viewable,
+        isTradingEnabled: pair.is_trading_enabled,
+        minTradeAmount: pair.min_trade_amount,
+        isActive: pair.is_active,
+      });
+    }
+    
+    for (const info of tokenInfo || []) {
+      const existing = tokenMap.get(info.token_symbol) || { symbol: info.token_symbol };
+      tokenMap.set(info.token_symbol, {
+        ...existing,
+        name: info.name,
+        description: info.description,
+        tokenInfoId: info.id,
+      });
+    }
+    
+    const tokens = Array.from(tokenMap.values());
+    
+    res.json({ success: true, data: tokens });
+  } catch (error) {
+    console.error('获取代币列表失败:', error);
+    res.status(500).json({ success: false, message: '获取代币列表失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/tokens
+ * 一键添加新代币（创建 token_prices + trading_pairs + token_info）
+ */
+router.post('/tokens', async (req: Request, res: Response) => {
+  try {
+    const { symbol, name, price, isViewable, isTradingEnabled, description } = req.body;
+    
+    if (!symbol) {
+      return res.status(400).json({ success: false, message: '代币符号不能为空' });
+    }
+    
+    const upperSymbol = symbol.toUpperCase();
+    const client = getSupabaseClient();
+    
+    // 检查是否已存在
+    const { data: existing } = await client
+      .from('token_prices')
+      .select('token_symbol')
+      .eq('token_symbol', upperSymbol)
+      .maybeSingle();
+    
+    if (existing) {
+      return res.status(400).json({ success: false, message: '该代币已存在' });
+    }
+    
+    // 1. 创建价格记录
+    await client
+      .from('token_prices')
+      .insert({
+        id: generateId(),
+        token_symbol: upperSymbol,
+        price_usd: price || '0',
+        change_24h: 0,
+        is_platform_token: true,
+        price_source: 'manual',
+        created_at: new Date().toISOString(),
+      });
+    
+    // 2. 创建交易对
+    await client
+      .from('trading_pairs')
+      .insert({
+        id: generateId(),
+        base_currency: upperSymbol,
+        quote_currency: 'USDT',
+        pair_symbol: `${upperSymbol}USDT`,
+        is_active: true,
+        is_trading_enabled: isTradingEnabled !== false,
+        is_viewable: isViewable !== false,
+        min_trade_amount: 1,
+        display_order: 99,
+        created_at: new Date().toISOString(),
+      });
+    
+    // 3. 创建代币信息
+    await client
+      .from('token_info')
+      .insert({
+        id: generateId(),
+        token_symbol: upperSymbol,
+        name: name || upperSymbol,
+        description: description || '',
+        features: [],
+        created_at: new Date().toISOString(),
+      });
+    
+    res.json({ 
+      success: true, 
+      message: `代币 ${upperSymbol} 创建成功`,
+      data: { symbol: upperSymbol }
+    });
+  } catch (error) {
+    console.error('创建代币失败:', error);
+    res.status(500).json({ success: false, message: '创建代币失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/admin/tokens/:symbol
+ * 一键删除代币（清理所有关联数据）
+ */
+router.delete('/tokens/:symbol', async (req: Request, res: Response) => {
+  try {
+    const { symbol } = req.params;
+    const upperSymbol = symbol.toUpperCase();
+    const client = getSupabaseClient();
+    
+    // 保护核心代币
+    const protectedTokens = ['USDT', 'BTC', 'ETH'];
+    if (protectedTokens.includes(upperSymbol)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: `${upperSymbol} 是核心代币，无法删除` 
+      });
+    }
+    
+    // 1. 删除用户资产
+    await client
+      .from('assets')
+      .delete()
+      .eq('token_symbol', upperSymbol);
+    
+    // 2. 删除交易订单
+    await client
+      .from('trade_orders')
+      .delete()
+      .eq('base_currency', upperSymbol);
+    
+    // 3. 删除交易历史
+    await client
+      .from('trade_history')
+      .delete()
+      .eq('base_currency', upperSymbol);
+    
+    // 4. 删除 C2C 订单
+    await client
+      .from('c2c_orders')
+      .delete()
+      .eq('token_symbol', upperSymbol);
+    
+    // 5. 删除 K线数据
+    await client
+      .from('klines')
+      .delete()
+      .eq('pair_symbol', `${upperSymbol}USDT`);
+    
+    // 6. 删除交易对
+    await client
+      .from('trading_pairs')
+      .delete()
+      .eq('base_currency', upperSymbol);
+    
+    // 7. 删除代币信息
+    await client
+      .from('token_info')
+      .delete()
+      .eq('token_symbol', upperSymbol);
+    
+    // 8. 删除价格记录
+    await client
+      .from('token_prices')
+      .delete()
+      .eq('token_symbol', upperSymbol);
+    
+    res.json({ 
+      success: true, 
+      message: `代币 ${upperSymbol} 及所有关联数据已删除` 
+    });
+  } catch (error) {
+    console.error('删除代币失败:', error);
+    res.status(500).json({ success: false, message: '删除代币失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/tokens/:symbol
+ * 更新代币信息
+ */
+router.put('/tokens/:symbol', async (req: Request, res: Response) => {
+  try {
+    const { symbol } = req.params;
+    const { price, name, description, isViewable, isTradingEnabled, minTradeAmount } = req.body;
+    const upperSymbol = symbol.toUpperCase();
+    const client = getSupabaseClient();
+    
+    // 更新价格
+    if (price !== undefined) {
+      await client
+        .from('token_prices')
+        .update({ 
+          price_usd: price,
+          updated_at: new Date().toISOString() 
+        })
+        .eq('token_symbol', upperSymbol);
+    }
+    
+    // 更新代币信息
+    if (name !== undefined || description !== undefined) {
+      await client
+        .from('token_info')
+        .update({
+          name,
+          description,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('token_symbol', upperSymbol);
+    }
+    
+    // 更新交易对配置
+    if (isViewable !== undefined || isTradingEnabled !== undefined || minTradeAmount !== undefined) {
+      const updateData: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (isViewable !== undefined) updateData.is_viewable = isViewable;
+      if (isTradingEnabled !== undefined) updateData.is_trading_enabled = isTradingEnabled;
+      if (minTradeAmount !== undefined) updateData.min_trade_amount = minTradeAmount;
+      
+      await client
+        .from('trading_pairs')
+        .update(updateData)
+        .eq('base_currency', upperSymbol);
+    }
+    
+    res.json({ success: true, message: '更新成功' });
+  } catch (error) {
+    console.error('更新代币失败:', error);
+    res.status(500).json({ success: false, message: '更新代币失败' });
+  }
+});
+
 export default router;
