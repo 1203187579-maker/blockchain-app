@@ -34,6 +34,10 @@ export default function BotTrading() {
   const [botConfigs, setBotConfigs] = useState([]);
   const [botOrders, setBotOrders] = useState([]);
   const [statsData, setStatsData] = useState(null);
+  const [tradeHistory, setTradeHistory] = useState([]);
+  const [tradeHistoryTotal, setTradeHistoryTotal] = useState(0);
+  const [tradeHistoryPage, setTradeHistoryPage] = useState(1);
+  const [traderTypeFilter, setTraderTypeFilter] = useState('all');
   
   // 弹窗状态
   const [configModalVisible, setConfigModalVisible] = useState(false);
@@ -64,6 +68,7 @@ export default function BotTrading() {
         fetchBotConfigs(),
         fetchStats(selectedSymbol),
         fetchBotOrders(),
+        fetchTradeHistory(selectedSymbol, 1, traderTypeFilter),
       ]);
     } finally {
       setLoading(false);
@@ -128,6 +133,31 @@ export default function BotTrading() {
       }
     } catch (err) {
       console.error('Fetch orders error:', err);
+    }
+  };
+
+  const fetchTradeHistory = async (symbol, page = 1, traderType = 'all') => {
+    try {
+      const token = localStorage.getItem('admin_token');
+      const params = new URLSearchParams({
+        symbol: symbol || selectedSymbol,
+        page: page.toString(),
+        pageSize: '20',
+      });
+      if (traderType !== 'all') {
+        params.append('traderType', traderType);
+      }
+      const res = await fetch(`${API_BASE}/trade-history?${params}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setTradeHistory(data.data?.list || []);
+        setTradeHistoryTotal(data.data?.total || 0);
+        setTradeHistoryPage(page);
+      }
+    } catch (err) {
+      console.error('Fetch trade history error:', err);
     }
   };
 
@@ -681,6 +711,120 @@ export default function BotTrading() {
             columns={orderColumns}
             rowKey="id"
             pagination={{ pageSize: 20 }}
+          />
+        </TabPane>
+
+        <TabPane
+          tab={<><HistoryOutlined /> 交易记录 <Badge count={tradeHistoryTotal} style={{ backgroundColor: '#52c41a' }} /></>}
+          key="tradeHistory"
+        >
+          <div style={{ marginBottom: 16 }}>
+            <Select
+              value={traderTypeFilter}
+              onChange={(value) => {
+                setTraderTypeFilter(value);
+                fetchTradeHistory(selectedSymbol, 1, value);
+              }}
+              style={{ width: 150 }}
+            >
+              <Option value="all">全部交易</Option>
+              <Option value="user">用户交易</Option>
+              <Option value="bot">机器人交易</Option>
+            </Select>
+          </div>
+          <Table
+            dataSource={tradeHistory}
+            columns={[
+              {
+                title: '时间',
+                dataIndex: 'createdAt',
+                key: 'createdAt',
+                width: 160,
+                render: (text) => new Date(text).toLocaleString('zh-CN'),
+              },
+              {
+                title: '交易者',
+                dataIndex: 'traderType',
+                key: 'traderType',
+                width: 100,
+                render: (type, record) => (
+                  <div>
+                    <Tag color={type === 'bot' ? 'purple' : 'blue'}>
+                      {type === 'bot' ? '机器人' : '用户'}
+                    </Tag>
+                    <div style={{ fontSize: 11, color: '#999', marginTop: 4 }}>
+                      {record.userNickname || record.userId?.slice(0, 8)}
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                title: '类型',
+                dataIndex: 'tradeType',
+                key: 'tradeType',
+                width: 80,
+                render: (type) => (
+                  <Tag color={type === 'buy' ? 'green' : 'red'}>
+                    {type === 'buy' ? '买入' : '卖出'}
+                  </Tag>
+                ),
+              },
+              {
+                title: '代币',
+                dataIndex: 'baseCurrency',
+                key: 'baseCurrency',
+                width: 80,
+                render: (text) => <Tag color="orange">{text}</Tag>,
+              },
+              {
+                title: '数量',
+                dataIndex: 'amount',
+                key: 'amount',
+                width: 100,
+                render: (value) => formatAmount(value),
+              },
+              {
+                title: '成交价',
+                dataIndex: 'price',
+                key: 'price',
+                width: 100,
+                render: (value) => <span style={{ color: '#F59E0B' }}>${value?.toFixed(4)}</span>,
+              },
+              {
+                title: '总额',
+                dataIndex: 'totalValue',
+                key: 'totalValue',
+                width: 100,
+                render: (value) => <span style={{ color: '#52c41a', fontWeight: 'bold' }}>${value?.toFixed(2)}</span>,
+              },
+              {
+                title: '手续费',
+                dataIndex: 'fee',
+                key: 'fee',
+                width: 80,
+                render: (value) => <span style={{ color: '#999' }}>{value?.toFixed(4)}</span>,
+              },
+              {
+                title: '状态',
+                dataIndex: 'status',
+                key: 'status',
+                width: 80,
+                render: (status) => (
+                  <Tag color={status === 'completed' ? 'green' : 'blue'}>
+                    {status === 'completed' ? '已完成' : status}
+                  </Tag>
+                ),
+              },
+            ]}
+            rowKey="id"
+            pagination={{
+              current: tradeHistoryPage,
+              pageSize: 20,
+              total: tradeHistoryTotal,
+              showSizeChanger: false,
+              showTotal: (total) => `共 ${total} 条记录`,
+              onChange: (page) => fetchTradeHistory(selectedSymbol, page, traderTypeFilter),
+            }}
           />
         </TabPane>
       </Tabs>

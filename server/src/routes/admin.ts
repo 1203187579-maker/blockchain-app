@@ -3061,6 +3061,80 @@ router.get('/bot-trading/stats', async (req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/v1/admin/bot-trading/trade-history
+ * 获取交易记录列表（区分用户和机器人）
+ * Query: symbol, traderType, page, pageSize
+ */
+router.get('/bot-trading/trade-history', async (req: Request, res: Response) => {
+  try {
+    const { symbol = 'ARA', traderType, page = 1, pageSize = 20 } = req.query;
+    const client = getSupabaseClient();
+    const offset = (Number(page) - 1) * Number(pageSize);
+    
+    let query = client
+      .from('trade_history')
+      .select('*', { count: 'exact' })
+      .eq('base_currency', symbol);
+    
+    // 按交易者类型筛选（通过 user_id 判断）
+    if (traderType === 'bot') {
+      query = query.eq('user_id', 'bot_trading_sys_001');
+    } else if (traderType === 'user') {
+      query = query.neq('user_id', 'bot_trading_sys_001');
+    }
+    
+    const { data: trades, count, error } = await query
+      .order('created_at', { ascending: false })
+      .range(offset, offset + Number(pageSize) - 1);
+    
+    if (error) throw error;
+    
+    // 获取用户信息
+    const userIds = [...new Set(trades?.map(t => t.user_id) || [])];
+    const { data: users } = await client
+      .from('users')
+      .select('id, nickname, phone')
+      .in('id', userIds);
+    
+    const userMap = new Map(users?.map(u => [u.id, u]) || []);
+    
+    // 格式化数据
+    const formattedTrades = trades?.map(trade => {
+      const isBot = trade.user_id === 'bot_trading_sys_001';
+      return {
+        id: trade.id,
+        userId: trade.user_id,
+        userNickname: userMap.get(trade.user_id)?.nickname || (isBot ? 'Trading Bot' : '-'),
+        userPhone: userMap.get(trade.user_id)?.phone || '-',
+        tradeType: trade.trade_type,
+        baseCurrency: trade.base_currency,
+        quoteCurrency: trade.quote_currency,
+        amount: parseFloat(trade.amount || '0'),
+        price: parseFloat(trade.price || '0'),
+        totalValue: parseFloat(trade.total_value || '0'),
+        fee: parseFloat(trade.fee || '0'),
+        status: trade.status,
+        traderType: isBot ? 'bot' : 'user',
+        createdAt: trade.created_at,
+      };
+    }) || [];
+    
+    res.json({
+      success: true,
+      data: {
+        list: formattedTrades,
+        total: count || 0,
+        page: Number(page),
+        pageSize: Number(pageSize),
+      },
+    });
+  } catch (error) {
+    console.error('Get trade history error:', error);
+    res.status(500).json({ success: false, message: '获取交易记录失败' });
+  }
+});
+
+/**
  * GET /api/v1/admin/bot-trading/config
  * 获取机器人交易配置列表
  */
