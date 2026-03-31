@@ -224,18 +224,22 @@ async function triggerMatching(
       // 获取当前价格统计数据
       const { data: currentPriceData } = await client
         .from('token_prices')
-        .select('high_24h, low_24h, volume_24h')
+        .select('high_24h, low_24h, volume_24h, open_24h')
         .eq('token_symbol', newOrder.base_currency)
         .maybeSingle();
       
       const currentHigh = currentPriceData?.high_24h ? parseFloat(currentPriceData.high_24h) : latestPrice;
       const currentLow = currentPriceData?.low_24h ? parseFloat(currentPriceData.low_24h) : latestPrice;
       const currentVolume = currentPriceData?.volume_24h ? parseFloat(currentPriceData.volume_24h) : 0;
+      const openPrice = currentPriceData?.open_24h ? parseFloat(currentPriceData.open_24h) : latestPrice;
       
       // 更新24h统计数据
       const newHigh = Math.max(currentHigh, latestPrice);
       const newLow = Math.min(currentLow, latestPrice);
       const newVolume = currentVolume + totalMatchedAmount;
+      
+      // 计算涨跌幅
+      const change24h = openPrice > 0 ? ((latestPrice - openPrice) / openPrice) * 100 : 0;
       
       // 更新 token_prices 表
       await client
@@ -245,11 +249,13 @@ async function triggerMatching(
           high_24h: newHigh.toFixed(8),
           low_24h: newLow.toFixed(8),
           volume_24h: newVolume.toFixed(8),
+          open_24h: openPrice.toFixed(8),
+          change_24h: change24h.toFixed(4),
           updated_at: new Date().toISOString(),
         })
         .eq('token_symbol', newOrder.base_currency);
 
-      console.log(`[Matching] 更新价格: ${newOrder.base_currency} = ${latestPrice.toFixed(4)}, 24h最高: ${newHigh.toFixed(4)}, 最低: ${newLow.toFixed(4)}, 成交量: ${newVolume.toFixed(2)}`);
+      console.log(`[Matching] 更新价格: ${newOrder.base_currency} = ${latestPrice.toFixed(4)}, 24h最高: ${newHigh.toFixed(4)}, 最低: ${newLow.toFixed(4)}, 成交量: ${newVolume.toFixed(2)}, 涨幅: ${change24h.toFixed(2)}%`);
     }
   }
 

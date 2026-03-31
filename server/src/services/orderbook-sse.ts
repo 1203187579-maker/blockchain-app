@@ -78,7 +78,7 @@ async function fetchOrderbookData(symbol: string, limit: number = 20) {
   // 获取24h统计数据
   const { data: priceData } = await client
     .from('token_prices')
-    .select('high_24h, low_24h, volume_24h, price_usd')
+    .select('high_24h, low_24h, volume_24h, price_usd, change_24h')
     .eq('token_symbol', symbol)
     .maybeSingle();
 
@@ -92,6 +92,7 @@ async function fetchOrderbookData(symbol: string, limit: number = 20) {
     high24h: priceData?.high_24h ? parseFloat(priceData.high_24h) : null,
     low24h: priceData?.low_24h ? parseFloat(priceData.low_24h) : null,
     volume24h: priceData?.volume_24h ? parseFloat(priceData.volume_24h) : null,
+    change24h: priceData?.change_24h ? parseFloat(priceData.change_24h) : null,
     timestamp: Date.now(),
   };
 }

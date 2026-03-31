@@ -424,14 +424,15 @@ export default function CoinDetailScreen() {
           setBids(data.bids);
           setAsks(data.asks);
         }
-        // 更新价格统计数据（24h最高、最低、成交量）
-        if (data.priceUsd || data.high24h || data.low24h || data.volume24h) {
+        // 更新价格统计数据（24h最高、最低、成交量、涨跌幅）
+        if (data.priceUsd || data.high24h || data.low24h || data.volume24h || data.change24h !== undefined) {
           setPriceData(prev => prev ? {
             ...prev,
             priceUsd: data.priceUsd?.toString() || prev.priceUsd,
             high24h: data.high24h?.toString() || prev.high24h,
             low24h: data.low24h?.toString() || prev.low24h,
             volume24h: data.volume24h?.toString() || prev.volume24h,
+            change24h: data.change24h !== undefined && data.change24h !== null ? data.change24h.toString() : prev.change24h,
           } : null);
         }
       } catch (error) {
