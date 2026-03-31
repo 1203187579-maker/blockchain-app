@@ -2,6 +2,14 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
+import {
+  securityHeaders,
+  corsOptions,
+  generalLimiter,
+  sensitiveLimiter,
+  sanitizeInput,
+  sqlInjectionGuard,
+} from "./middleware/security";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,10 +33,28 @@ import plazaRoutes from "./routes/plaza";
 const app = express();
 const port = process.env.PORT || 9091;
 
-// Middleware
-app.use(cors());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+// ==================== 安全中间件 ====================
+
+// 安全头设置
+app.use(securityHeaders);
+
+// CORS 配置
+app.use(cors(corsOptions));
+
+// 请求体解析
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
+
+// XSS 过滤
+app.use(sanitizeInput);
+
+// SQL 注入防护
+app.use(sqlInjectionGuard);
+
+// 通用速率限制（排除健康检查和静态资源）
+app.use('/api/v1', generalLimiter);
+
+// ==================== 静态资源 ====================
 
 // 管理后台静态文件服务
 app.use('/admin', express.static(path.join(__dirname, '../public/admin')));
@@ -38,17 +64,21 @@ app.get('/admin/*', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/admin/index.html'));
 });
 
-// 健康检查
+// ==================== API 路由 ====================
+
+// 健康检查（无需认证和速率限制）
 app.get('/api/v1/health', (req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// API 路由
+// 敏感操作路由添加额外速率限制
+app.use('/api/v1/wallets', sensitiveLimiter, walletRoutes);
+app.use('/api/v1/c2c', sensitiveLimiter, c2cRoutes);
+
+// 普通路由
 app.use('/api/v1/users', userRoutes);
-app.use('/api/v1/wallets', walletRoutes);
 app.use('/api/v1/assets', assetRoutes);
 app.use('/api/v1/stake', stakeRoutes);
-app.use('/api/v1/c2c', c2cRoutes);
 app.use('/api/v1/kyc', kycRoutes);
 app.use('/api/v1/referral', referralRoutes);
 app.use('/api/v1/prices', priceRoutes);
@@ -59,12 +89,32 @@ app.use('/api/v1/payment-info', paymentInfoRoutes);
 app.use('/api/v1/support', supportRoutes);
 app.use('/api/v1/plaza', plazaRoutes);
 
-// 错误处理中间件
-app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error('Error:', err.message);
-  res.status(500).json({ error: err.message || 'Internal Server Error' });
+// ==================== 错误处理 ====================
+
+// 404 处理
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: '接口不存在',
+    code: 'NOT_FOUND',
+  });
 });
+
+// 全局错误处理
+app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('Unhandled Error:', err.message);
+  console.error('Stack:', err.stack);
+  
+  res.status(500).json({
+    success: false,
+    message: process.env.NODE_ENV === 'production' ? '服务器内部错误' : err.message,
+    code: 'INTERNAL_ERROR',
+  });
+});
+
+// ==================== 启动服务 ====================
 
 app.listen(port, () => {
   console.log(`Server listening at http://localhost:${port}/`);
+  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
 });

@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
-import { createHash } from 'crypto';
 import { getSupabaseClient } from '../storage/database/supabase-client';
 import { 
   generateId, 
   generateReferralCode, 
   generateToken,
+  hashPassword,
+  verifyPassword,
   successResponse, 
   errorResponse 
 } from '../utils';
@@ -16,6 +17,7 @@ import {
   getAddressFromPrivateKey,
   encryptData,
 } from '../utils/wallet';
+import { authLimiter, auditMiddleware } from '../middleware/security';
 
 const router = Router();
 
@@ -363,7 +365,7 @@ router.post('/register', async (req: Request, res: Response) => {
     // 创建用户
     const userId = generateId();
     const userReferralCode = generateReferralCode();
-    const passwordHash = createHash('sha256').update(password).digest('hex');
+    const passwordHash = await hashPassword(password);
 
     const { error: userError } = await client
       .from('users')
@@ -415,7 +417,7 @@ router.post('/register', async (req: Request, res: Response) => {
  * POST /api/v1/users/login
  * Body: { phone, password }
  */
-router.post('/login', async (req: Request, res: Response) => {
+router.post('/login', authLimiter, auditMiddleware('USER_LOGIN', 'users'), async (req: Request, res: Response) => {
   try {
     const { phone, password } = req.body;
 
@@ -424,19 +426,31 @@ router.post('/login', async (req: Request, res: Response) => {
     }
 
     const client = getSupabaseClient();
-    const { createHash } = await import('crypto');
-    const passwordHash = createHash('sha256').update(password).digest('hex');
 
-    // 验证用户
+    // 查找用户
     const { data: user, error } = await client
       .from('users')
       .select('*')
       .eq('phone', phone)
-      .eq('password_hash', passwordHash)
       .maybeSingle();
 
     if (error || !user) {
       return res.status(401).json(errorResponse('手机号或密码错误'));
+    }
+
+    // 验证密码（支持 bcrypt 和旧的 SHA256 兼容）
+    const passwordValid = await verifyPassword(password, user.password_hash);
+    if (!passwordValid) {
+      return res.status(401).json(errorResponse('手机号或密码错误'));
+    }
+
+    // 如果是旧密码格式，自动升级为 bcrypt
+    if (user.password_hash && !user.password_hash.startsWith('$2')) {
+      const newHash = await hashPassword(password);
+      await client
+        .from('users')
+        .update({ password_hash: newHash })
+        .eq('id', user.id);
     }
 
     if (!user.is_active) {

@@ -1,4 +1,9 @@
 import { randomBytes, createHash } from 'crypto';
+import bcrypt from 'bcryptjs';
+import { getSupabaseClient } from '../storage/database/supabase-client';
+
+// bcrypt 盐值轮数（推荐 10-12）
+const BCRYPT_SALT_ROUNDS = 10;
 
 // 生成唯一ID
 export const generateId = (): string => {
@@ -15,14 +20,25 @@ export const generateReferralCode = (): string => {
   return code;
 };
 
-// 密码哈希
-export const hashPassword = (password: string): string => {
-  return createHash('sha256').update(password).digest('hex');
+// 密码哈希（使用 bcrypt）
+export const hashPassword = async (password: string): Promise<string> => {
+  return bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
 };
 
-// 验证密码
-export const verifyPassword = (password: string, hash: string): boolean => {
-  return hashPassword(password) === hash;
+// 验证密码（支持 bcrypt 和旧的 SHA256 兼容）
+export const verifyPassword = async (password: string, hash: string): Promise<boolean> => {
+  // 检测是否为 bcrypt 哈希（bcrypt 哈希以 $2a$ 或 $2b$ 开头）
+  if (hash.startsWith('$2a$') || hash.startsWith('$2b$')) {
+    return bcrypt.compare(password, hash);
+  }
+  // 兼容旧的 SHA256 哈希
+  const sha256Hash = createHash('sha256').update(password).digest('hex');
+  return sha256Hash === hash;
+};
+
+// 同步版本（用于向后兼容的简单验证）
+export const hashPasswordSync = (password: string): string => {
+  return createHash('sha256').update(password).digest('hex');
 };
 
 // 生成 Token
@@ -104,3 +120,36 @@ export const errorResponse = (message: string, code?: string) => ({
   code,
   timestamp: new Date().toISOString()
 });
+
+// 审计日志
+interface AuditLogInput {
+  user_id?: string;
+  action: string;
+  resource: string;
+  resource_id?: string;
+  ip?: string | string[];
+  user_agent?: string;
+  details?: any;
+  status: 'success' | 'failed';
+  error_message?: string;
+}
+
+export const auditLog = async (log: AuditLogInput) => {
+  try {
+    const client = getSupabaseClient();
+    const ip = Array.isArray(log.ip) ? log.ip[0] : log.ip || '';
+    await client.from('audit_logs').insert({
+      user_id: log.user_id,
+      action: log.action,
+      resource: log.resource,
+      resource_id: log.resource_id,
+      ip_address: ip,
+      user_agent: log.user_agent || '',
+      details: log.details,
+      status: log.status,
+      error_message: log.error_message,
+    });
+  } catch (error) {
+    console.error('Audit log error:', error);
+  }
+};

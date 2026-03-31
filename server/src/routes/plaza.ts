@@ -803,9 +803,18 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
       return res.status(401).json({ success: false, message: '未授权' });
     }
 
-    const { groupId } = req.params;
+    const groupIdParam = req.params.groupId;
+    const groupId: string = Array.isArray(groupIdParam) ? groupIdParam[0] : (groupIdParam || '');
     const { message: msgContent, messageType = 'text', extraData } = req.body;
-    const message: string = typeof msgContent === 'string' ? msgContent : String(msgContent || '');
+    // 确保 message 是字符串类型
+    let message: string;
+    if (typeof msgContent === 'string') {
+      message = msgContent;
+    } else if (Array.isArray(msgContent)) {
+      message = msgContent[0] || '';
+    } else {
+      message = String(msgContent || '');
+    }
 
     if (!message) {
       return res.status(400).json({ success: false, message: '消息内容不能为空' });
@@ -895,7 +904,7 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
 
     // 异步检查是否需要AI机器人回复
     if (message) {
-      checkAiBotResponse(groupId, message, client);
+      checkAiBotResponse(groupId, String(message), client);
     }
   } catch (error) {
     console.error('Send message error:', error);
@@ -904,10 +913,10 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
 });
 
 // AI机器人响应检查
-async function checkAiBotResponse(groupId: string, messageInput: string | string[], client: any) {
+async function checkAiBotResponse(groupId: string, messageInput: any, client: any) {
   try {
     // 确保 message 是字符串
-    const message = Array.isArray(messageInput) ? messageInput[0] || '' : messageInput;
+    const message = Array.isArray(messageInput) ? (messageInput[0] || '') : String(messageInput || '');
     if (!message) return;
     
     // 获取群内的AI机器人关联
@@ -938,7 +947,7 @@ async function checkAiBotResponse(groupId: string, messageInput: string | string
       let shouldRespond = false;
 
       // 1. 检查是否@了机器人名称
-      const botMentioned = mentions?.some(m => 
+      const botMentioned = mentions?.some((m: string) => 
         m.toLowerCase().includes(botData.name.toLowerCase())
       );
       if (botMentioned) shouldRespond = true;

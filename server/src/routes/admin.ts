@@ -1,18 +1,26 @@
 import express from 'express';
 import type { Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
 import { getSupabaseClient } from '../storage/database/supabase-client';
-import { successResponse, errorResponse, generateId } from '../utils';
+import { successResponse, errorResponse, generateId, verifyPassword, auditLog } from '../utils';
 import {
   derivePrivateKeyFromMnemonic,
   encryptData,
 } from '../utils/wallet';
+import { authLimiter, auditMiddleware } from '../middleware/security';
 
 const router = express.Router();
 
-// 管理员登录
-router.post('/login', async (req: Request, res: Response) => {
+// 管理员登录（添加速率限制和审计）
+router.post('/login', authLimiter, auditMiddleware('ADMIN_LOGIN', 'admin_users'), async (req: Request, res: Response) => {
   try {
     const { username, password } = req.body;
+    
+    // 输入验证
+    if (!username || !password) {
+      return res.status(400).json({ success: false, message: '用户名和密码不能为空' });
+    }
+    
     const client = getSupabaseClient();
     
     // 查询管理员账号
@@ -23,40 +31,151 @@ router.post('/login', async (req: Request, res: Response) => {
       .eq('is_active', true)
       .maybeSingle();
 
-    // 简化验证：密码为 admin123（实际应该使用bcrypt比对）
-    if (adminUser && password === 'admin123') {
-      // 生成token
-      const token = `admin_token_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-      
-      // 创建session记录
-      await client
-        .from('admin_sessions')
-        .insert({
-          id: `session_${Date.now()}`,
-          admin_id: adminUser.id,
-          token: token,
-          is_active: true,
-          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24小时有效期
-        });
-      
-      res.json({
-        success: true,
-        data: {
-          token: token,
-          admin: { 
-            id: adminUser.id, 
-            username: adminUser.username, 
-            role: adminUser.role,
-            nickname: adminUser.nickname 
-          }
-        }
-      });
-    } else {
-      res.json({ success: false, message: '用户名或密码错误' });
+    if (!adminUser) {
+      return res.status(401).json({ success: false, message: '用户名或密码错误' });
     }
+
+    // 验证密码（支持 bcrypt 哈希和 SHA256 向后兼容）
+    let passwordValid = false;
+    
+    if (adminUser.password_hash) {
+      // 检查是否为 bcrypt 格式（以 $2a$ 或 $2b$ 开头）
+      const isBcrypt = adminUser.password_hash.startsWith('$2a$') || 
+                        adminUser.password_hash.startsWith('$2b$');
+      
+      if (isBcrypt) {
+        // 使用 bcrypt 验证
+        passwordValid = await bcrypt.compare(password, adminUser.password_hash);
+      } else {
+        // 兼容旧的 SHA256 格式
+        const crypto = await import('crypto');
+        const sha256Hash = crypto.createHash('sha256').update(password).digest('hex');
+        passwordValid = sha256Hash === adminUser.password_hash;
+        
+        // 如果验证成功，自动升级为 bcrypt 哈希
+        if (passwordValid) {
+          const newHash = await bcrypt.hash(password, 10);
+          await client
+            .from('admin_users')
+            .update({ password_hash: newHash })
+            .eq('id', adminUser.id);
+        }
+      }
+    } else {
+      // 兼容明文密码（首次登录后自动升级为 bcrypt）
+      if (password === 'admin123') {
+        passwordValid = true;
+        const newHash = await bcrypt.hash(password, 10);
+        await client
+          .from('admin_users')
+          .update({ password_hash: newHash })
+          .eq('id', adminUser.id);
+      }
+    }
+
+    if (!passwordValid) {
+      return res.status(401).json({ success: false, message: '用户名或密码错误' });
+    }
+
+    // 生成安全的 token
+    const token = `admin_${generateId()}_${Date.now()}`;
+    
+    // 创建 session 记录
+    await client
+      .from('admin_sessions')
+      .insert({
+        id: `session_${Date.now()}`,
+        admin_id: adminUser.id,
+        token: token,
+        is_active: true,
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24小时有效期
+      });
+    
+    res.json({
+      success: true,
+      data: {
+        token: token,
+        admin: { 
+          id: adminUser.id, 
+          username: adminUser.username, 
+          role: adminUser.role,
+          nickname: adminUser.nickname 
+        }
+      }
+    });
   } catch (error) {
     console.error('Admin login error:', error);
     res.status(500).json({ success: false, message: '登录失败' });
+  }
+});
+
+// 管理员修改密码
+router.post('/change-password', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { oldPassword, newPassword } = req.body;
+
+    if (!oldPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: '请输入旧密码和新密码' });
+    }
+
+    if (newPassword.length < 6 || newPassword.length > 32) {
+      return res.status(400).json({ success: false, message: '新密码长度必须在 6-32 位之间' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 验证 session
+    const { data: session } = await client
+      .from('admin_sessions')
+      .select('admin_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取管理员信息
+    const { data: adminUser } = await client
+      .from('admin_users')
+      .select('*')
+      .eq('id', session.admin_id)
+      .maybeSingle();
+
+    if (!adminUser) {
+      return res.status(401).json(errorResponse('管理员不存在'));
+    }
+
+    // 验证旧密码
+    let passwordValid = false;
+    if (adminUser.password_hash) {
+      passwordValid = await bcrypt.compare(oldPassword, adminUser.password_hash);
+    } else {
+      passwordValid = oldPassword === 'admin123';
+    }
+
+    if (!passwordValid) {
+      return res.status(400).json({ success: false, message: '旧密码错误' });
+    }
+
+    // 更新密码
+    const newHash = await bcrypt.hash(newPassword, 10);
+    await client
+      .from('admin_users')
+      .update({ password_hash: newHash })
+      .eq('id', adminUser.id);
+
+    res.json({ success: true, message: '密码修改成功' });
+  } catch (error) {
+    console.error('Change password error:', error);
+    res.status(500).json({ success: false, message: '密码修改失败' });
   }
 });
 

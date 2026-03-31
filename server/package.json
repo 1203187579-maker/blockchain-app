@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.95.3",
+    "bcryptjs": "^3.0.3",
     "bip39": "^3.1.0",
     "cors": "^2.8.5",
     "coze-coding-dev-sdk": "^0.7.17",
@@ -20,11 +21,15 @@
     "drizzle-zod": "^0.8.3",
     "ethers": "^5.7.2",
     "express": "^4.22.1",
+    "express-rate-limit": "^8.3.2",
+    "express-validator": "^7.3.1",
+    "helmet": "^8.1.0",
     "multer": "^2.0.2",
     "pg": "^8.16.3",
     "zod": "^4.2.1"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
     "@types/bip39": "^3.0.4",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
