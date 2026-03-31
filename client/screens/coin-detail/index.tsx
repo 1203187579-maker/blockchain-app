@@ -337,7 +337,14 @@ export default function CoinDetailScreen() {
                 fetchMyOrders();
                 fetchOrderbook();
               } else {
-                Alert.alert('失败', result.error || '取消失败');
+                // 显示详细错误信息
+                const errorMsg = result.error || result.message || '取消失败';
+                if (errorMsg.includes('订单不存在')) {
+                  Alert.alert('失败', '订单不存在或已被其他操作处理，请刷新页面');
+                  fetchMyOrders();
+                } else {
+                  Alert.alert('失败', errorMsg);
+                }
               }
             } catch (error: any) {
               Alert.alert('错误', error.message || '网络错误');
