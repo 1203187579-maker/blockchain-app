@@ -399,6 +399,64 @@ export default function Config() {
               </Row>
             </TabPane>
 
+            <TabPane tab="交易配置" key="trade">
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="trade_fee_rate" 
+                    label="交易手续费率(%)"
+                    extra="限价挂单成交时的总手续费率，买卖双方各承担一半。例如：0.3表示总费率0.3%，买卖双方各付0.15%"
+                  >
+                    <InputNumber 
+                      style={{ width: '100%' }} 
+                      min={0} 
+                      max={5} 
+                      step={0.1}
+                      precision={3}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_fee_rate" 
+                    label="C2C手续费率(%)"
+                    extra="C2C交易的手续费率，从卖方收益中扣除"
+                  >
+                    <InputNumber 
+                      style={{ width: '100%' }} 
+                      min={0} 
+                      max={10} 
+                      step={0.1}
+                      precision={2}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="trade_min_amount" 
+                    label="最小交易数量"
+                    extra="限价挂单的最小交易数量"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} step={0.01} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="trade_price_precision" 
+                    label="价格精度(小数位)"
+                    extra="挂单价格的小数位数"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} max={8} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item name="tradeEnabled" label="限价交易功能" valuePropName="checked">
+                <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+              </Form.Item>
+            </TabPane>
+
             <TabPane tab="安全配置" key="security">
               <Row gutter={24}>
                 <Col span={12}>

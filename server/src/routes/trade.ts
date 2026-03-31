@@ -92,6 +92,19 @@ async function updateAssetBalance(
 }
 
 /**
+ * 获取交易手续费率
+ */
+async function getTradeFeeRate(client: any): Promise<number> {
+  const { data } = await client
+    .from('system_config')
+    .select('config_value')
+    .eq('config_key', 'trade_fee_rate')
+    .maybeSingle();
+  
+  return data ? parseFloat(data.config_value) || 0 : 0;
+}
+
+/**
  * 记录交易历史
  */
 async function recordTransaction(
@@ -102,7 +115,8 @@ async function recordTransaction(
   quoteCurrency: string,
   amount: number,
   price: number,
-  totalValue: number
+  totalValue: number,
+  fee: number = 0
 ): Promise<void> {
   await client.from('trade_history').insert({
     id: generateId(),
@@ -113,6 +127,7 @@ async function recordTransaction(
     amount: amount.toFixed(8),
     price: price.toFixed(8),
     total_value: totalValue.toFixed(8),
+    fee: fee.toFixed(8),
     status: 'completed',
   });
 }
@@ -135,6 +150,10 @@ async function matchOrder(
 ): Promise<{ matchedAmount: number; matchedValue: number }> {
   let totalMatchedAmount = 0;
   let totalMatchedValue = 0;
+
+  // 获取手续费率（买卖双方各收一半）
+  const totalFeeRate = await getTradeFeeRate(client);
+  const halfFeeRate = totalFeeRate / 2;
 
   // 查找匹配的订单
   // 买单匹配：价格 >= 卖单价格的卖单，按价格从低到高
@@ -175,6 +194,15 @@ async function matchOrder(
     const fillAmount = Math.min(remainingAmount, matchAvailable);
     const fillValue = fillAmount * matchPrice;
 
+    // 计算手续费
+    const buyerFee = fillValue * halfFeeRate;  // 买方手续费（从获得的代币中扣除等值）
+    const sellerFee = fillValue * halfFeeRate; // 卖方手续费（从获得的USDT中扣除）
+    
+    // 买方实际获得的代币数量（扣除手续费对应的代币）
+    const buyerReceiveAmount = fillAmount * (1 - halfFeeRate);
+    // 卖方实际获得的USDT（扣除手续费）
+    const sellerReceiveValue = fillValue * (1 - halfFeeRate);
+
     // 更新匹配订单
     const newFilledAmount = parseFloat(matchOrder.filled_amount || 0) + fillAmount;
     const newStatus = newFilledAmount >= parseFloat(matchOrder.amount) ? 'filled' : 'partial';
@@ -188,21 +216,21 @@ async function matchOrder(
       })
       .eq('id', matchOrder.id);
 
-    // 执行资产转移
+    // 执行资产转移（扣除手续费）
     if (newOrder.order_type === 'buy') {
-      // 买方获得代币，卖方获得USDT
-      await updateAssetBalance(client, newOrder.user_id, newOrder.base_currency, fillAmount, 'add');
-      await updateAssetBalance(client, matchOrder.user_id, newOrder.quote_currency, fillValue, 'add');
-      // 记录交易
-      await recordTransaction(client, newOrder.user_id, 'buy', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue);
-      await recordTransaction(client, matchOrder.user_id, 'sell', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue);
+      // 买方获得代币（扣手续费），卖方获得USDT（扣手续费）
+      await updateAssetBalance(client, newOrder.user_id, newOrder.base_currency, buyerReceiveAmount, 'add');
+      await updateAssetBalance(client, matchOrder.user_id, newOrder.quote_currency, sellerReceiveValue, 'add');
+      // 记录交易（含手续费）
+      await recordTransaction(client, newOrder.user_id, 'buy', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue, buyerFee);
+      await recordTransaction(client, matchOrder.user_id, 'sell', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue, sellerFee);
     } else {
-      // 卖方获得USDT，买方获得代币
-      await updateAssetBalance(client, newOrder.user_id, newOrder.quote_currency, fillValue, 'add');
-      await updateAssetBalance(client, matchOrder.user_id, newOrder.base_currency, fillAmount, 'add');
-      // 记录交易
-      await recordTransaction(client, newOrder.user_id, 'sell', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue);
-      await recordTransaction(client, matchOrder.user_id, 'buy', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue);
+      // 卖方获得USDT（扣手续费），买方获得代币（扣手续费）
+      await updateAssetBalance(client, newOrder.user_id, newOrder.quote_currency, sellerReceiveValue, 'add');
+      await updateAssetBalance(client, matchOrder.user_id, newOrder.base_currency, buyerReceiveAmount, 'add');
+      // 记录交易（含手续费）
+      await recordTransaction(client, newOrder.user_id, 'sell', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue, sellerFee);
+      await recordTransaction(client, matchOrder.user_id, 'buy', newOrder.base_currency, newOrder.quote_currency, fillAmount, matchPrice, fillValue, buyerFee);
     }
 
     remainingAmount -= fillAmount;

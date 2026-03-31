@@ -69,6 +69,7 @@ interface TradeHistoryItem {
   amount: string;
   price: string;
   total_value: string;
+  fee: string;
   status: string;
   created_at: string;
 }
@@ -582,6 +583,9 @@ export default function CoinDetailScreen() {
           <Text style={styles.balanceInfo}>
             可用: {orderType === 'buy' ? `${usdtBalance.toFixed(2)} USDT` : `${coinBalance.toFixed(8)} ${symbol}`}
           </Text>
+          <Text style={styles.feeInfo}>
+            手续费: 0.3%（买卖双方各付0.15%）
+          </Text>
 
           <TouchableOpacity 
             style={[styles.submitBtn, orderType === 'buy' ? styles.submitBtnBuy : styles.submitBtnSell]}
@@ -810,6 +814,11 @@ export default function CoinDetailScreen() {
                     <Text style={styles.historyPrice}>
                       ${parseFloat(item.total_value).toFixed(2)}
                     </Text>
+                    {item.fee && parseFloat(item.fee) > 0 && (
+                      <Text style={styles.historyFee}>
+                        手续费: ${parseFloat(item.fee).toFixed(4)}
+                      </Text>
+                    )}
                     <Text style={styles.historyTime}>{formatTime(item.created_at)}</Text>
                   </View>
                 </View>

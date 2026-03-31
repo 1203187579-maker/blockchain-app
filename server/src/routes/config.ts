@@ -17,6 +17,7 @@ router.get('/public', async (req: Request, res: Response) => {
     const publicKeys = [
       'c2c_big_order_threshold',
       'c2c_fee_rate',
+      'trade_fee_rate',
       'kyc_airdrop_amount',
       'kyc_max_accounts',
     ];

@@ -275,6 +275,11 @@ export const createStyles = (theme: Theme) => {
       color: '#6B7280',
       marginTop: 2,
     },
+    feeInfo: {
+      fontSize: 11,
+      color: '#F59E0B',
+      marginTop: 4,
+    },
     submitBtn: {
       paddingVertical: Spacing.md,
       borderRadius: BorderRadius.md,
@@ -440,6 +445,11 @@ export const createStyles = (theme: Theme) => {
     historyTime: {
       fontSize: 11,
       color: '#6B7280',
+      marginTop: 2,
+    },
+    historyFee: {
+      fontSize: 11,
+      color: '#F59E0B',
       marginTop: 2,
     },
     // 订单簿深度条

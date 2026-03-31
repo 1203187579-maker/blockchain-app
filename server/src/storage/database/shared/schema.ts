@@ -403,6 +403,7 @@ export const tradeHistory = pgTable("trade_history", {
 	amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
 	price: numeric("price", { precision: 20, scale: 8 }).notNull(),
 	total_value: numeric("total_value", { precision: 20, scale: 8 }).notNull(),
+	fee: numeric("fee", { precision: 20, scale: 8 }).default("0").notNull(), // 手续费
 	status: varchar("status", { length: 20 }).default("completed").notNull(),
 	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
