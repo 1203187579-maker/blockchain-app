@@ -45,6 +45,9 @@ app.use(securityHeaders);
 // CORS 配置
 app.use(cors(corsOptions));
 
+// 信任代理（解决 X-Forwarded-For 警告）
+app.set('trust proxy', true);
+
 // 请求体解析
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));

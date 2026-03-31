@@ -328,36 +328,44 @@ export default function CoinDetailScreen() {
     console.log('当前token:', currentToken?.substring(0, 20) + '...');
     console.log('尝试撤销订单:', orderId);
     
-    Alert.alert(
-      '取消订单',
-      '确定要取消此订单吗？',
-      [
-        { text: '取消', style: 'cancel' },
-        {
-          text: '确定',
-          onPress: async () => {
-            try {
-              const result = await tradeApi.cancelOrder(orderId);
-              console.log('撤销结果:', JSON.stringify(result));
-              if (result.success) {
-                Alert.alert('成功', '订单已取消');
-                fetchUserBalance();
-                fetchMyOrders();
-                fetchOrderbook();
-              } else {
-                // 显示详细错误信息
-                const errorMsg = result.error || result.message || '取消失败';
-                console.log('撤销失败:', errorMsg);
-                Alert.alert('失败', errorMsg + '\n\n如果显示"订单不存在"，可能是账号不一致，请退出重新登录。');
-              }
-            } catch (error: any) {
-              console.log('撤销异常:', error);
-              Alert.alert('错误', error.message || '网络错误');
-            }
-          },
-        },
-      ]
-    );
+    // 跨平台确认对话框
+    const confirmCancel = async () => {
+      try {
+        console.log('开始调用 cancelOrder API...');
+        const result = await tradeApi.cancelOrder(orderId);
+        console.log('撤销结果:', JSON.stringify(result));
+        if (result.success) {
+          Alert.alert('成功', '订单已取消');
+          fetchUserBalance();
+          fetchMyOrders();
+          fetchOrderbook();
+        } else {
+          // 显示详细错误信息
+          const errorMsg = result.error || result.message || '取消失败';
+          console.log('撤销失败:', errorMsg);
+          Alert.alert('失败', errorMsg);
+        }
+      } catch (error: any) {
+        console.log('撤销异常:', error);
+        Alert.alert('错误', error.message || '网络错误');
+      }
+    };
+
+    // Web 端使用 window.confirm，移动端使用 Alert.alert
+    if (typeof window !== 'undefined' && window.confirm) {
+      if (window.confirm('确定要取消此订单吗？')) {
+        await confirmCancel();
+      }
+    } else {
+      Alert.alert(
+        '取消订单',
+        '确定要取消此订单吗？',
+        [
+          { text: '取消', style: 'cancel' },
+          { text: '确定', onPress: confirmCancel },
+        ]
+      );
+    }
   };
 
   // 初始化加载
