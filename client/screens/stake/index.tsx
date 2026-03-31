@@ -295,9 +295,6 @@ export default function StakeScreen() {
               <ThemedText variant="smallMedium" style={styles.stakeTitle}>
                 灵活质押
               </ThemedText>
-              <ThemedText variant="caption" style={styles.stakeDesc}>
-                10天循环递增：0.6%→1.5%
-              </ThemedText>
             </View>
             <ThemedText variant="smallMedium" style={styles.stakeApy}>
               循环收益
@@ -327,9 +324,6 @@ export default function StakeScreen() {
             <View style={styles.stakeInfo}>
               <ThemedText variant="smallMedium" style={styles.stakeTitle}>
                 定期质押
-              </ThemedText>
-              <ThemedText variant="caption" style={styles.stakeDesc}>
-                180/360天，更高收益
               </ThemedText>
             </View>
             <ThemedText variant="smallMedium" style={styles.stakeApy}>
