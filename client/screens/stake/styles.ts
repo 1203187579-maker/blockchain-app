@@ -26,7 +26,7 @@ export const createStyles = (theme: Theme) => {
     // Stats Card - 无背景，简洁风格
     statsCard: {
       paddingVertical: Spacing.lg,
-      marginBottom: Spacing.lg,
+      marginBottom: Spacing.md,
     },
     statsRow: {
       flexDirection: 'row',
@@ -45,6 +45,51 @@ export const createStyles = (theme: Theme) => {
     statLabel: {
       color: '#6B7280',
       fontSize: 11,
+    },
+    
+    // 待领取按钮
+    claimButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: 'rgba(245,158,11,0.08)',
+      borderWidth: 1.5,
+      borderColor: 'rgba(245,158,11,0.5)',
+      borderRadius: BorderRadius.lg,
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.lg,
+      marginBottom: Spacing.lg,
+    },
+    claimButtonContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+    },
+    claimTextWrap: {
+      marginLeft: Spacing.sm,
+    },
+    claimLabel: {
+      color: '#9CA3AF',
+      fontSize: 11,
+      marginBottom: 2,
+    },
+    claimValue: {
+      color: '#F59E0B',
+      fontSize: 15,
+      fontWeight: '600',
+    },
+    claimAction: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: 'rgba(245,158,11,0.2)',
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.full,
+    },
+    claimActionText: {
+      color: '#F59E0B',
+      fontSize: 12,
+      marginRight: 4,
     },
     
     // Section Header

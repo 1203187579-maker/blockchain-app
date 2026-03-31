@@ -266,16 +266,29 @@ export default function StakeScreen() {
                 累计收益
               </ThemedText>
             </View>
-            <TouchableOpacity style={styles.statItem} onPress={handleClaimRewards}>
-              <ThemedText variant="stat" style={[styles.statValue, { color: '#F59E0B' }]}>
-                +{parseFloat(pendingRewards).toFixed(2)}
-              </ThemedText>
-              <ThemedText variant="caption" style={styles.statLabel}>
-                待领取
-              </ThemedText>
-            </TouchableOpacity>
           </View>
         </View>
+
+        {/* 待领取按钮 */}
+        <TouchableOpacity style={styles.claimButton} onPress={handleClaimRewards}>
+          <View style={styles.claimButtonContent}>
+            <FontAwesome6 name="coins" size={16} color="#F59E0B" style={{ marginRight: 8 }} />
+            <View style={styles.claimTextWrap}>
+              <ThemedText variant="caption" style={styles.claimLabel}>
+                待领取收益
+              </ThemedText>
+              <ThemedText variant="smallMedium" style={styles.claimValue}>
+                +{parseFloat(pendingRewards).toFixed(4)} ARA
+              </ThemedText>
+            </View>
+          </View>
+          <View style={styles.claimAction}>
+            <ThemedText variant="captionMedium" style={styles.claimActionText}>
+              领取
+            </ThemedText>
+            <FontAwesome6 name="chevron-right" size={12} color="#F59E0B" />
+          </View>
+        </TouchableOpacity>
 
         {/* 挖矿动画 */}
         <MiningAnimation 
