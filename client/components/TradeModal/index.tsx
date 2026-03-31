@@ -113,7 +113,7 @@ export default function TradeModal({
                   </TouchableOpacity>
                 </View>
                 <View style={styles.content}>
-                  <Text style={[styles.errorMessage, { textAlign: 'center', marginTop: 40 }]}>
+                  <Text style={styles.disabledMessage}>
                     该币种交易功能已关闭
                   </Text>
                 </View>
@@ -193,7 +193,7 @@ export default function TradeModal({
                         value={amount}
                         onChangeText={setAmount}
                         placeholder="0.00"
-                        placeholderTextColor={theme.textMuted}
+                        placeholderTextColor="#6B7280"
                         keyboardType="decimal-pad"
                         editable={!loading}
                       />

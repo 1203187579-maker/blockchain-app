@@ -5,11 +5,11 @@ export const createStyles = (theme: Theme) => {
   return StyleSheet.create({
     modalOverlay: {
       flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+      backgroundColor: 'rgba(0, 0, 0, 0.8)',
       justifyContent: 'flex-end',
     },
     modalContent: {
-      backgroundColor: theme.backgroundDefault,
+      backgroundColor: '#0A0A0A',
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
       paddingBottom: Spacing['3xl'],
@@ -23,25 +23,25 @@ export const createStyles = (theme: Theme) => {
       paddingTop: Spacing.xl,
       paddingBottom: Spacing.lg,
       borderBottomWidth: 1,
-      borderBottomColor: theme.borderLight,
+      borderBottomColor: 'rgba(255,255,255,0.1)',
     },
     headerTitle: {
       fontSize: 18,
       fontWeight: '600',
-      color: theme.textPrimary,
+      color: '#FFFFFF',
     },
     closeButton: {
       padding: Spacing.xs,
     },
     closeIcon: {
       fontSize: 24,
-      color: theme.textMuted,
+      color: '#6B7280',
     },
     tabContainer: {
       flexDirection: 'row',
       marginHorizontal: Spacing.xl,
       marginTop: Spacing.lg,
-      backgroundColor: theme.backgroundTertiary,
+      backgroundColor: 'rgba(255,255,255,0.05)',
       borderRadius: BorderRadius.lg,
       padding: 4,
     },
@@ -52,18 +52,15 @@ export const createStyles = (theme: Theme) => {
       borderRadius: BorderRadius.md,
     },
     tabActive: {
-      backgroundColor: theme.backgroundDefault,
+      backgroundColor: 'rgba(255,255,255,0.1)',
     },
     tabText: {
       fontSize: 15,
       fontWeight: '500',
-      color: theme.textMuted,
-    },
-    tabTextActive: {
-      color: theme.textPrimary,
+      color: '#6B7280',
     },
     tabTextBuy: {
-      color: '#10B981',
+      color: '#22C55E',
     },
     tabTextSell: {
       color: '#EF4444',
@@ -77,46 +74,50 @@ export const createStyles = (theme: Theme) => {
     },
     inputLabel: {
       fontSize: 14,
-      color: theme.textSecondary,
+      color: '#6B7280',
       marginBottom: Spacing.sm,
     },
     inputContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.backgroundTertiary,
+      backgroundColor: 'rgba(255,255,255,0.05)',
       borderRadius: BorderRadius.lg,
       paddingHorizontal: Spacing.lg,
       paddingVertical: Spacing.md,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.1)',
     },
     input: {
       flex: 1,
       fontSize: 18,
       fontWeight: '600',
-      color: theme.textPrimary,
+      color: '#FFFFFF',
       padding: 0,
     },
     currencyLabel: {
       fontSize: 16,
-      color: theme.textMuted,
+      color: '#6B7280',
       marginLeft: Spacing.sm,
     },
     maxButton: {
       paddingHorizontal: Spacing.md,
       paddingVertical: Spacing.xs,
-      backgroundColor: theme.primary,
+      backgroundColor: '#F59E0B',
       borderRadius: BorderRadius.sm,
       marginLeft: Spacing.sm,
     },
     maxButtonText: {
       fontSize: 12,
-      color: theme.buttonPrimaryText,
+      color: '#000000',
       fontWeight: '600',
     },
     priceInfo: {
-      backgroundColor: theme.backgroundTertiary,
+      backgroundColor: 'rgba(255,255,255,0.03)',
       borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
       marginBottom: Spacing.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.05)',
     },
     priceRow: {
       flexDirection: 'row',
@@ -129,29 +130,30 @@ export const createStyles = (theme: Theme) => {
     },
     priceLabel: {
       fontSize: 14,
-      color: theme.textMuted,
+      color: '#6B7280',
     },
     priceValue: {
       fontSize: 14,
-      color: theme.textPrimary,
+      color: '#FFFFFF',
       fontWeight: '500',
     },
     priceValueHighlight: {
-      color: theme.primary,
+      color: '#F59E0B',
     },
     balanceInfo: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: Spacing.lg,
+      paddingVertical: Spacing.sm,
     },
     balanceLabel: {
       fontSize: 14,
-      color: theme.textMuted,
+      color: '#6B7280',
     },
     balanceValue: {
       fontSize: 14,
-      color: theme.textPrimary,
+      color: '#FFFFFF',
       fontWeight: '600',
     },
     submitButton: {
@@ -161,13 +163,13 @@ export const createStyles = (theme: Theme) => {
       marginTop: Spacing.sm,
     },
     submitButtonBuy: {
-      backgroundColor: '#10B981',
+      backgroundColor: '#F59E0B',
     },
     submitButtonSell: {
       backgroundColor: '#EF4444',
     },
     submitButtonDisabled: {
-      backgroundColor: theme.textMuted,
+      backgroundColor: '#374151',
       opacity: 0.5,
     },
     submitButtonText: {
@@ -177,7 +179,7 @@ export const createStyles = (theme: Theme) => {
     },
     errorMessage: {
       fontSize: 13,
-      color: theme.error,
+      color: '#EF4444',
       textAlign: 'center',
       marginBottom: Spacing.md,
     },
@@ -191,6 +193,13 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
       color: '#FFFFFF',
       marginLeft: Spacing.sm,
+    },
+    disabledMessage: {
+      fontSize: 15,
+      color: '#6B7280',
+      textAlign: 'center',
+      marginTop: 40,
+      paddingHorizontal: Spacing.xl,
     },
   });
 };
