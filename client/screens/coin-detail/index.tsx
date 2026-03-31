@@ -15,7 +15,8 @@ import { Screen } from '@/components/Screen';
 import { InteractiveKLine, KLineInterval } from '@/components/InteractiveKLine';
 import { useTheme } from '@/hooks/useTheme';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
-import { tradeApi } from '@/services/api';
+import { useAuth } from '@/contexts/AuthContext';
+import { tradeApi, getAuthToken } from '@/services/api';
 import { createStyles } from './styles';
 
 const EXPO_PUBLIC_BACKEND_BASE_URL = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || '';
@@ -101,6 +102,7 @@ export default function CoinDetailScreen() {
   const router = useSafeRouter();
   const params = useSafeSearchParams<{ symbol: string }>();
   const symbol = params.symbol || 'BTC';
+  const { user } = useAuth();
 
   const screenWidth = Dimensions.get('window').width;
 
@@ -321,6 +323,11 @@ export default function CoinDetailScreen() {
 
   // 取消挂单
   const handleCancelOrder = async (orderId: string) => {
+    // 调试信息
+    const currentToken = getAuthToken();
+    console.log('当前token:', currentToken?.substring(0, 20) + '...');
+    console.log('尝试撤销订单:', orderId);
+    
     Alert.alert(
       '取消订单',
       '确定要取消此订单吗？',
@@ -331,6 +338,7 @@ export default function CoinDetailScreen() {
           onPress: async () => {
             try {
               const result = await tradeApi.cancelOrder(orderId);
+              console.log('撤销结果:', JSON.stringify(result));
               if (result.success) {
                 Alert.alert('成功', '订单已取消');
                 fetchUserBalance();
@@ -339,14 +347,11 @@ export default function CoinDetailScreen() {
               } else {
                 // 显示详细错误信息
                 const errorMsg = result.error || result.message || '取消失败';
-                if (errorMsg.includes('订单不存在')) {
-                  Alert.alert('失败', '订单不存在或已被其他操作处理，请刷新页面');
-                  fetchMyOrders();
-                } else {
-                  Alert.alert('失败', errorMsg);
-                }
+                console.log('撤销失败:', errorMsg);
+                Alert.alert('失败', errorMsg + '\n\n如果显示"订单不存在"，可能是账号不一致，请退出重新登录。');
               }
             } catch (error: any) {
+              console.log('撤销异常:', error);
               Alert.alert('错误', error.message || '网络错误');
             }
           },
@@ -699,6 +704,12 @@ export default function CoinDetailScreen() {
         {/* 我的挂单 */}
         {activeTab === 'orders' && (
           <View style={styles.myOrdersSection}>
+            {/* 显示当前用户信息 */}
+            {user && (
+              <Text style={{ color: '#6B7280', fontSize: 11, marginBottom: 8 }}>
+                当前账号: {user.phone || user.id?.substring(0, 8)}...
+              </Text>
+            )}
             {myOrders.length === 0 ? (
               <View style={styles.myOrdersEmpty}>
                 <FontAwesome6 name="clipboard" size={24} color="#4B5563" />
