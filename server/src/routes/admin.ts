@@ -3011,16 +3011,12 @@ router.get('/bot-trading/stats', async (req: Request, res: Response) => {
         currentPrice,
         period,
         user: {
-          buy: {
-            count: userBuyTrades.length,
-            totalAmount: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
-            totalValue: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
-          },
-          sell: {
-            count: userSellTrades.length,
-            totalAmount: userSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
-            totalValue: userSellTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
-          },
+          buyCount: userBuyTrades.length,
+          buyAmount: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+          buyValue: userBuyTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+          sellCount: userSellTrades.length,
+          sellAmount: userSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+          sellValue: userSellTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
           openOrders: {
             buyCount: userBuyOrders.length,
             buyAmount: userBuyOrders.reduce((sum, o) => sum + parseFloat(o.amount || '0') - parseFloat(o.filled_amount || '0'), 0),
@@ -3029,16 +3025,12 @@ router.get('/bot-trading/stats', async (req: Request, res: Response) => {
           },
         },
         bot: {
-          buy: {
-            count: botBuyTrades.length,
-            totalAmount: botBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
-            totalValue: botBuyTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
-          },
-          sell: {
-            count: botSellTrades.length,
-            totalAmount: botSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
-            totalValue: botSellTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
-          },
+          buyCount: botBuyTrades.length,
+          buyAmount: botBuyTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+          buyValue: botBuyTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
+          sellCount: botSellTrades.length,
+          sellAmount: botSellTrades.reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0),
+          sellValue: botSellTrades.reduce((sum, t) => sum + parseFloat(t.total_value || '0'), 0),
           openOrders: {
             buyCount: botBuyOrders.length,
             buyAmount: botBuyOrders.reduce((sum, o) => sum + parseFloat(o.amount || '0') - parseFloat(o.filled_amount || '0'), 0),
