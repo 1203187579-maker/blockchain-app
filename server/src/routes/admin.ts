@@ -179,8 +179,8 @@ async function triggerMatching(
     // 执行资产转移
     const buyerId = newOrder.order_type === 'buy' ? newOrder.user_id : matchOrder.user_id;
     const sellerId = newOrder.order_type === 'sell' ? newOrder.user_id : matchOrder.user_id;
-    const buyerType = newOrder.order_type === 'buy' ? 'bot' : (matchOrder.trader_type || 'user');
-    const sellerType = newOrder.order_type === 'sell' ? 'bot' : (matchOrder.trader_type || 'user');
+    const buyerType = buyerId === 'bot_trading_sys_001' ? 'bot' : 'user';
+    const sellerType = sellerId === 'bot_trading_sys_001' ? 'bot' : 'user';
 
     await updateAssetBalance(client, buyerId, newOrder.base_currency, buyerReceiveAmount, 'add');
     await updateAssetBalance(client, sellerId, newOrder.quote_currency, sellerReceiveValue, 'add');
