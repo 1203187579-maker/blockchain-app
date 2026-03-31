@@ -6,6 +6,7 @@ import {
   RefreshControl,
   ActivityIndicator,
   Alert,
+  Platform,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -369,7 +370,11 @@ export default function HomeScreen() {
                 style={styles.marketCard}
                 onPress={() => {
                   if (item.isViewable === false) {
-                    Alert.alert('提示', '该代币暂未开放交易');
+                    if (Platform.OS === 'web') {
+                      window.alert('该代币暂未开放交易');
+                    } else {
+                      Alert.alert('提示', '该代币暂未开放交易');
+                    }
                     return;
                   }
                   router.push('/coin-detail', { symbol: item.token_symbol });
