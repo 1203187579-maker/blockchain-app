@@ -146,29 +146,89 @@ export default function KYCScreen() {
 
   // 拍摄一帧
   const captureFrame = async () => {
-    if (!cameraRef.current) return;
+    if (!cameraRef.current) {
+      console.log('[KYC] Camera ref is null, skipping frame capture');
+      return;
+    }
     
     try {
+      // Web 端和移动端的相机行为不同
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.3,
         base64: true,
+        skipProcessing: Platform.OS === 'web', // Web端跳过处理
       });
       
-      if (photo.base64) {
-        setCapturedFrames(prev => [...prev, `data:image/jpeg;base64,${photo.base64}`]);
-      } else if (photo.uri) {
-        // 如果没有base64，尝试读取文件
-        if (photo.uri.startsWith('file://') || !photo.uri.startsWith('data:')) {
-          const base64 = await (FileSystem as any).readAsStringAsync(photo.uri, {
-            encoding: 'base64',
+      console.log(`[KYC] Frame captured:`, {
+        platform: Platform.OS,
+        hasBase64: !!photo.base64,
+        base64Length: photo.base64?.length || 0,
+        hasUri: !!photo.uri,
+        uriPreview: photo.uri?.substring(0, 100),
+        width: photo.width,
+        height: photo.height,
+      });
+      
+      // Web端可能直接返回 data URI
+      if (photo.uri && photo.uri.startsWith('data:image')) {
+        console.log(`[KYC] Using data URI directly, length: ${photo.uri.length}`);
+        setCapturedFrames(prev => [...prev, photo.uri]);
+        return;
+      }
+      
+      // 移动端使用 base64
+      if (photo.base64 && photo.base64.length > 0) {
+        const cleanBase64 = photo.base64.replace(/[\s\r\n]/g, '');
+        const dataUri = `data:image/jpeg;base64,${cleanBase64}`;
+        console.log(`[KYC] Using base64, length: ${dataUri.length}`);
+        setCapturedFrames(prev => [...prev, dataUri]);
+        return;
+      }
+      
+      // Web端可能返回 blob URL，需要转换为 base64
+      if (Platform.OS === 'web' && photo.uri && (photo.uri.startsWith('blob:') || photo.uri.startsWith('http'))) {
+        try {
+          console.log('[KYC] Fetching blob URL:', photo.uri);
+          const response = await fetch(photo.uri);
+          const blob = await response.blob();
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
           });
-          setCapturedFrames(prev => [...prev, `data:image/jpeg;base64,${base64}`]);
-        } else {
-          setCapturedFrames(prev => [...prev, photo.uri]);
+          if (base64 && base64.startsWith('data:image')) {
+            console.log(`[KYC] Converted blob to data URI, length: ${base64.length}`);
+            setCapturedFrames(prev => [...prev, base64]);
+            return;
+          }
+        } catch (fetchError) {
+          console.error('[KYC] Failed to fetch blob:', fetchError);
         }
       }
+      
+      // 尝试从文件读取（移动端）
+      if (Platform.OS !== 'web' && photo.uri) {
+        try {
+          const fileUri = photo.uri.startsWith('file://') ? photo.uri : `file://${photo.uri}`;
+          const base64 = await (FileSystem as any).readAsStringAsync(fileUri, {
+            encoding: 'base64',
+          });
+          if (base64 && base64.length > 0) {
+            const cleanBase64 = base64.replace(/[\s\r\n]/g, '');
+            const dataUri = `data:image/jpeg;base64,${cleanBase64}`;
+            console.log(`[KYC] Read from file, length: ${dataUri.length}`);
+            setCapturedFrames(prev => [...prev, dataUri]);
+            return;
+          }
+        } catch (fsError) {
+          console.error('[KYC] FileSystem error:', fsError);
+        }
+      }
+      
+      console.warn('[KYC] No valid image data available');
     } catch (error) {
-      console.error('Capture frame error:', error);
+      console.error('[KYC] Capture frame error:', error);
     }
   };
 
@@ -214,6 +274,12 @@ export default function KYCScreen() {
     try {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = getBaseUrl();
+      
+      // 打印调试信息
+      console.log(`[KYC] Verifying liveness with ${capturedFrames.length} frames`);
+      capturedFrames.forEach((frame, index) => {
+        console.log(`[KYC] Frame ${index}: length=${frame?.length}, starts with data:image=${frame?.startsWith('data:image')}`);
+      });
       
       const response = await fetch(`${baseUrl}/api/v1/kyc/liveness/verify`, {
         method: 'POST',

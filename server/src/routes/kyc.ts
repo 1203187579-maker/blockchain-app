@@ -25,6 +25,26 @@ function generateLivenessActions(): { action: string; label: string }[] {
 }
 
 /**
+ * 清理和验证base64图片数据
+ */
+function cleanBase64Image(imageData: string): string {
+  // 如果已经是完整的 data URI
+  if (imageData.startsWith('data:image/')) {
+    // 提取 base64 部分
+    const base64Match = imageData.match(/^data:image\/\w+;base64,(.+)$/);
+    if (base64Match) {
+      // 清理 base64 数据：移除空白字符
+      const cleanBase64 = base64Match[1].replace(/[\s\r\n]/g, '');
+      return `data:image/jpeg;base64,${cleanBase64}`;
+    }
+  }
+  
+  // 如果是纯 base64
+  const cleanBase64 = imageData.replace(/[\s\r\n]/g, '');
+  return `data:image/jpeg;base64,${cleanBase64}`;
+}
+
+/**
  * 使用AI视觉模型进行活体检测
  * @param frames 视频关键帧（base64图片数组）
  * @param requiredActions 需要完成的动作
@@ -38,14 +58,21 @@ async function performLivenessDetection(
     const config = new Config();
     const client = new LLMClient(config);
 
-    // 构建图片内容
-    const imageContents = frames.map((frame, index) => ({
-      type: 'image_url' as const,
-      image_url: {
-        url: frame.startsWith('data:') ? frame : `data:image/jpeg;base64,${frame}`,
-        detail: 'low' as const,
-      },
-    }));
+    // 只使用前2帧，避免数据量过大
+    const framesToUse = frames.slice(0, 2);
+    
+    // 清理并构建图片内容
+    const imageContents = framesToUse.map((frame, index) => {
+      const cleanUrl = cleanBase64Image(frame);
+      console.log(`[KYC Liveness] Frame ${index}: length=${cleanUrl.length}, preview=${cleanUrl.substring(0, 60)}...`);
+      return {
+        type: 'image_url' as const,
+        image_url: {
+          url: cleanUrl,
+          detail: 'low' as const,
+        },
+      };
+    });
 
     const actionLabels: Record<string, string> = {
       'blink': '眨眼',
@@ -583,6 +610,14 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
 
     const token = authHeader.substring(7);
     const { frames, requiredActions } = req.body;
+
+    console.log(`[KYC Liveness] Received request: frames=${frames?.length}, actions=${requiredActions?.join(',')}`);
+    
+    if (frames && Array.isArray(frames)) {
+      frames.forEach((frame: string, index: number) => {
+        console.log(`[KYC Liveness] Frame ${index}: type=${typeof frame}, length=${frame?.length}, preview=${frame?.substring(0, 60)}...`);
+      });
+    }
 
     if (!frames || !Array.isArray(frames) || frames.length < 2) {
       return res.status(400).json(errorResponse('请提供至少2帧视频画面'));
