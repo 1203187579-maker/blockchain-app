@@ -125,22 +125,6 @@ export const createStyles = (theme: Theme) => {
     sendButtonDisabled: {
       backgroundColor: 'rgba(245, 158, 11, 0.3)',
     },
-    toolButton: {
-      width: 40,
-      height: 40,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: Spacing.sm,
-    },
-    emptyContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    emptyText: {
-      fontSize: 14,
-      color: '#6B7280',
-    },
     // Red Packet styles
     redPacketCard: {
       flexDirection: 'row',

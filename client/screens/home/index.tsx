@@ -17,7 +17,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
-import { assetApi, priceApi, stakeApi, walletApi, type Asset, type TokenPrice } from '@/services/api';
+import { assetApi, priceApi, walletApi, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
 
 // 价格走势迷你折线图组件（纯折线，无背景框）
@@ -82,10 +82,8 @@ export default function HomeScreen() {
   const router = useSafeRouter();
   const { user, isAuthenticated, isLoading: authLoading, refreshUser } = useAuth();
   
-  const [assets, setAssets] = useState<Asset[]>([]);
   const [prices, setPrices] = useState<TokenPrice[]>([]);
   const [totalValueUsd, setTotalValueUsd] = useState<string>('0');
-  const [stakeConfig, setStakeConfig] = useState<any[]>([]);
   const [walletAddress, setWalletAddress] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -96,7 +94,7 @@ export default function HomeScreen() {
     if (!authLoading && !isAuthenticated) {
       router.replace('/login');
     }
-  }, [authLoading, isAuthenticated]);
+  }, [authLoading, isAuthenticated, router]);
 
   // 加载数据
   const loadData = useCallback(async () => {
@@ -106,22 +104,17 @@ export default function HomeScreen() {
     refreshUser();
     
     try {
-      const [assetsResult, pricesResult, configResult, walletsResult] = await Promise.all([
+      const [assetsResult, pricesResult, walletsResult] = await Promise.all([
         assetApi.getList(),
         priceApi.getAll(),
-        stakeApi.getConfig(),
         walletApi.getList(),
       ]);
 
       if (assetsResult.success && assetsResult.data) {
-        setAssets(assetsResult.data.assets);
         setTotalValueUsd(assetsResult.data.total_value_usd || '0');
       }
       if (pricesResult.success && pricesResult.data) {
         setPrices(pricesResult.data.prices);
-      }
-      if (configResult.success && configResult.data) {
-        setStakeConfig(configResult.data.configs || []);
       }
       if (walletsResult.success && walletsResult.data && walletsResult.data.wallets && walletsResult.data.wallets.length > 0) {
         const addr = walletsResult.data.wallets[0].address;
@@ -353,33 +346,35 @@ export default function HomeScreen() {
         
         {/* Market Section - 行情 */}
         {/* Market Tabs */}
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false}
-          style={styles.marketTabsScroll}
-          contentContainerStyle={styles.marketTabsContainer}
-        >
-          {marketTabs.map((tab) => (
-            <TouchableOpacity
-              key={tab.key}
-              style={[
-                styles.marketTab,
-                activeMarketTab === tab.key && styles.marketTabActive,
-              ]}
-              onPress={() => setActiveMarketTab(tab.key)}
-            >
-              <ThemedText
-                variant="smallMedium"
+        <View>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            style={styles.marketTabsScroll}
+            contentContainerStyle={styles.marketTabsContainer}
+          >
+            {marketTabs.map((tab) => (
+              <TouchableOpacity
+                key={tab.key}
                 style={[
-                  styles.marketTabText,
-                  activeMarketTab === tab.key && styles.marketTabTextActive,
+                  styles.marketTab,
+                  activeMarketTab === tab.key && styles.marketTabActive,
                 ]}
+                onPress={() => setActiveMarketTab(tab.key)}
               >
-                {tab.label}
-              </ThemedText>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+                <ThemedText
+                  variant="smallMedium"
+                  style={[
+                    styles.marketTabText,
+                    activeMarketTab === tab.key && styles.marketTabTextActive,
+                  ]}
+                >
+                  {tab.label}
+                </ThemedText>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
         <View style={styles.marketSection}>
           {filteredPrices.length > 0 ? filteredPrices.map((item) => {

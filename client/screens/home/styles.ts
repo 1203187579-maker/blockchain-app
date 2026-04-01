@@ -3,10 +3,6 @@ import { Spacing, BorderRadius, Theme } from '@/constants/theme';
 
 export const createStyles = (theme: Theme) => {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: '#000000',
-    },
     scrollContent: {
       paddingHorizontal: Spacing.lg,
       paddingTop: Spacing.lg,
@@ -126,104 +122,6 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '500',
     },
     
-    // Section Header
-    sectionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: Spacing.lg,
-    },
-    sectionTitle: {
-      color: '#FFFFFF',
-      fontSize: 16,
-      fontWeight: '600',
-    },
-    sectionAction: {
-      color: '#F59E0B',
-      fontSize: 14,
-      fontWeight: '500',
-    },
-    
-    // Token Asset List
-    tokenList: {
-      marginBottom: Spacing['2xl'],
-    },
-    emptyTokenState: {
-      alignItems: 'center',
-      paddingVertical: Spacing['3xl'],
-      backgroundColor: '#111827',
-      borderRadius: BorderRadius.lg,
-    },
-    emptyTokenText: {
-      color: '#6B7280',
-      fontSize: 14,
-      marginTop: Spacing.md,
-    },
-    
-    // Token Item
-    tokenItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: '#111827',
-      borderRadius: BorderRadius.lg,
-      padding: Spacing.lg,
-      marginBottom: Spacing.md,
-    },
-    tokenLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flex: 1,
-    },
-    tokenIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: BorderRadius.full,
-      backgroundColor: 'rgba(245,158,11,0.15)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: Spacing.md,
-    },
-    tokenInfo: {
-      flex: 1,
-    },
-    tokenSymbol: {
-      color: '#FFFFFF',
-      fontSize: 16,
-      fontWeight: '600',
-      marginBottom: 2,
-    },
-    tokenName: {
-      color: '#6B7280',
-      fontSize: 12,
-    },
-    tokenRight: {
-      alignItems: 'flex-end',
-    },
-    tokenBalance: {
-      color: '#FFFFFF',
-      fontSize: 16,
-      fontWeight: '600',
-      marginBottom: 2,
-    },
-    tokenValue: {
-      color: '#6B7280',
-      fontSize: 12,
-    },
-    
-    // Show More Button
-    showMoreBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: Spacing.md,
-      gap: Spacing.sm,
-    },
-    showMoreText: {
-      color: '#F59E0B',
-      fontSize: 13,
-    },
-    
     // Market Section
     marketSection: {
       marginBottom: Spacing.xl,
@@ -315,25 +213,23 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '500',
     },
     
+    emptyTokenState: {
+      alignItems: 'center',
+      paddingVertical: Spacing['3xl'],
+      backgroundColor: '#111827',
+      borderRadius: BorderRadius.lg,
+    },
+    emptyTokenText: {
+      color: '#6B7280',
+      fontSize: 14,
+      marginTop: Spacing.md,
+    },
+    
     // Loading
     loadingContainer: {
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-    },
-    
-    // Create Wallet Button
-    createWalletBtn: {
-      backgroundColor: '#F59E0B',
-      paddingHorizontal: Spacing.xl,
-      paddingVertical: Spacing.lg,
-      borderRadius: BorderRadius.lg,
-      marginTop: Spacing.xl,
-    },
-    createWalletBtnText: {
-      color: '#000000',
-      fontSize: 14,
-      fontWeight: '600',
     },
   });
 };
