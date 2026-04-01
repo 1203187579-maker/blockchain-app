@@ -744,6 +744,7 @@ router.get('/users', async (req: Request, res: Response) => {
       bannedUntil: user.banned_until || null,
       banReason: user.ban_reason || null,
       disabledFeatures: user.disabled_features || [],
+      disabledFeaturesDetail: user.disabled_features_detail || {},
       kycStatus: user.is_kyc_verified ? 'approved' : 'none',
       walletAddress: walletMap[user.id] || '',
       createdAt: user.created_at,
@@ -766,7 +767,7 @@ router.get('/users', async (req: Request, res: Response) => {
 router.put('/users/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { status, kycStatus, disabledFeatures } = req.body;
+    const { status, kycStatus, disabledFeatures, disabledFeaturesDetail } = req.body;
     
     const client = getSupabaseClient();
     
@@ -792,6 +793,10 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     
     if (disabledFeatures !== undefined) {
       updateData.disabled_features = disabledFeatures;
+    }
+    
+    if (disabledFeaturesDetail !== undefined) {
+      updateData.disabled_features_detail = disabledFeaturesDetail;
       
       // 如果禁用了登录功能，也要让 Session 失效
       if (disabledFeatures.includes('login')) {

@@ -43,6 +43,8 @@ export default function Users() {
   const [disableMode, setDisableMode] = useState('disable'); // 'disable' 或 'enable'
   const [selectedFeatures, setSelectedFeatures] = useState([]);
   const [disableLoading, setDisableLoading] = useState(false);
+  const [disableDays, setDisableDays] = useState(0); // 0表示永久
+  const [disableReason, setDisableReason] = useState('');
 
   useEffect(() => {
     fetchUsers();
@@ -88,6 +90,8 @@ export default function Users() {
       // 禁用模式：默认选中所有功能
       setDisableMode('disable');
       setSelectedFeatures(['login', 'api', 'asset', 'wallet', 'plaza', 'referral', 'kyc']);
+      setDisableDays(0);
+      setDisableReason('');
     } else {
       // 启用模式
       setDisableMode('enable');
@@ -101,15 +105,33 @@ export default function Users() {
     setDisableLoading(true);
     try {
       if (disableMode === 'disable') {
-        // 只禁用选中的功能，不改变账号激活状态
-        await api.updateUser(disableUser.id, { 
-          disabledFeatures: selectedFeatures 
+        // 构建禁用功能详细信息
+        const disabledFeaturesDetail = {};
+        const now = new Date();
+        const until = disableDays > 0 
+          ? new Date(now.getTime() + disableDays * 24 * 60 * 60 * 1000).toISOString()
+          : null;
+        
+        selectedFeatures.forEach(feature => {
+          disabledFeaturesDetail[feature] = {
+            until: until,
+            reason: disableReason || '',
+            disabledAt: now.toISOString()
+          };
         });
-        message.success('已禁用选中的功能');
+
+        await api.updateUser(disableUser.id, { 
+          disabledFeatures: selectedFeatures,
+          disabledFeaturesDetail: disabledFeaturesDetail
+        });
+        message.success(disableDays > 0 
+          ? `已禁用选中的功能，${disableDays}天后自动解除` 
+          : '已永久禁用选中的功能');
       } else {
         // 启用：清空禁用功能列表
         await api.updateUser(disableUser.id, { 
-          disabledFeatures: [] 
+          disabledFeatures: [],
+          disabledFeaturesDetail: {}
         });
         message.success('已恢复所有功能');
       }
@@ -315,6 +337,54 @@ export default function Users() {
               <Text style={{ fontSize: 11, color: '#ff4d4f' }}>永久</Text>
             )}
           </Space>
+        );
+      }
+    },
+    { 
+      title: '功能禁用', 
+      dataIndex: 'disabledFeatures',
+      width: 160,
+      render: (features, record) => {
+        if (!features || features.length === 0) return <span style={{ color: '#666' }}>-</span>;
+        
+        const featureLabels = {
+          login: '登录',
+          api: 'API',
+          asset: '资产',
+          wallet: '钱包',
+          plaza: '社交',
+          referral: '推广',
+          kyc: 'KYC'
+        };
+        
+        return (
+          <Tooltip title={
+            <div>
+              {features.map(f => {
+                const detail = record.disabledFeaturesDetail?.[f];
+                return (
+                  <div key={f} style={{ marginBottom: 4 }}>
+                    <strong>{featureLabels[f] || f}</strong>
+                    {detail?.until && <span> - 至 {new Date(detail.until).toLocaleDateString('zh-CN')}</span>}
+                    {detail?.reason && <span><br/>原因: {detail.reason}</span>}
+                  </div>
+                );
+              })}
+            </div>
+          }>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, cursor: 'pointer' }}>
+              {features.slice(0, 3).map(f => (
+                <Tag key={f} style={{ background: 'rgba(250,140,22,0.15)', border: '1px solid rgba(250,140,22,0.3)', color: '#fa8c16', fontSize: 11 }}>
+                  {featureLabels[f] || f}
+                </Tag>
+              ))}
+              {features.length > 3 && (
+                <Tag style={{ background: 'rgba(139,139,167,0.15)', border: '1px solid rgba(139,139,167,0.3)', color: '#8b8ba7', fontSize: 11 }}>
+                  +{features.length - 3}
+                </Tag>
+              )}
+            </div>
+          </Tooltip>
         );
       }
     },
@@ -623,8 +693,8 @@ export default function Users() {
       <Modal
         title={
           <span style={{ fontSize: 18 }}>
-            {disableMode === 'disable' ? <><LockOutlined style={{ color: '#ff4d4f', marginRight: 8 }} />禁用用户</> : <><UnlockOutlined style={{ color: '#52c41a', marginRight: 8 }} />启用用户</>}
-            {disableUser && <span style={{ fontSize: 14, color: '#666', marginLeft: 8 }}>
+            {disableMode === 'disable' ? <><LockOutlined style={{ color: '#ff4d4f', marginRight: 8 }} />禁用用户功能</> : <><UnlockOutlined style={{ color: '#52c41a', marginRight: 8 }} />启用用户功能</>}
+            {disableUser && <span style={{ fontSize: 14, color: '#8b8ba7', marginLeft: 8 }}>
               ({disableUser.walletAddress?.slice(0,6)}...{disableUser.walletAddress?.slice(-4)})
             </span>}
           </span>
@@ -635,7 +705,12 @@ export default function Users() {
         confirmLoading={disableLoading}
         okText={disableMode === 'disable' ? '确认禁用' : '确认启用'}
         okButtonProps={{ danger: disableMode === 'disable' }}
-        width={600}
+        width={650}
+        styles={{ 
+          body: { background: '#1a1a2e' },
+          header: { background: '#1a1a2e', borderBottom: '1px solid rgba(255,255,255,0.1)' },
+          content: { background: '#1a1a2e' }
+        }}
       >
         {disableMode === 'disable' ? (
           <>
@@ -644,35 +719,35 @@ export default function Users() {
               description="被禁用的功能将无法使用，用户数据不会被删除"
               type="warning"
               showIcon
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 16, background: 'rgba(250,140,22,0.1)', border: '1px solid rgba(250,140,22,0.3)' }}
             />
             <Checkbox.Group
               value={selectedFeatures}
               onChange={setSelectedFeatures}
               style={{ width: '100%' }}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {DISABLE_FEATURES.map(feature => (
                   <div 
                     key={feature.key} 
                     style={{ 
-                      padding: '12px 16px', 
-                      background: selectedFeatures.includes(feature.key) ? '#fff7e6' : '#fafafa',
+                      padding: '10px 14px', 
+                      background: selectedFeatures.includes(feature.key) ? 'rgba(250,140,22,0.1)' : 'rgba(255,255,255,0.03)',
                       borderRadius: 8,
-                      border: `1px solid ${selectedFeatures.includes(feature.key) ? '#ffd591' : '#f0f0f0'}`
+                      border: `1px solid ${selectedFeatures.includes(feature.key) ? 'rgba(250,140,22,0.3)' : 'rgba(255,255,255,0.1)'}`
                     }}
                   >
-                    <Checkbox value={feature.key} style={{ marginBottom: 4 }}>
-                      <span style={{ fontWeight: 500, fontSize: 15 }}>{feature.label}</span>
+                    <Checkbox value={feature.key} style={{ marginBottom: 2 }}>
+                      <span style={{ fontWeight: 500, fontSize: 14, color: '#fff' }}>{feature.label}</span>
                     </Checkbox>
-                    <div style={{ marginLeft: 24, color: '#666', fontSize: 13 }}>
+                    <div style={{ marginLeft: 24, color: '#8b8ba7', fontSize: 12 }}>
                       {feature.description}
                     </div>
                   </div>
                 ))}
               </div>
             </Checkbox.Group>
-            <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+            <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
               <Button size="small" onClick={() => setSelectedFeatures(DISABLE_FEATURES.map(f => f.key))}>
                 全选
               </Button>
@@ -683,6 +758,34 @@ export default function Users() {
                 清空
               </Button>
             </div>
+
+            {/* 禁用时长和原因 */}
+            <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ display: 'block', marginBottom: 8, color: '#b0b0c8', fontSize: 13 }}>禁用时长</label>
+                <Space>
+                  <InputNumber
+                    value={disableDays}
+                    onChange={setDisableDays}
+                    min={0}
+                    max={365}
+                    style={{ width: 100 }}
+                    placeholder="天数"
+                  />
+                  <span style={{ color: '#8b8ba7' }}>天 {disableDays === 0 && <span style={{ color: '#fa8c16' }}>(永久禁用)</span>}</span>
+                </Space>
+              </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: 8, color: '#b0b0c8', fontSize: 13 }}>禁用原因</label>
+                <TextArea
+                  value={disableReason}
+                  onChange={(e) => setDisableReason(e.target.value)}
+                  placeholder="请输入禁用原因（可选）"
+                  rows={2}
+                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
+                />
+              </div>
+            </div>
           </>
         ) : (
           <Alert
@@ -690,6 +793,7 @@ export default function Users() {
             description="启用后，用户将恢复正常使用所有功能"
             type="success"
             showIcon
+            style={{ background: 'rgba(82,196,26,0.1)', border: '1px solid rgba(82,196,26,0.3)' }}
           />
         )}
       </Modal>
