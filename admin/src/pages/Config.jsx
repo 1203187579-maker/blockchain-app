@@ -192,6 +192,65 @@ export default function Config() {
               
               <Divider style={{ margin: '16px 0' }} />
               
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>卖家出售限制</h4>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_seller_min_amount" 
+                    label="卖家单笔最小数量(GPU)"
+                    extra="卖家出售时的最小数量限制"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_seller_max_amount" 
+                    label="卖家单笔最大数量(GPU)"
+                    extra="卖家出售时的最大数量限制，0表示不限制"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              
+              <Divider style={{ margin: '16px 0' }} />
+              
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>买家求购限制</h4>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_buyer_min_amount" 
+                    label="买家求购最小数量(GPU)"
+                    extra="买家发布求购时的最小数量限制"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={1} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_buyer_max_amount" 
+                    label="买家求购最大数量(GPU)"
+                    extra="买家发布求购时的最大数量限制，0表示不限制"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_max_orders_per_user" 
+                    label="每账户最多挂单数"
+                    extra="每个账户同时最多挂多少个求购单，0表示不限制"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              
+              <Divider style={{ margin: '16px 0' }} />
+              
               <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>其他设置</h4>
               <Row gutter={24}>
                 <Col span={12}>
@@ -206,7 +265,7 @@ export default function Config() {
                 <Col span={12}>
                   <Form.Item 
                     name="c2c_big_order_threshold" 
-                    label="大单阈值(AI)"
+                    label="大单阈值(GPU)"
                     extra="数量>=该值显示在大单区，否则显示在小单区"
                   >
                     <InputNumber style={{ width: '100%' }} min={1} />
@@ -217,26 +276,6 @@ export default function Config() {
                 <Col span={12}>
                   <Form.Item name="c2cFeeRate" label="平台手续费率(%)">
                     <InputNumber style={{ width: '100%' }} min={0} max={10} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item 
-                    name="c2c_seller_min_amount" 
-                    label="卖家单笔最小数量(AI)"
-                    extra="卖家出售时的最小数量限制"
-                  >
-                    <InputNumber style={{ width: '100%' }} min={1} />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Row gutter={24}>
-                <Col span={12}>
-                  <Form.Item 
-                    name="c2c_seller_max_amount" 
-                    label="卖家单笔最大数量(AI)"
-                    extra="卖家出售时的最大数量限制，0表示不限制"
-                  >
-                    <InputNumber style={{ width: '100%' }} min={0} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>

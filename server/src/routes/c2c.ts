@@ -110,6 +110,50 @@ router.post('/buy-orders', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
+    // 获取买家求购数量限制配置
+    const { data: buyerMinConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'c2c_buyer_min_amount')
+      .maybeSingle();
+    const { data: buyerMaxConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'c2c_buyer_max_amount')
+      .maybeSingle();
+    const { data: maxOrdersConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'c2c_max_orders_per_user')
+      .maybeSingle();
+
+    const buyerMinAmount = parseFloat(buyerMinConfig?.config_value || '0');
+    const buyerMaxAmount = parseFloat(buyerMaxConfig?.config_value || '0');
+    const maxOrdersPerUser = parseInt(maxOrdersConfig?.config_value || '0', 10);
+
+    // 校验买家求购最小数量
+    if (buyerMinAmount > 0 && parseFloat(amount) < buyerMinAmount) {
+      return res.status(400).json(errorResponse(`求购数量不能小于 ${buyerMinAmount} GPU`));
+    }
+
+    // 校验买家求购最大数量
+    if (buyerMaxAmount > 0 && parseFloat(amount) > buyerMaxAmount) {
+      return res.status(400).json(errorResponse(`求购数量不能大于 ${buyerMaxAmount} GPU`));
+    }
+
+    // 校验账户挂单数限制
+    if (maxOrdersPerUser > 0) {
+      const { count: userOrderCount } = await client
+        .from('buy_orders')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', session.user_id)
+        .eq('status', 'pending');
+      
+      if (userOrderCount && userOrderCount >= maxOrdersPerUser) {
+        return res.status(400).json(errorResponse(`每个账户最多同时挂 ${maxOrdersPerUser} 个求购单`));
+      }
+    }
+
     // 获取大小单阈值配置（按数量判断）
     const { data: config } = await client
       .from('system_config')
