@@ -101,13 +101,21 @@ router.post('/buy-orders', async (req: Request, res: Response) => {
     // 验证会话
     const { data: session } = await client
       .from('user_sessions')
-      .select('user_id')
+      .select('user_id, users(*)')
       .eq('token', token)
       .eq('is_active', true)
       .maybeSingle();
 
     if (!session) {
       return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    const user = session.users as any;
+    
+    // 检查资产功能是否被禁用
+    const featureCheck = checkFeatureDisabled(user, 'asset');
+    if (featureCheck.disabled) {
+      return res.status(403).json(errorResponse(featureCheck.message!));
     }
 
     // 获取买家求购数量限制配置
@@ -1219,13 +1227,21 @@ router.post('/cancel-buy-order', async (req: Request, res: Response) => {
     // 验证会话
     const { data: session } = await client
       .from('user_sessions')
-      .select('user_id')
+      .select('user_id, users(*)')
       .eq('token', token)
       .eq('is_active', true)
       .maybeSingle();
 
     if (!session) {
       return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    const user = session.users as any;
+    
+    // 检查资产功能是否被禁用
+    const featureCheck = checkFeatureDisabled(user, 'asset');
+    if (featureCheck.disabled) {
+      return res.status(403).json(errorResponse(featureCheck.message!));
     }
 
     // 验证求购单
