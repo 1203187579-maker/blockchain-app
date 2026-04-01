@@ -14,9 +14,8 @@ export default function TabLayout() {
     <Tabs screenOptions={{
       headerShown: false,
       tabBarStyle: {
-        backgroundColor: '#000000',
-        borderTopWidth: 1,
-        borderTopColor: 'rgba(255,255,255,0.1)',
+        backgroundColor: 'transparent',
+        borderTopWidth: 0,
         height: Platform.OS === 'web' ? 60 : 50 + insets.bottom,
         paddingBottom: Platform.OS === 'web' ? 0 : insets.bottom,
         // Web端使用absolute定位防止超出边界，移动端保持默认
