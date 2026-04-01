@@ -642,6 +642,14 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     
     if (status !== undefined) {
       updateData.is_active = status === 'active';
+      
+      // 如果禁用用户，同时让该用户的所有 Session 失效（强制登出）
+      if (status === 'disabled') {
+        await client
+          .from('user_sessions')
+          .update({ is_active: false })
+          .eq('user_id', id);
+      }
     }
     
     if (kycStatus !== undefined) {
@@ -650,6 +658,14 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     
     if (disabledFeatures !== undefined) {
       updateData.disabled_features = disabledFeatures;
+      
+      // 如果禁用了登录功能，也要让 Session 失效
+      if (disabledFeatures.includes('login')) {
+        await client
+          .from('user_sessions')
+          .update({ is_active: false })
+          .eq('user_id', id);
+      }
     }
     
     await client
