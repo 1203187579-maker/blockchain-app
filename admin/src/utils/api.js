@@ -147,6 +147,7 @@ export const createTokenInfo = (data) =>
   api.post('/market/token-info', data);
 
 // 交易对管理
+export const getMarketPairs = () => api.get('/market/pairs');
 export const getTradingPairs = () => api.get('/admin/trading-pairs');
 export const updateTradingPair = (id, data) => api.put(`/admin/trading-pairs/${id}`, data);
 
