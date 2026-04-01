@@ -102,6 +102,7 @@ export default function HomeScreen() {
   const [popupAnnouncements, setPopupAnnouncements] = useState<PopupAnnouncement[]>([]);
   const [currentPopupIndex, setCurrentPopupIndex] = useState(0);
   const [showPopup, setShowPopup] = useState(false);
+  const [hasUnreadAnnouncements, setHasUnreadAnnouncements] = useState(false);
 
   // 检查登录状态
   useEffect(() => {
@@ -154,6 +155,23 @@ export default function HomeScreen() {
       const lastPopupDate = await AsyncStorage.getItem('last_popup_date');
       const today = new Date().toDateString();
       
+      // 获取所有公告列表用于检查未读状态
+      const listResponse = await fetch(`${baseUrl}/api/v1/announcements`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const listData = await listResponse.json();
+      
+      if (listData.success && listData.data && listData.data.length > 0) {
+        // 获取已读公告ID列表
+        const readIdsStr = await AsyncStorage.getItem('read_announcement_ids');
+        const readIds = readIdsStr ? JSON.parse(readIdsStr) : [];
+        
+        // 检查是否有未读公告
+        const hasUnread = listData.data.some((item: any) => !readIds.includes(item.id));
+        setHasUnreadAnnouncements(hasUnread);
+      }
+      
+      // 获取弹窗公告
       const response = await fetch(`${baseUrl}/api/v1/announcements/popup`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
@@ -291,6 +309,7 @@ export default function HomeScreen() {
             onPress={() => router.push('/announcements')}
           >
             <FontAwesome6 name="bell" size={18} color="#FFFFFF" />
+            {hasUnreadAnnouncements && <View style={styles.redDot} />}
           </TouchableOpacity>
           <TouchableOpacity 
             style={styles.topBarButton}

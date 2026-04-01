@@ -50,7 +50,17 @@ export default function AnnouncementsScreen() {
       
       const data = await response.json();
       if (data.success) {
-        setAnnouncements(data.data || []);
+        const list = data.data || [];
+        setAnnouncements(list);
+        
+        // 标记所有公告为已读
+        if (list.length > 0) {
+          const readIdsStr = await AsyncStorage.getItem('read_announcement_ids');
+          const readIds = readIdsStr ? JSON.parse(readIdsStr) : [];
+          const allIds = list.map((item: Announcement) => item.id);
+          const newReadIds = [...new Set([...readIds, ...allIds])];
+          await AsyncStorage.setItem('read_announcement_ids', JSON.stringify(newReadIds));
+        }
       }
     } catch (error) {
       console.error('Fetch announcements error:', error);

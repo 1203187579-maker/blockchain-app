@@ -25,6 +25,17 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'center',
       alignItems: 'center',
     },
+    redDot: {
+      position: 'absolute',
+      top: 8,
+      right: 8,
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: '#EF4444',
+      borderWidth: 2,
+      borderColor: '#000000',
+    },
     
     // Asset Card (Orange gradient background)
     assetCard: {
