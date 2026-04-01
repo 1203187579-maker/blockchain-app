@@ -17,17 +17,20 @@ export default function TabLayout() {
         backgroundColor: '#000000',
         borderTopWidth: 1,
         borderTopColor: 'rgba(255,255,255,0.1)',
-        height: Platform.OS === 'web' ? 60 : 50 + insets.bottom,
+        height: Platform.OS === 'web' ? 56 : 50 + insets.bottom,
         paddingBottom: Platform.OS === 'web' ? 0 : insets.bottom,
+        paddingHorizontal: 8,
       },
       tabBarActiveTintColor: '#F59E0B',
       tabBarInactiveTintColor: '#6B7280',
       tabBarItemStyle: {
-        height: Platform.OS === 'web' ? 60 : undefined,
+        height: Platform.OS === 'web' ? 56 : undefined,
+        paddingVertical: 4,
       },
       tabBarLabelStyle: {
         fontSize: 10,
         fontWeight: '500',
+        marginTop: 2,
       },
     }}>
       {/* 行情 - 首页 */}
@@ -36,7 +39,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.market'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="chart-line" size={20} color={color} />
+            <FontAwesome6 name="chart-line" size={18} color={color} />
           ),
         }}
       />
@@ -46,7 +49,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.stake'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="leaf" size={20} color={color} />
+            <FontAwesome6 name="leaf" size={18} color={color} />
           ),
         }}
       />
@@ -56,7 +59,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.c2c'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="arrow-right-arrow-left" size={20} color={color} />
+            <FontAwesome6 name="arrow-right-arrow-left" size={18} color={color} />
           ),
         }}
       />
@@ -66,7 +69,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.profile'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="user" size={20} color={color} />
+            <FontAwesome6 name="user" size={18} color={color} />
           ),
         }}
       />
