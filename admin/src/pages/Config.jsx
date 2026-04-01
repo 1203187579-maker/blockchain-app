@@ -321,7 +321,7 @@ export default function Config() {
               <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item name="c2cFeeRate" label="平台手续费率(%)">
-                    <InputNumber style={{ width: '100%' }} min={0} max={10} />
+                    <InputNumber style={{ width: '100%' }} min={0} max={100} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -410,7 +410,7 @@ export default function Config() {
                     label="每个人脸允许认证账号数" 
                     extra="设为1表示一个人脸只能认证一个账号（推荐）；设为0表示不限制；设为N表示最多N个账号"
                   >
-                    <InputNumber style={{ width: '100%' }} min={0} max={10} />
+                    <InputNumber style={{ width: '100%' }} min={0} max={100} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
