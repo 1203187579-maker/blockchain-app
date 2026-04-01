@@ -259,12 +259,6 @@ export default function Staking() {
           {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : '-'}
         </span>
       )
-    },
-    { 
-      title: '用户昵称', 
-      dataIndex: 'username',
-      render: (text) => <span style={{ fontWeight: 500 }}>{text || '未知用户'}</span>
-    },
     { 
       title: '质押金额', 
       dataIndex: 'amount',
