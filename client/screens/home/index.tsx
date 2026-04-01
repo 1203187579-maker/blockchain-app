@@ -102,6 +102,9 @@ export default function HomeScreen() {
   const loadData = useCallback(async () => {
     if (!isAuthenticated) return;
     
+    // 同时刷新用户信息以获取最新的禁用状态
+    refreshUser();
+    
     try {
       const [assetsResult, pricesResult, configResult, walletsResult] = await Promise.all([
         assetApi.getList(),
@@ -129,7 +132,7 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, refreshUser]);
 
   useFocusEffect(
     useCallback(() => {
