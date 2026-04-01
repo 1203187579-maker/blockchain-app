@@ -749,6 +749,20 @@ export async function distributeReferralRewards(userId: string, rewardAmount: nu
 
     const referrerId = currentUser.referred_by;
 
+    // 检查推荐人是否被封禁
+    const { data: referrerUser } = await client
+      .from('users')
+      .select('is_banned')
+      .eq('id', referrerId)
+      .maybeSingle();
+
+    if (referrerUser?.is_banned) {
+      console.log(`[Referral] Skip banned referrer: ${referrerId}`);
+      currentUserId = referrerId;
+      level++;
+      continue; // 跳过被封禁的推荐人，继续向上查找
+    }
+
     // 获取推荐人的直推人数
     const { data: referrerStats } = await client
       .from('referral_stats')

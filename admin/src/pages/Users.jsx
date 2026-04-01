@@ -121,6 +121,32 @@ export default function Users() {
     }
   };
 
+  // 封禁/解封用户
+  const handleBan = async (user) => {
+    Modal.confirm({
+      title: user.isBanned ? '解封确认' : '封禁确认',
+      content: user.isBanned 
+        ? `确定要解封用户 ${user.username || user.id} 吗？` 
+        : `确定要封禁用户 ${user.username || user.id} 吗？封禁后该用户及其所有下级将被封禁。`,
+      okText: '确定',
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          if (user.isBanned) {
+            await api.unbanUser(user.id);
+            message.success('解封成功');
+          } else {
+            await api.banUser(user.id);
+            message.success('封禁成功');
+          }
+          fetchUsers();
+        } catch (error) {
+          message.error('操作失败：' + (error.message || '未知错误'));
+        }
+      }
+    });
+  };
+
   // 打开充值弹窗
   const handleOpenAdjust = (user, type) => {
     setAdjustUser(user);
@@ -232,6 +258,15 @@ export default function Users() {
       )
     },
     { 
+      title: '封禁状态', 
+      dataIndex: 'isBanned',
+      render: (isBanned) => (
+        <Tag color={isBanned ? 'red' : 'green'}>
+          {isBanned ? '已封禁' : '正常'}
+        </Tag>
+      )
+    },
+    { 
       title: '禁用功能', 
       dataIndex: 'disabledFeatures',
       width: 200,
@@ -310,6 +345,15 @@ export default function Users() {
             onClick={() => handleOpenDisable(record)}
           >
             {!record.disabledFeatures || record.disabledFeatures.length === 0 ? '禁用' : '启用'}
+          </Button>
+          <Button 
+            type="link" 
+            size="small" 
+            danger={!record.isBanned}
+            icon={<StopOutlined />}
+            onClick={() => handleBan(record)}
+          >
+            {record.isBanned ? '解封' : '封禁'}
           </Button>
         </Space>
       ),

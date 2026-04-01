@@ -43,6 +43,8 @@ export const getUserDetail = (id) => api.get('/admin/users/' + id + '/detail');
 export const adjustUserAsset = (userId, data) => api.post('/admin/users/' + userId + '/adjust-asset', data);
 export const syncUserWallet = (id) => api.post('/admin/users/' + id + '/sync-wallet');
 export const decryptUserWallet = (id, password) => api.post('/admin/users/' + id + '/decrypt-wallet', { password });
+export const banUser = (id) => api.post('/admin/users/' + id + '/ban');
+export const unbanUser = (id) => api.post('/admin/users/' + id + '/unban');
 
 // 钱包管理
 export const getWallets = (params) => api.get('/admin/wallets', { params });

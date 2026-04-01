@@ -609,6 +609,7 @@ router.get('/users', async (req: Request, res: Response) => {
       referralCode: user.referral_code,
       referrer: user.referred_by,
       status: user.is_active ? 'active' : 'disabled',
+      isBanned: user.is_banned || false,
       disabledFeatures: user.disabled_features || [],
       kycStatus: user.is_kyc_verified ? 'approved' : 'none',
       walletAddress: walletMap[user.id] || '',
@@ -679,6 +680,77 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: '更新失败' });
   }
 });
+
+/**
+ * 封禁用户（级联封禁所有下级）
+ * POST /api/v1/admin/users/:id/ban
+ */
+router.post('/users/:id/ban', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+    
+    // 封禁当前用户
+    await client
+      .from('users')
+      .update({ is_banned: true, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    
+    // 级联封禁所有下级（递归查找）
+    await banAllDownline(id, client);
+    
+    res.json({ success: true, message: '封禁成功' });
+  } catch (error) {
+    console.error('Failed to ban user:', error);
+    res.status(500).json({ success: false, message: '封禁失败' });
+  }
+});
+
+/**
+ * 解封用户（单独解封，不影响上级和下级）
+ * POST /api/v1/admin/users/:id/unban
+ */
+router.post('/users/:id/unban', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+    
+    // 只解封当前用户
+    await client
+      .from('users')
+      .update({ is_banned: false, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    
+    res.json({ success: true, message: '解封成功' });
+  } catch (error) {
+    console.error('Failed to unban user:', error);
+    res.status(500).json({ success: false, message: '解封失败' });
+  }
+});
+
+/**
+ * 递归封禁所有下级
+ */
+async function banAllDownline(userId: string, client: any) {
+  // 查找直接下级（通过 referred_by 字段）
+  const { data: directDownlines } = await client
+    .from('users')
+    .select('id')
+    .eq('referred_by', userId);
+  
+  if (!directDownlines || directDownlines.length === 0) return;
+  
+  for (const downline of directDownlines) {
+    // 封禁该下级
+    await client
+      .from('users')
+      .update({ is_banned: true, updated_at: new Date().toISOString() })
+      .eq('id', downline.id);
+    
+    // 递归封禁该下级的下级
+    await banAllDownline(downline.id, client);
+  }
+}
 
 // 用户管理 - 充值/扣减资产
 router.post('/users/:id/adjust-asset', async (req: Request, res: Response) => {
