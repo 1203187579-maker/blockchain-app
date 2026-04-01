@@ -821,6 +821,23 @@ export default function Config() {
               </Row>
             </TabPane>
           </Tabs>
+          
+          <div style={{ marginTop: 24, textAlign: 'center' }}>
+            <Button 
+              type="primary" 
+              htmlType="submit" 
+              icon={<SaveOutlined />}
+              style={{ 
+                background: '#F59E0B', 
+                borderColor: '#F59E0B',
+                minWidth: 200,
+                height: 44,
+                fontSize: 16
+              }}
+            >
+              保存配置
+            </Button>
+          </div>
         </Form>
       </Card>
     </div>
