@@ -57,6 +57,8 @@ export const getStakeRecords = (params) => api.get('/admin/stakes', { params });
 export const getStakeConfig = () => api.get('/admin/stakes/config');
 export const updateStakeConfig = (id, data) => api.put('/admin/stakes/config/' + id, data);
 export const createStakeConfig = (data) => api.post('/admin/stakes/config', data);
+export const cancelStake = (id) => api.post('/admin/stakes/' + id + '/cancel');
+export const getUserStakeDetail = (walletAddress) => api.get('/admin/stakes/user-detail', { params: { walletAddress } });
 
 // C2C订单管理
 export const getC2COrders = (params) => api.get('/admin/c2c/orders', { params });

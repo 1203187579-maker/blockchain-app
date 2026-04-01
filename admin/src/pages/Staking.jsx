@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Tooltip, Alert, Divider, Input, Switch, Select } from 'antd';
-import { LockOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, PlusOutlined, MinusCircleOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Form, InputNumber, message, Row, Col, Statistic, Tooltip, Alert, Divider, Input, Switch, Select, Popconfirm, Descriptions } from 'antd';
+import { LockOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, PlusOutlined, MinusCircleOutlined, CheckOutlined, CloseOutlined, StopOutlined, SearchOutlined, EyeOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Option } = Select;
+const { Search } = Input;
 
 export default function Staking() {
   const [loading, setLoading] = useState(true);
@@ -34,6 +35,13 @@ export default function Staking() {
   ]);
   const [addLoading, setAddLoading] = useState(false);
 
+  // 用户明细相关状态
+  const [searchWallet, setSearchWallet] = useState('');
+  const [userDetailVisible, setUserDetailVisible] = useState(false);
+  const [userDetail, setUserDetail] = useState(null);
+  const [userStakes, setUserStakes] = useState([]);
+  const [userRewards, setUserRewards] = useState([]);
+
   useEffect(() => {
     fetchRecords();
     fetchConfig();
@@ -61,20 +69,38 @@ export default function Staking() {
     }
   };
 
+  // 查询用户质押明细
+  const handleSearchUser = async () => {
+    if (!searchWallet || searchWallet.length < 10) {
+      message.warning('请输入有效的钱包地址');
+      return;
+    }
+    try {
+      const res = await api.getUserStakeDetail(searchWallet);
+      if (res.success) {
+        setUserDetail(res.data?.user);
+        setUserStakes(res.data?.stakes || []);
+        setUserRewards(res.data?.rewards || []);
+        setUserDetailVisible(true);
+      } else {
+        message.error(res.message || '查询失败');
+      }
+    } catch (error) {
+      message.error('查询失败');
+    }
+  };
+
   const handleEditConfig = (record) => {
     setCurrentConfig(record);
-    // 将日利率从小数转为百分比显示 (0.006 -> 0.6)
     form.setFieldsValue({
       daily_rate: record.daily_rate ? (record.daily_rate * 100) : 0,
       minAmount: record.minAmount,
-      accumulate_rewards: record.accumulate_rewards !== false, // 默认累计
+      accumulate_rewards: record.accumulate_rewards !== false,
     });
     
-    // 灵活质押设置收益配置
     if (record.stake_type === 'flexible' && record.rate_config) {
       setRateConfig(record.rate_config);
     } else if (record.stake_type === 'flexible') {
-      // 默认配置
       setRateConfig([
         { day: 1, rate: 0.6 },
         { day: 2, rate: 0.7 },
@@ -118,7 +144,6 @@ export default function Staking() {
         accumulate_rewards: values.accumulate_rewards,
       };
       
-      // 灵活质押保存收益配置
       if (currentConfig.stake_type === 'flexible' && rateConfig.length > 0) {
         dataToSave.rate_config = rateConfig;
       }
@@ -132,7 +157,6 @@ export default function Staking() {
     }
   };
 
-  // 切换产品开关
   const handleToggleActive = async (record, isActive) => {
     try {
       await api.updateStakeConfig(record.id, { is_active: isActive });
@@ -143,7 +167,6 @@ export default function Staking() {
     }
   };
 
-  // 打开新增产品弹窗
   const handleOpenAdd = () => {
     addForm.resetFields();
     addForm.setFieldsValue({
@@ -168,7 +191,6 @@ export default function Staking() {
     setAddVisible(true);
   };
 
-  // 处理新增产品
   const handleAddSubmit = async (values) => {
     setAddLoading(true);
     try {
@@ -180,7 +202,6 @@ export default function Staking() {
         accumulate_rewards: values.accumulate_rewards,
       };
       
-      // 灵活质押保存收益配置
       if (values.stake_type === 'flexible' && addRateConfig.length > 0) {
         dataToSave.rate_config = addRateConfig;
       }
@@ -196,7 +217,6 @@ export default function Staking() {
     }
   };
 
-  // 新增产品的收益配置操作
   const handleAddRateConfigChange = (index, field, value) => {
     const newConfig = [...addRateConfig];
     newConfig[index] = { ...newConfig[index], [field]: value };
@@ -215,10 +235,10 @@ export default function Staking() {
 
   // 计算统计数据
   const stats = {
-    totalStaking: records.filter(r => r.status === 'staking').reduce((sum, r) => sum + parseFloat(r.amount || 0), 0),
-    stakingCount: records.filter(r => r.status === 'staking').length,
-    completedRewards: records.filter(r => r.status === 'completed').reduce((sum, r) => sum + parseFloat(r.expectedReward || 0), 0),
-    completedCount: records.filter(r => r.status === 'completed').length,
+    totalStaking: records.filter(r => r.status === 'active').reduce((sum, r) => sum + parseFloat(r.amount || 0), 0),
+    stakingCount: records.filter(r => r.status === 'active').length,
+    totalRewards: records.filter(r => r.status === 'withdrawn').reduce((sum, r) => sum + parseFloat(r.expectedReward || 0), 0),
+    withdrawnCount: records.filter(r => r.status === 'withdrawn').length,
   };
 
   const columns = [
@@ -248,33 +268,47 @@ export default function Staking() {
     { 
       title: '质押金额', 
       dataIndex: 'amount',
-      render: (amount) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>{parseFloat(amount || 0).toFixed(2)} USDT</span>
+      render: (amount) => <span style={{ color: '#F59E0B', fontWeight: 'bold' }}>{parseFloat(amount || 0).toFixed(2)} GPU</span>
     },
     { 
-      title: '质押周期', 
+      title: '质押类型', 
+      dataIndex: 'stakeType',
+      render: (type) => {
+        const types = {
+          'flexible': { text: '灵活质押', color: 'purple' },
+          'fixed_180': { text: '180天定期', color: 'blue' },
+          'fixed_360': { text: '360天定期', color: 'cyan' },
+        };
+        const config = types[type] || { text: type, color: 'default' };
+        return <Tag color={config.color}>{config.text}</Tag>;
+      }
+    },
+    { 
+      title: '周期', 
       dataIndex: 'duration',
-      render: (days) => <Tag color="blue">{days}天</Tag>
+      render: (days) => days === 0 ? <Tag color="purple">灵活</Tag> : <Tag color="blue">{days}天</Tag>
     },
     { 
-      title: '年化收益', 
-      dataIndex: 'apy',
-      render: (apy) => <span style={{ color: '#52c41a' }}>{parseFloat(apy || 0).toFixed(1)}%</span>
+      title: '日利率', 
+      dataIndex: 'dailyRate',
+      render: (rate) => <span style={{ color: '#52c41a' }}>{parseFloat(rate || 0) * 100}%</span>
     },
     { 
       title: '预期收益', 
       dataIndex: 'expectedReward',
-      render: (reward) => <span style={{ color: '#1890ff' }}>{parseFloat(reward || 0).toFixed(2)} USDT</span>
+      render: (reward) => <span style={{ color: '#1890ff' }}>{parseFloat(reward || 0).toFixed(2)} GPU</span>
     },
     { 
       title: '状态', 
       dataIndex: 'status',
       render: (status) => {
-        const config = {
-          staking: { color: 'blue', text: '质押中', tip: '用户资产已锁定，正在计息' },
-          completed: { color: 'green', text: '已完成', tip: '质押到期，收益已结算，待用户提取' },
-          withdrawn: { color: 'orange', text: '已提取', tip: '用户已提取本金和收益' }
+        const statusConfig = {
+          active: { color: 'blue', text: '质押中', tip: '用户资产已锁定，正在计息' },
+          completed: { color: 'green', text: '已到期', tip: '质押到期，待用户提取' },
+          withdrawn: { color: 'orange', text: '已取出', tip: '用户已取出本金和收益' },
+          cancelled: { color: 'red', text: '已取消', tip: '管理员取消，本金已退还' }
         };
-        const { color, text, tip } = config[status] || { color: 'default', text: status };
+        const { color, text, tip } = statusConfig[status] || { color: 'default', text: status };
         return (
           <Tooltip title={tip}>
             <Tag color={color}>{text}</Tag>
@@ -294,7 +328,56 @@ export default function Staking() {
       width: 160,
       render: (time) => time ? new Date(time).toLocaleString('zh-CN') : '-'
     },
+    {
+      title: '操作',
+      key: 'action',
+      width: 120,
+      fixed: 'right',
+      render: (_, record) => (
+        <Space size="small">
+          {record.status === 'active' && (
+            <Popconfirm
+              title="确认取消质押？"
+              description="取消后本金将退还给用户"
+              onConfirm={() => handleCancelStake(record.id)}
+              okText="确认"
+              cancelText="取消"
+            >
+              <Button type="link" size="small" danger icon={<StopOutlined />}>
+                取消
+              </Button>
+            </Popconfirm>
+          )}
+          <Button 
+            type="link" 
+            size="small" 
+            icon={<EyeOutlined />} 
+            onClick={() => {
+              setSearchWallet(record.walletAddress);
+              handleSearchUser();
+            }}
+          >
+            明细
+          </Button>
+        </Space>
+      ),
+    },
   ];
+
+  // 取消质押
+  const handleCancelStake = async (id) => {
+    try {
+      const res = await api.cancelStake(id);
+      if (res.success) {
+        message.success('质押已取消，本金已退还');
+        fetchRecords();
+      } else {
+        message.error(res.message || '操作失败');
+      }
+    } catch (error) {
+      message.error('操作失败');
+    }
+  };
 
   return (
     <div>
@@ -313,10 +396,12 @@ export default function Staking() {
               <li><Tag color="green">累计</Tag> - 收益会一直累计，用户可随时领取</li>
               <li><Tag color="orange">不累计</Tag> - 收益24小时不领取则失效（刺激用户每日登录）</li>
             </ul>
-            <p style={{ marginTop: 12 }}><strong>收益生成规则：</strong></p>
+            <p style={{ marginTop: 12 }}><strong>状态说明：</strong></p>
             <ul style={{ margin: '8px 0', paddingLeft: 20 }}>
-              <li>质押满24小时后开始生成收益</li>
-              <li>收益在用户查询或领取时实时计算</li>
+              <li><Tag color="blue">质押中</Tag> - 正在计息，不可取出</li>
+              <li><Tag color="green">已到期</Tag> - 质押到期，待用户取出</li>
+              <li><Tag color="orange">已取出</Tag> - 用户已取出本金和收益</li>
+              <li><Tag color="red">已取消</Tag> - 管理员取消，本金已退还</li>
             </ul>
           </div>
         }
@@ -333,7 +418,7 @@ export default function Staking() {
               title={<span>质押中金额 <Tooltip title="当前正在质押中的总金额"><InfoCircleOutlined /></Tooltip></span>}
               value={stats.totalStaking}
               precision={2}
-              suffix="USDT"
+              suffix="GPU"
               valueStyle={{ color: '#F59E0B' }}
             />
             <div style={{ marginTop: 8, color: '#666', fontSize: 12 }}>
@@ -344,14 +429,14 @@ export default function Staking() {
         <Col xs={24} sm={6}>
           <Card style={{ borderRadius: 12 }}>
             <Statistic
-              title={<span>待提取收益 <Tooltip title="已完成质押但未提取的收益"><InfoCircleOutlined /></Tooltip></span>}
-              value={stats.completedRewards}
+              title={<span>已取出收益 <Tooltip title="用户已取出的总收益"><InfoCircleOutlined /></Tooltip></span>}
+              value={stats.totalRewards}
               precision={2}
-              suffix="USDT"
+              suffix="GPU"
               valueStyle={{ color: '#52c41a' }}
             />
             <div style={{ marginTop: 8, color: '#666', fontSize: 12 }}>
-              {stats.completedCount} 笔待提取
+              {stats.withdrawnCount} 笔已取出
             </div>
           </Card>
         </Col>
@@ -384,6 +469,21 @@ export default function Staking() {
           </Card>
         </Col>
       </Row>
+
+      {/* 用户查询 */}
+      <Card style={{ marginBottom: 16, borderRadius: 12 }}>
+        <Space>
+          <Search
+            placeholder="输入钱包地址查询用户质押明细"
+            allowClear
+            style={{ width: 400 }}
+            value={searchWallet}
+            onChange={(e) => setSearchWallet(e.target.value)}
+            onSearch={handleSearchUser}
+            enterButton={<SearchOutlined />}
+          />
+        </Space>
+      </Card>
 
       {/* 质押配置 */}
       <Card 
@@ -443,7 +543,7 @@ export default function Staking() {
             { 
               title: '最小金额', 
               dataIndex: 'minAmount', 
-              render: (v) => `${v} USDT` 
+              render: (v) => `${v} GPU` 
             },
             { 
               title: '收益累计', 
@@ -476,7 +576,7 @@ export default function Staking() {
             { 
               title: '总质押额', 
               dataIndex: 'totalStaked', 
-              render: (v) => <span style={{ fontWeight: 'bold' }}>{parseFloat(v).toFixed(2)} USDT</span> 
+              render: (v) => <span style={{ fontWeight: 'bold' }}>{parseFloat(v || 0).toFixed(2)} GPU</span> 
             },
             {
               title: '操作',
@@ -511,6 +611,7 @@ export default function Staking() {
           dataSource={records}
           rowKey="id"
           loading={loading}
+          scroll={{ x: 1400 }}
           pagination={{
             current: page,
             pageSize: pageSize,
@@ -525,6 +626,63 @@ export default function Staking() {
           }}
         />
       </Card>
+
+      {/* 用户明细弹窗 */}
+      <Modal
+        title={<span style={{ fontSize: 18 }}>👤 用户质押明细</span>}
+        open={userDetailVisible}
+        onCancel={() => setUserDetailVisible(false)}
+        footer={<Button onClick={() => setUserDetailVisible(false)}>关闭</Button>}
+        width={900}
+      >
+        {userDetail && (
+          <Descriptions bordered column={2} size="small" style={{ marginBottom: 16 }}>
+            <Descriptions.Item label="钱包地址">
+              <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{userDetail.walletAddress}</span>
+            </Descriptions.Item>
+            <Descriptions.Item label="用户昵称">{userDetail.nickname || '未知'}</Descriptions.Item>
+            <Descriptions.Item label="总质押次数">{userDetail.totalStakes || 0} 次</Descriptions.Item>
+            <Descriptions.Item label="总质押金额">{userDetail.totalAmount || 0} GPU</Descriptions.Item>
+          </Descriptions>
+        )}
+        
+        <h4 style={{ marginTop: 16, marginBottom: 8 }}>质押记录</h4>
+        <Table
+          columns={[
+            { title: '质押金额', dataIndex: 'amount', render: (v) => `${parseFloat(v).toFixed(2)} GPU` },
+            { title: '类型', dataIndex: 'stake_type', render: (t) => t === 'flexible' ? '灵活' : t },
+            { title: '日利率', dataIndex: 'daily_rate', render: (v) => `${parseFloat(v) * 100}%` },
+            { title: '状态', dataIndex: 'status', render: (s) => {
+              const colors = { active: 'blue', completed: 'green', withdrawn: 'orange', cancelled: 'red' };
+              const texts = { active: '质押中', completed: '已到期', withdrawn: '已取出', cancelled: '已取消' };
+              return <Tag color={colors[s]}>{texts[s]}</Tag>;
+            }},
+            { title: '开始时间', dataIndex: 'start_date', render: (t) => t ? new Date(t).toLocaleString() : '-' },
+          ]}
+          dataSource={userStakes}
+          rowKey="id"
+          size="small"
+          pagination={{ pageSize: 5 }}
+        />
+
+        <h4 style={{ marginTop: 16, marginBottom: 8 }}>收益记录</h4>
+        <Table
+          columns={[
+            { title: '收益金额', dataIndex: 'amount', render: (v) => `${parseFloat(v).toFixed(4)} GPU` },
+            { title: '类型', dataIndex: 'type', render: (t) => t === 'daily' ? '日收益' : '结算' },
+            { title: '状态', dataIndex: 'status', render: (s) => {
+              const colors = { pending: 'orange', claimed: 'green', expired: 'red' };
+              const texts = { pending: '待领取', claimed: '已领取', expired: '已过期' };
+              return <Tag color={colors[s]}>{texts[s]}</Tag>;
+            }},
+            { title: '生成时间', dataIndex: 'created_at', render: (t) => t ? new Date(t).toLocaleString() : '-' },
+          ]}
+          dataSource={userRewards}
+          rowKey="id"
+          size="small"
+          pagination={{ pageSize: 5 }}
+        />
+      </Modal>
 
       {/* 编辑配置弹窗 */}
       <Modal
@@ -558,7 +716,6 @@ export default function Staking() {
             />
           </Form.Item>
           
-          {/* 灵活质押收益配置 */}
           {currentConfig?.stake_type === 'flexible' && (
             <div style={{ marginBottom: 24 }}>
               <div style={{ marginBottom: 12, fontWeight: 500 }}>
@@ -617,7 +774,6 @@ export default function Staking() {
             </div>
           )}
           
-          {/* 定期质押日利率 */}
           {currentConfig?.stake_type !== 'flexible' && (
             <Form.Item 
               name="daily_rate" 
@@ -631,13 +787,12 @@ export default function Staking() {
           
           <Form.Item 
             name="minAmount" 
-            label="最小质押金额(USDT)" 
+            label="最小质押金额(GPU)" 
             rules={[{ required: true, message: '请输入最小金额' }]}
           >
             <InputNumber style={{ width: '100%' }} min={0} precision={2} />
           </Form.Item>
           
-          {/* 收益累计开关 */}
           <Form.Item 
             name="accumulate_rewards" 
             label="收益累计" 
@@ -713,7 +868,6 @@ export default function Staking() {
             }}
           </Form.Item>
           
-          {/* 灵活质押收益配置 */}
           <Form.Item 
             noStyle
             shouldUpdate={(prevValues, currentValues) => prevValues.stake_type !== currentValues.stake_type}
@@ -780,7 +934,6 @@ export default function Staking() {
             }}
           </Form.Item>
           
-          {/* 定期质押日利率 */}
           <Form.Item 
             noStyle
             shouldUpdate={(prevValues, currentValues) => prevValues.stake_type !== currentValues.stake_type}
@@ -802,7 +955,7 @@ export default function Staking() {
           
           <Form.Item 
             name="min_amount" 
-            label="最小质押金额(USDT)" 
+            label="最小质押金额(GPU)" 
             rules={[{ required: true, message: '请输入最小金额' }]}
           >
             <InputNumber style={{ width: '100%' }} min={0} precision={2} />

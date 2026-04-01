@@ -1244,6 +1244,7 @@ router.get('/stakes', async (req: Request, res: Response) => {
         status,
         start_date,
         end_date,
+        token_symbol,
         users!inner(nickname)
       `, { count: 'exact' })
       .order('created_at', { ascending: false })
@@ -1258,23 +1259,35 @@ router.get('/stakes', async (req: Request, res: Response) => {
       .select('user_id, address')
       .in('user_id', userIds) : { data: [] };
     const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
+
+    // 获取质押配置，用于获取天数
+    const { data: stakeConfigs } = await client
+      .from('stake_config')
+      .select('stake_type, duration_days');
+    const configMap = new Map((stakeConfigs || []).map((c: any) => [c.stake_type, c.duration_days]));
     
     res.json({
       success: true,
       data: {
-        list: data?.map((s: any) => ({
-          id: s.id,
-          userId: s.user_id,
-          walletAddress: walletMap.get(s.user_id) || '-',
-          username: s.users?.nickname,
-          amount: s.amount,
-          duration: s.stake_type,
-          apy: parseFloat(s.daily_rate || '0') * 365 * 100,
-          expectedReward: s.total_reward,
-          status: s.status,
-          startTime: s.start_date,
-          endTime: s.end_date,
-        })) || [],
+        list: data?.map((s: any) => {
+          const durationDays = s.stake_type === 'flexible' ? 0 : (configMap.get(s.stake_type) || parseInt(s.stake_type.replace('fixed_', '')) || 0);
+          return {
+            id: s.id,
+            userId: s.user_id,
+            walletAddress: walletMap.get(s.user_id) || '-',
+            username: s.users?.nickname,
+            amount: s.amount,
+            stakeType: s.stake_type,
+            duration: durationDays,
+            dailyRate: s.daily_rate,
+            apy: parseFloat(s.daily_rate || '0') * 365 * 100,
+            expectedReward: s.total_reward,
+            status: s.status,
+            tokenSymbol: s.token_symbol,
+            startTime: s.start_date,
+            endTime: s.end_date,
+          };
+        }) || [],
         total: count || 0,
       }
     });
@@ -1445,6 +1458,140 @@ router.post('/stakes/config', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Failed to create stake config:', error);
     res.status(500).json({ success: false, message: '创建失败' });
+  }
+});
+
+// 取消用户质押（管理员操作）
+router.post('/stakes/:id/cancel', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    // 获取质押记录
+    const { data: stake, error: stakeError } = await client
+      .from('stake_records')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (stakeError) throw stakeError;
+    if (!stake) {
+      return res.status(404).json({ success: false, message: '质押记录不存在' });
+    }
+    if (stake.status !== 'active') {
+      return res.status(400).json({ success: false, message: '只能取消质押中的订单' });
+    }
+
+    // 更新质押状态为已取消
+    await client
+      .from('stake_records')
+      .update({ 
+        status: 'cancelled', 
+        updated_at: new Date().toISOString() 
+      })
+      .eq('id', id);
+
+    // 退还本金给用户
+    const amount = parseFloat(stake.amount);
+    const { data: asset } = await client
+      .from('assets')
+      .select('balance')
+      .eq('user_id', stake.user_id)
+      .eq('token_symbol', 'GPU')
+      .maybeSingle();
+
+    if (asset) {
+      const newBalance = parseFloat(asset.balance) + amount;
+      await client
+        .from('assets')
+        .update({ balance: newBalance.toFixed(8), updated_at: new Date().toISOString() })
+        .eq('user_id', stake.user_id)
+        .eq('token_symbol', 'GPU');
+    } else {
+      await client
+        .from('assets')
+        .insert({
+          id: generateId(),
+          user_id: stake.user_id,
+          token_symbol: 'GPU',
+          balance: amount.toFixed(8),
+        });
+    }
+
+    res.json({ success: true, message: '质押已取消，本金已退还给用户' });
+  } catch (error) {
+    console.error('Failed to cancel stake:', error);
+    res.status(500).json({ success: false, message: '取消质押失败' });
+  }
+});
+
+// 查询用户质押明细
+router.get('/stakes/user-detail', async (req: Request, res: Response) => {
+  try {
+    const { walletAddress } = req.query;
+    const client = getSupabaseClient();
+
+    if (!walletAddress) {
+      return res.status(400).json({ success: false, message: '请提供钱包地址' });
+    }
+
+    // 通过钱包地址查找用户
+    const { data: wallet } = await client
+      .from('wallets')
+      .select('user_id, address')
+      .ilike('address', `%${walletAddress}%`)
+      .maybeSingle();
+
+    if (!wallet) {
+      return res.status(404).json({ success: false, message: '未找到该钱包地址对应的用户' });
+    }
+
+    const userId = wallet.user_id;
+
+    // 获取用户信息
+    const { data: user } = await client
+      .from('users')
+      .select('id, nickname, phone')
+      .eq('id', userId)
+      .maybeSingle();
+
+    // 获取用户质押记录
+    const { data: stakes } = await client
+      .from('stake_records')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    // 获取用户收益记录
+    const { data: rewards } = await client
+      .from('stake_rewards')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    // 统计数据
+    const totalStakes = stakes?.length || 0;
+    const totalAmount = stakes?.reduce((sum: number, s: any) => sum + parseFloat(s.amount || '0'), 0) || 0;
+
+    res.json({
+      success: true,
+      data: {
+        user: {
+          id: userId,
+          walletAddress: wallet.address,
+          nickname: user?.nickname,
+          phone: user?.phone,
+          totalStakes,
+          totalAmount: totalAmount.toFixed(2),
+        },
+        stakes: stakes || [],
+        rewards: rewards || [],
+      },
+    });
+  } catch (error) {
+    console.error('Failed to get user stake detail:', error);
+    res.status(500).json({ success: false, message: '查询失败' });
   }
 });
 
