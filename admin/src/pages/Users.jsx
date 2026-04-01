@@ -82,10 +82,11 @@ export default function Users() {
   // 打开禁用弹窗
   const handleOpenDisable = (user) => {
     setDisableUser(user);
-    if (user.status === 'active') {
+    const hasDisabledFeatures = user.disabledFeatures && user.disabledFeatures.length > 0;
+    if (!hasDisabledFeatures) {
       // 禁用模式：默认选中所有功能
       setDisableMode('disable');
-      setSelectedFeatures(user.disabledFeatures || ['login', 'api', 'asset', 'wallet', 'plaza', 'referral', 'kyc']);
+      setSelectedFeatures(['login', 'api', 'asset', 'wallet', 'plaza', 'referral', 'kyc']);
     } else {
       // 启用模式
       setDisableMode('enable');
@@ -304,11 +305,11 @@ export default function Users() {
           <Button 
             type="link" 
             size="small" 
-            danger={record.status === 'active'}
-            icon={record.status === 'active' ? <LockOutlined /> : <UnlockOutlined />}
+            danger={!record.disabledFeatures || record.disabledFeatures.length === 0}
+            icon={!record.disabledFeatures || record.disabledFeatures.length === 0 ? <LockOutlined /> : <UnlockOutlined />}
             onClick={() => handleOpenDisable(record)}
           >
-            {record.status === 'active' ? '禁用' : '启用'}
+            {!record.disabledFeatures || record.disabledFeatures.length === 0 ? '禁用' : '启用'}
           </Button>
         </Space>
       ),
