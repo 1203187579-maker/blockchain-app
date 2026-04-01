@@ -187,19 +187,24 @@ export default function Dashboard() {
             style={{ borderRadius: 12 }}
           >
             <div style={{ padding: 20 }}>
-              {[
-                { name: '30天期', percent: 45, color: '#F59E0B' },
-                { name: '60天期', percent: 30, color: '#1890ff' },
-                { name: '90天期', percent: 25, color: '#52c41a' },
-              ].map((item, index) => (
-                <div key={index} style={{ marginBottom: 16 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <span>{item.name}</span>
-                    <span style={{ fontWeight: 'bold' }}>{item.percent}%</span>
-                  </div>
-                  <Progress percent={item.percent} strokeColor={item.color} showInfo={false} />
+              {stats.stakeDistribution && stats.stakeDistribution.length > 0 ? (
+                stats.stakeDistribution.map((item, index) => {
+                  const colors = ['#F59E0B', '#1890ff', '#52c41a', '#722ed1', '#eb2f96'];
+                  return (
+                    <div key={index} style={{ marginBottom: 16 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <span>{item.name}</span>
+                        <span style={{ fontWeight: 'bold' }}>{item.percent}% ({item.amount.toFixed(2)} GPU)</span>
+                      </div>
+                      <Progress percent={item.percent} strokeColor={colors[index % colors.length]} showInfo={false} />
+                    </div>
+                  );
+                })
+              ) : (
+                <div style={{ textAlign: 'center', color: '#999', padding: '20px 0' }}>
+                  暂无质押数据
                 </div>
-              ))}
+              )}
             </div>
           </Card>
         </Col>

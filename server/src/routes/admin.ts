@@ -466,9 +466,38 @@ router.get('/stats', async (req: Request, res: Response) => {
       .from('stake_records')
       .select('amount')
       .eq('status', 'active');
-    
+
     const totalStaked = stakeData?.reduce((sum, s) => sum + parseFloat(s.amount || '0'), 0) || 0;
-    
+
+    // 质押分布（按质押类型统计）
+    const { data: stakeDistribution } = await client
+      .from('stake_records')
+      .select('stake_type, amount')
+      .eq('status', 'active');
+
+    // 获取质押配置用于显示名称
+    const { data: stakeConfigs } = await client
+      .from('stake_config')
+      .select('stake_type, duration_days');
+
+    const configMap = new Map((stakeConfigs || []).map((c: any) => [c.stake_type, c.duration_days]));
+
+    // 按类型统计
+    const stakeByType: Record<string, number> = {};
+    (stakeDistribution || []).forEach((s: any) => {
+      const amount = parseFloat(s.amount || '0');
+      const days = configMap.get(s.stake_type);
+      const label = days ? `${days}天期` : '灵活质押';
+      stakeByType[label] = (stakeByType[label] || 0) + amount;
+    });
+
+    // 计算百分比
+    const stakeDistributionData = Object.entries(stakeByType).map(([name, amount]) => ({
+      name,
+      amount,
+      percent: totalStaked > 0 ? Math.round((amount / totalStaked) * 100) : 0,
+    }));
+
     // C2C订单数
     const { count: c2cOrders } = await client
       .from('c2c_orders')
@@ -521,6 +550,7 @@ router.get('/stats', async (req: Request, res: Response) => {
         totalWallets: totalWallets || 0,
         totalAssets,
         totalStaked,
+        stakeDistribution: stakeDistributionData,
         c2cOrders: c2cOrders || 0,
         pendingKYC: pendingKYC || 0,
         referrals: referrals || 0,
