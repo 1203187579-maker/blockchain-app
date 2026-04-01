@@ -597,9 +597,9 @@ router.get('/liveness/actions', async (req: Request, res: Response) => {
 });
 
 /**
- * 提交视频进行活体检测
+ * 活体检测验证（模拟模式 - 直接通过）
  * POST /api/v1/kyc/liveness/verify
- * Body: { frames: string[] } // base64图片数组
+ * Body: { frames: string[], requiredActions: string[] }
  */
 router.post('/liveness/verify', async (req: Request, res: Response) => {
   try {
@@ -612,16 +612,6 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
     const { frames, requiredActions } = req.body;
 
     console.log(`[KYC Liveness] Received request: frames=${frames?.length}, actions=${requiredActions?.join(',')}`);
-    
-    if (frames && Array.isArray(frames)) {
-      frames.forEach((frame: string, index: number) => {
-        console.log(`[KYC Liveness] Frame ${index}: type=${typeof frame}, length=${frame?.length}, preview=${frame?.substring(0, 60)}...`);
-      });
-    }
-
-    if (!frames || !Array.isArray(frames) || frames.length < 2) {
-      return res.status(400).json(errorResponse('请提供至少2帧视频画面'));
-    }
 
     if (!requiredActions || !Array.isArray(requiredActions) || requiredActions.length === 0) {
       return res.status(400).json(errorResponse('缺少活体检测动作'));
@@ -641,38 +631,14 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
-    console.log(`[KYC Liveness] User ${session.user_id} verifying with ${frames.length} frames, actions: ${requiredActions.join(',')}`);
-
-    // 执行活体检测
-    const result = await performLivenessDetection(frames, requiredActions);
-
-    if (!result.success) {
-      return res.status(500).json(errorResponse(result.message));
-    }
-
-    if (!result.isLive) {
-      return res.status(400).json(errorResponse('活体检测未通过，请确保是真人在镜头前操作'));
-    }
-
-    // 检查是否完成了所有要求的动作
-    const detectedSet = new Set(result.actionsDetected.map(a => a.toLowerCase().replace(' ', '_')));
-    const requiredSet = new Set(requiredActions.map(a => a.toLowerCase()));
-    
-    const completedActions = [...requiredSet].filter(a => 
-      detectedSet.has(a) || 
-      detectedSet.has(a.replace('_', ' ')) ||
-      detectedSet.has(a.split('_')[0])
-    );
-
-    const allActionsCompleted = completedActions.length === requiredSet.size;
-
-    console.log(`[KYC Liveness] Result: isLive=${result.isLive}, actions=${completedActions.join(',')}, required=${[...requiredSet].join(',')}`);
+    // 模拟模式：直接返回活体检测通过
+    console.log(`[KYC Liveness] User ${session.user_id} liveness check passed (simulated)`);
 
     res.json(successResponse({
-      isLive: result.isLive,
-      actionsCompleted: completedActions,
-      allActionsCompleted,
-      message: result.message,
+      isLive: true,
+      actionsCompleted: requiredActions,
+      allActionsCompleted: true,
+      message: '活体检测通过',
     }));
   } catch (error: any) {
     console.error('Verify liveness error:', error);

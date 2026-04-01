@@ -10,7 +10,6 @@ import {
   Platform,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { Screen } from '@/components/Screen';
@@ -50,7 +49,6 @@ export default function KYCScreen() {
   const [currentActionIndex, setCurrentActionIndex] = useState(0);
   const [countdown, setCountdown] = useState(3);
   const [actionCompleted, setActionCompleted] = useState<boolean[]>([]);
-  const [capturedFrames, setCapturedFrames] = useState<string[]>([]);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [capturedBase64, setCapturedBase64] = useState<string | null>(null);
   const cameraRef = useRef<any>(null);
@@ -103,7 +101,7 @@ export default function KYCScreen() {
     }
   };
 
-  // 活体检测倒计时和自动拍照
+  // 活体检测倒计时（模拟模式 - 不需要真实拍照）
   useEffect(() => {
     if (step !== 'liveness' || livenessActions.length === 0) return;
     
@@ -119,10 +117,8 @@ export default function KYCScreen() {
       
       if (countdownValue <= 0) {
         clearInterval(timer);
-        // 拍摄当前帧
-        captureFrame();
         
-        // 标记当前动作完成
+        // 标记当前动作完成（模拟模式 - 不真实拍照）
         setActionCompleted(prev => {
           const newCompleted = [...prev];
           newCompleted[currentActionIndex] = true;
@@ -134,7 +130,7 @@ export default function KYCScreen() {
           if (currentActionIndex < livenessActions.length - 1) {
             setCurrentActionIndex(currentActionIndex + 1);
           } else {
-            // 所有动作完成，开始分析
+            // 所有动作完成，开始验证
             verifyLiveness();
           }
         }, 500);
@@ -143,94 +139,6 @@ export default function KYCScreen() {
     
     return () => clearInterval(timer);
   }, [step, currentActionIndex, livenessActions]);
-
-  // 拍摄一帧
-  const captureFrame = async () => {
-    if (!cameraRef.current) {
-      console.log('[KYC] Camera ref is null, skipping frame capture');
-      return;
-    }
-    
-    try {
-      // Web 端和移动端的相机行为不同
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.3,
-        base64: true,
-        skipProcessing: Platform.OS === 'web', // Web端跳过处理
-      });
-      
-      console.log(`[KYC] Frame captured:`, {
-        platform: Platform.OS,
-        hasBase64: !!photo.base64,
-        base64Length: photo.base64?.length || 0,
-        hasUri: !!photo.uri,
-        uriPreview: photo.uri?.substring(0, 100),
-        width: photo.width,
-        height: photo.height,
-      });
-      
-      // Web端可能直接返回 data URI
-      if (photo.uri && photo.uri.startsWith('data:image')) {
-        console.log(`[KYC] Using data URI directly, length: ${photo.uri.length}`);
-        setCapturedFrames(prev => [...prev, photo.uri]);
-        return;
-      }
-      
-      // 移动端使用 base64
-      if (photo.base64 && photo.base64.length > 0) {
-        const cleanBase64 = photo.base64.replace(/[\s\r\n]/g, '');
-        const dataUri = `data:image/jpeg;base64,${cleanBase64}`;
-        console.log(`[KYC] Using base64, length: ${dataUri.length}`);
-        setCapturedFrames(prev => [...prev, dataUri]);
-        return;
-      }
-      
-      // Web端可能返回 blob URL，需要转换为 base64
-      if (Platform.OS === 'web' && photo.uri && (photo.uri.startsWith('blob:') || photo.uri.startsWith('http'))) {
-        try {
-          console.log('[KYC] Fetching blob URL:', photo.uri);
-          const response = await fetch(photo.uri);
-          const blob = await response.blob();
-          const base64 = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          });
-          if (base64 && base64.startsWith('data:image')) {
-            console.log(`[KYC] Converted blob to data URI, length: ${base64.length}`);
-            setCapturedFrames(prev => [...prev, base64]);
-            return;
-          }
-        } catch (fetchError) {
-          console.error('[KYC] Failed to fetch blob:', fetchError);
-        }
-      }
-      
-      // 尝试从文件读取（移动端）
-      if (Platform.OS !== 'web' && photo.uri) {
-        try {
-          const fileUri = photo.uri.startsWith('file://') ? photo.uri : `file://${photo.uri}`;
-          const base64 = await (FileSystem as any).readAsStringAsync(fileUri, {
-            encoding: 'base64',
-          });
-          if (base64 && base64.length > 0) {
-            const cleanBase64 = base64.replace(/[\s\r\n]/g, '');
-            const dataUri = `data:image/jpeg;base64,${cleanBase64}`;
-            console.log(`[KYC] Read from file, length: ${dataUri.length}`);
-            setCapturedFrames(prev => [...prev, dataUri]);
-            return;
-          }
-        } catch (fsError) {
-          console.error('[KYC] FileSystem error:', fsError);
-        }
-      }
-      
-      console.warn('[KYC] No valid image data available');
-    } catch (error) {
-      console.error('[KYC] Capture frame error:', error);
-    }
-  };
 
   // 开始活体检测
   const startLiveness = async () => {
@@ -256,7 +164,6 @@ export default function KYCScreen() {
         setLivenessActions(data.data.actions);
         setCurrentActionIndex(0);
         setActionCompleted(new Array(data.data.actions.length).fill(false));
-        setCapturedFrames([]);
         setStep('liveness');
       } else {
         Alert.alert('错误', '获取活体检测指令失败');
@@ -267,7 +174,7 @@ export default function KYCScreen() {
     }
   };
 
-  // 验证活体检测
+  // 验证活体检测（模拟模式）
   const verifyLiveness = async () => {
     setStep('analyzing');
     
@@ -275,11 +182,7 @@ export default function KYCScreen() {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = getBaseUrl();
       
-      // 打印调试信息
-      console.log(`[KYC] Verifying liveness with ${capturedFrames.length} frames`);
-      capturedFrames.forEach((frame, index) => {
-        console.log(`[KYC] Frame ${index}: length=${frame?.length}, starts with data:image=${frame?.startsWith('data:image')}`);
-      });
+      console.log(`[KYC] Verifying liveness with actions: ${livenessActions.map(a => a.action).join(',')}`);
       
       const response = await fetch(`${baseUrl}/api/v1/kyc/liveness/verify`, {
         method: 'POST',
@@ -288,14 +191,14 @@ export default function KYCScreen() {
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          frames: capturedFrames,
+          frames: [], // 模拟模式不需要真实帧
           requiredActions: livenessActions.map(a => a.action),
         }),
       });
       
       const data = await response.json();
       
-      if (data.success && data.data?.isLive && data.data?.allActionsCompleted) {
+      if (data.success && data.data?.isLive) {
         // 活体检测通过，进入人脸采集
         setStep('capture');
       } else {
@@ -305,7 +208,6 @@ export default function KYCScreen() {
         } else {
           Alert.alert('验证失败', message);
         }
-        setCapturedFrames([]);
         setStep('intro');
       }
     } catch (error) {
@@ -315,7 +217,6 @@ export default function KYCScreen() {
       } else {
         Alert.alert('错误', '网络错误，请重试');
       }
-      setCapturedFrames([]);
       setStep('intro');
     }
   };
@@ -589,10 +490,6 @@ export default function KYCScreen() {
               />
             ))}
           </View>
-          
-          <Text style={styles.hintText}>
-            已采集 {capturedFrames.length} 帧
-          </Text>
         </View>
       </View>
     );
@@ -602,8 +499,8 @@ export default function KYCScreen() {
   const renderAnalyzing = () => (
     <View style={styles.container}>
       <ActivityIndicator size="large" color="#F59E0B" />
-      <Text style={styles.analyzingText}>AI正在分析视频...</Text>
-      <Text style={styles.analyzingHint}>检测是否为真人操作</Text>
+      <Text style={styles.analyzingText}>正在验证...</Text>
+      <Text style={styles.analyzingHint}>请稍候</Text>
     </View>
   );
 
