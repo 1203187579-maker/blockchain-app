@@ -289,16 +289,6 @@ export default function Staking() {
       render: (days) => days === 0 ? <Tag color="purple">灵活</Tag> : <Tag color="blue">{days}天</Tag>
     },
     { 
-      title: '日利率', 
-      dataIndex: 'dailyRate',
-      render: (rate) => <span style={{ color: '#52c41a' }}>{parseFloat(rate || 0) * 100}%</span>
-    },
-    { 
-      title: '预期收益', 
-      dataIndex: 'expectedReward',
-      render: (reward) => <span style={{ color: '#1890ff' }}>{parseFloat(reward || 0).toFixed(2)} GPU</span>
-    },
-    { 
       title: '状态', 
       dataIndex: 'status',
       render: (status) => {
@@ -651,7 +641,6 @@ export default function Staking() {
           columns={[
             { title: '质押金额', dataIndex: 'amount', render: (v) => `${parseFloat(v).toFixed(2)} GPU` },
             { title: '类型', dataIndex: 'stake_type', render: (t) => t === 'flexible' ? '灵活' : t },
-            { title: '日利率', dataIndex: 'daily_rate', render: (v) => `${parseFloat(v) * 100}%` },
             { title: '状态', dataIndex: 'status', render: (s) => {
               const colors = { active: 'blue', completed: 'green', withdrawn: 'orange', cancelled: 'red' };
               const texts = { active: '质押中', completed: '已到期', withdrawn: '已取出', cancelled: '已取消' };
