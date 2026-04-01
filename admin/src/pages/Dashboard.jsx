@@ -172,21 +172,21 @@ export default function Dashboard() {
   ];
 
   return (
-    <div style={{ background: '#f5f7fa', minHeight: '100vh', padding: 24 }}>
+    <div style={{ background: 'linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%)', minHeight: '100vh', padding: 24 }}>
       {/* 页面标题 */}
       <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: '#1a1a2e' }}>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: '#fff' }}>
             数据概览
           </h1>
-          <p style={{ margin: '8px 0 0', color: '#666', fontSize: 14 }}>
+          <p style={{ margin: '8px 0 0', color: '#8b8ba7', fontSize: 14 }}>
             实时监控平台运营数据
           </p>
         </div>
         <Button 
           icon={<ReloadOutlined />} 
           onClick={fetchData}
-          style={{ borderRadius: 8 }}
+          style={{ borderRadius: 8, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff' }}
         >
           刷新数据
         </Button>
@@ -251,22 +251,25 @@ export default function Dashboard() {
         {/* 用户增长趋势 */}
         <Col xs={24} lg={12}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>📈 用户增长趋势</span>}
-            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+            title={<span style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>📈 用户增长趋势</span>}
+            style={{ borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}
+            headStyle={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}
           >
             <ResponsiveContainer width="100%" height={250}>
               <AreaChart data={trends}>
                 <defs>
                   <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#667eea" stopOpacity={0.3}/>
+                    <stop offset="5%" stopColor="#667eea" stopOpacity={0.4}/>
                     <stop offset="95%" stopColor="#667eea" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="#999" />
-                <YAxis tick={{ fontSize: 12 }} stroke="#999" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#8b8ba7' }} stroke="rgba(255,255,255,0.2)" />
+                <YAxis tick={{ fontSize: 12, fill: '#8b8ba7' }} stroke="rgba(255,255,255,0.2)" />
                 <Tooltip 
-                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.3)', background: '#1a1a2e' }}
+                  labelStyle={{ color: '#fff' }}
+                  itemStyle={{ color: '#b0b0c8' }}
                   formatter={(value) => [value, '新增用户']}
                 />
                 <Area 
@@ -284,16 +287,19 @@ export default function Dashboard() {
         {/* C2C交易趋势 */}
         <Col xs={24} lg={12}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>💱 C2C交易趋势</span>}
-            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+            title={<span style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>💱 C2C交易趋势</span>}
+            style={{ borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}
+            headStyle={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}
           >
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={trends}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="#999" />
-                <YAxis tick={{ fontSize: 12 }} stroke="#999" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#8b8ba7' }} stroke="rgba(255,255,255,0.2)" />
+                <YAxis tick={{ fontSize: 12, fill: '#8b8ba7' }} stroke="rgba(255,255,255,0.2)" />
                 <Tooltip 
-                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.3)', background: '#1a1a2e' }}
+                  labelStyle={{ color: '#fff' }}
+                  itemStyle={{ color: '#b0b0c8' }}
                 />
                 <Bar dataKey="c2cVolume" name="交易量(GPU)" fill="#F59E0B" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -306,16 +312,19 @@ export default function Dashboard() {
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} lg={16}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>💰 质押趋势</span>}
-            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+            title={<span style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>💰 质押趋势</span>}
+            style={{ borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}
+            headStyle={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}
           >
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={trends}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="#999" />
-                <YAxis tick={{ fontSize: 12 }} stroke="#999" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#8b8ba7' }} stroke="rgba(255,255,255,0.2)" />
+                <YAxis tick={{ fontSize: 12, fill: '#8b8ba7' }} stroke="rgba(255,255,255,0.2)" />
                 <Tooltip 
-                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.3)', background: '#1a1a2e' }}
+                  labelStyle={{ color: '#fff' }}
+                  itemStyle={{ color: '#b0b0c8' }}
                 />
                 <Line 
                   type="monotone" 
@@ -334,8 +343,9 @@ export default function Dashboard() {
         {/* 质押分布饼图 */}
         <Col xs={24} lg={8}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>🥧 质押分布</span>}
-            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+            title={<span style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>🥧 质押分布</span>}
+            style={{ borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}
+            headStyle={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}
           >
             {pieData.length > 0 ? (
               <ResponsiveContainer width="100%" height={250}>
@@ -355,11 +365,14 @@ export default function Dashboard() {
                   </Pie>
                   <Tooltip 
                     formatter={(value, name, props) => [`${value} GPU (${props.payload.percent}%)`, name]}
+                    contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.3)', background: '#1a1a2e' }}
+                    labelStyle={{ color: '#fff' }}
+                    itemStyle={{ color: '#b0b0c8' }}
                   />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div style={{ textAlign: 'center', color: '#999', padding: '80px 0' }}>
+              <div style={{ textAlign: 'center', color: '#666', padding: '80px 0' }}>
                 暂无质押数据
               </div>
             )}
@@ -373,7 +386,7 @@ export default function Dashboard() {
                     borderRadius: 3, 
                     background: COLORS[index % COLORS.length] 
                   }} />
-                  <span style={{ fontSize: 12, color: '#666' }}>{item.name}</span>
+                  <span style={{ fontSize: 12, color: '#b0b0c8' }}>{item.name}</span>
                 </div>
               ))}
             </div>
@@ -385,8 +398,9 @@ export default function Dashboard() {
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} lg={12}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>👥 最近注册用户</span>}
-            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+            title={<span style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>👥 最近注册用户</span>}
+            style={{ borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}
+            headStyle={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}
           >
             <Table
               columns={userColumns}
@@ -400,8 +414,9 @@ export default function Dashboard() {
         </Col>
         <Col xs={24} lg={12}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>📋 最近C2C订单</span>}
-            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+            title={<span style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>📋 最近C2C订单</span>}
+            style={{ borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}
+            headStyle={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}
           >
             <Table
               columns={orderColumns}
@@ -419,46 +434,46 @@ export default function Dashboard() {
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={12} sm={6}>
           <Card 
-            style={{ borderRadius: 12, textAlign: 'center', border: 'none' }}
+            style={{ borderRadius: 12, textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)' }}
             bodyStyle={{ padding: 20 }}
           >
-            <div style={{ fontSize: 28, fontWeight: 700, color: '#722ed1' }}>
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#a78bfa' }}>
               {stats.totalWallets || 0}
             </div>
-            <div style={{ color: '#666', marginTop: 4 }}>钱包总量</div>
+            <div style={{ color: '#8b8ba7', marginTop: 4 }}>钱包总量</div>
           </Card>
         </Col>
         <Col xs={12} sm={6}>
           <Card 
-            style={{ borderRadius: 12, textAlign: 'center', border: 'none' }}
+            style={{ borderRadius: 12, textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)' }}
             bodyStyle={{ padding: 20 }}
           >
-            <div style={{ fontSize: 28, fontWeight: 700, color: '#13c2c2' }}>
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#5eead4' }}>
               {stats.totalAssets ? parseFloat(stats.totalAssets).toFixed(2) : 0}
             </div>
-            <div style={{ color: '#666', marginTop: 4 }}>总资产(USDT)</div>
+            <div style={{ color: '#8b8ba7', marginTop: 4 }}>总资产(USDT)</div>
           </Card>
         </Col>
         <Col xs={12} sm={6}>
           <Card 
-            style={{ borderRadius: 12, textAlign: 'center', border: 'none' }}
+            style={{ borderRadius: 12, textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)' }}
             bodyStyle={{ padding: 20 }}
           >
-            <div style={{ fontSize: 28, fontWeight: 700, color: '#fa8c16' }}>
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#fbbf24' }}>
               {stats.pendingKYC || 0}
             </div>
-            <div style={{ color: '#666', marginTop: 4 }}>待审KYC</div>
+            <div style={{ color: '#8b8ba7', marginTop: 4 }}>待审KYC</div>
           </Card>
         </Col>
         <Col xs={12} sm={6}>
           <Card 
-            style={{ borderRadius: 12, textAlign: 'center', border: 'none' }}
+            style={{ borderRadius: 12, textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)' }}
             bodyStyle={{ padding: 20 }}
           >
-            <div style={{ fontSize: 28, fontWeight: 700, color: '#2f54eb' }}>
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#60a5fa' }}>
               {stats.referrals || 0}
             </div>
-            <div style={{ color: '#666', marginTop: 4 }}>推广人数</div>
+            <div style={{ color: '#8b8ba7', marginTop: 4 }}>推广人数</div>
           </Card>
         </Col>
       </Row>
