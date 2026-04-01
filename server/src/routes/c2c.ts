@@ -8,6 +8,149 @@ import { sendC2COrderNotification } from '../services/email';
 const router = Router();
 
 /**
+ * 获取C2C自动分配配置
+ */
+async function getAutoMatchConfig(client: any): Promise<{ enabled: boolean; cycleCount: number }> {
+  const { data: enabledConfig } = await client
+    .from('system_config')
+    .select('config_value')
+    .eq('config_key', 'c2c_auto_match_enabled')
+    .maybeSingle();
+  
+  const { data: cycleConfig } = await client
+    .from('system_config')
+    .select('config_value')
+    .eq('config_key', 'c2c_match_cycle_count')
+    .maybeSingle();
+  
+  return {
+    enabled: enabledConfig?.config_value === 'true',
+    cycleCount: parseInt(cycleConfig?.config_value || '100', 10),
+  };
+}
+
+/**
+ * 获取下一个待分配的买单（自动分配模式）
+ * 规则：
+ * 1. 大单区1号 → 新人区1号 → 大单区2号 → 新人区2号 → ... 交替
+ * 2. 部分成交的买单跳过（matched_count > 0）
+ * 3. 轮转N个后掉头回到开头
+ * 4. 如果某个区域没有买单，跳过继续下一个区域
+ */
+async function getNextBuyOrder(client: any, cycleCount: number): Promise<any | null> {
+  // 获取所有待匹配的买单（按创建时间升序，分区排序）
+  const { data: bigOrders } = await client
+    .from('buy_orders')
+    .select('*')
+    .eq('status', 'pending')
+    .eq('order_type', 'big')
+    .or(`expired_at.is.null,expired_at.gt.${new Date().toISOString()}`)
+    .order('created_at', { ascending: true })
+    .limit(cycleCount);
+  
+  const { data: smallOrders } = await client
+    .from('buy_orders')
+    .select('*')
+    .eq('status', 'pending')
+    .eq('order_type', 'small')
+    .or(`expired_at.is.null,expired_at.gt.${new Date().toISOString()}`)
+    .order('created_at', { ascending: true })
+    .limit(cycleCount);
+  
+  // 交替合并两个区域的订单
+  const mergedOrders: any[] = [];
+  const maxLen = Math.max(bigOrders?.length || 0, smallOrders?.length || 0);
+  
+  for (let i = 0; i < maxLen; i++) {
+    // 大单区优先
+    if (bigOrders && bigOrders[i]) {
+      mergedOrders.push({ ...bigOrders[i], zone: 'big' });
+    }
+    // 然后新人区
+    if (smallOrders && smallOrders[i]) {
+      mergedOrders.push({ ...smallOrders[i], zone: 'small' });
+    }
+  }
+  
+  // 找到第一个未被匹配过的买单（matched_count === 0）
+  const nextOrder = mergedOrders.find(order => (order.matched_count || 0) === 0);
+  
+  if (!nextOrder && mergedOrders.length > 0) {
+    // 如果所有买单都被匹配过一轮，重置所有买单的 matched_count
+    const allOrderIds = mergedOrders.map(o => o.id);
+    if (allOrderIds.length > 0) {
+      await client
+        .from('buy_orders')
+        .update({ matched_count: 0 })
+        .in('id', allOrderIds);
+      console.log('[C2C Auto Match] Reset matched_count for all orders, starting new cycle');
+      // 返回第一个买单
+      return mergedOrders[0];
+    }
+  }
+  
+  return nextOrder || null;
+}
+
+/**
+ * 获取当前待分配的买单（前端展示用）
+ * GET /api/v1/c2c/next-buy-order
+ * Headers: Authorization: Bearer <token>
+ */
+router.get('/next-buy-order', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 获取自动分配配置
+    const { enabled, cycleCount } = await getAutoMatchConfig(client);
+    
+    if (!enabled) {
+      return res.json(successResponse({ 
+        autoMatchEnabled: false, 
+        nextOrder: null 
+      }));
+    }
+
+    // 获取下一个待分配的买单
+    const nextOrder = await getNextBuyOrder(client, cycleCount);
+
+    res.json(successResponse({
+      autoMatchEnabled: true,
+      nextOrder: nextOrder ? {
+        id: nextOrder.id,
+        amount: nextOrder.amount,
+        price: nextOrder.price,
+        total_price: nextOrder.total_price,
+        token_symbol: nextOrder.token_symbol,
+        order_type: nextOrder.order_type,
+        zone: nextOrder.zone,
+      } : null,
+    }));
+  } catch (error: any) {
+    console.error('Get next buy order error:', error);
+    res.status(500).json(errorResponse(error.message || '获取失败'));
+  }
+});
+
+/**
  * 获取买单列表
  * GET /api/v1/c2c/buy-orders
  * Headers: Authorization: Bearer <token>
@@ -217,7 +360,9 @@ router.post('/buy-orders', async (req: Request, res: Response) => {
  * 出售给买单（匹配）
  * POST /api/v1/c2c/sell
  * Headers: Authorization: Bearer <token>
- * Body: { buy_order_id, amount? }
+ * Body: { buy_order_id?, amount? }
+ * - 自动分配模式：不传 buy_order_id，系统自动分配
+ * - 手动选择模式：传 buy_order_id，指定买单
  */
 router.post('/sell', async (req: Request, res: Response) => {
   try {
@@ -257,24 +402,49 @@ router.post('/sell', async (req: Request, res: Response) => {
       return res.status(400).json(errorResponse(`交易时间已结束，交易时间为 ${hours.start}:00 - ${hours.end}:00`));
     }
 
-    // 获取买单
-    const { data: buyOrder } = await client
-      .from('buy_orders')
-      .select('*')
-      .eq('id', buy_order_id)
-      .eq('status', 'pending')
-      .maybeSingle();
+    // 获取自动分配配置
+    const { enabled: autoMatchEnabled, cycleCount } = await getAutoMatchConfig(client);
+    
+    let buyOrder: any = null;
+    let actualBuyOrderId: string;
 
-    if (!buyOrder) {
-      return res.status(400).json(errorResponse('买单不存在或已被匹配'));
+    if (autoMatchEnabled && !buy_order_id) {
+      // 自动分配模式：获取下一个待分配的买单
+      buyOrder = await getNextBuyOrder(client, cycleCount);
+      
+      if (!buyOrder) {
+        return res.status(400).json(errorResponse('暂无可匹配的买单'));
+      }
+      
+      actualBuyOrderId = buyOrder.id;
+      console.log(`[C2C Auto Match] Assigned buy order: ${actualBuyOrderId} (zone: ${buyOrder.zone})`);
+    } else if (buy_order_id) {
+      // 手动选择模式：获取指定的买单
+      const { data: order } = await client
+        .from('buy_orders')
+        .select('*')
+        .eq('id', buy_order_id)
+        .eq('status', 'pending')
+        .maybeSingle();
+      
+      if (!order) {
+        return res.status(400).json(errorResponse('买单不存在或已被匹配'));
+      }
+      
+      buyOrder = order;
+      actualBuyOrderId = buy_order_id;
+    } else {
+      // 自动分配未开启且未指定买单
+      return res.status(400).json(errorResponse('请选择要出售的买单'));
     }
 
+    // 检查是否出售给自己的买单
     if (buyOrder.user_id === session.user_id) {
       return res.status(400).json(errorResponse('不能出售给自己的买单'));
     }
 
     // 检查过期
-    if (new Date(buyOrder.expired_at) < new Date()) {
+    if (buyOrder.expired_at && new Date(buyOrder.expired_at) < new Date()) {
       return res.status(400).json(errorResponse('买单已过期'));
     }
 
@@ -346,7 +516,7 @@ router.post('/sell', async (req: Request, res: Response) => {
       .from('c2c_orders')
       .insert({
         id: orderId,
-        buy_order_id: buy_order_id,
+        buy_order_id: actualBuyOrderId,
         buyer_id: buyOrder.user_id,
         seller_id: session.user_id,
         amount: sellAmount.toString(),
@@ -370,26 +540,33 @@ router.post('/sell', async (req: Request, res: Response) => {
       })
       .eq('id', sellerAsset.id);
 
-    // 更新买单状态
+    // 更新买单状态和匹配次数
     if (sellAmount >= parseFloat(buyOrder.amount)) {
+      // 完全匹配
       await client
         .from('buy_orders')
-        .update({ status: 'matched' })
-        .eq('id', buy_order_id);
+        .update({ 
+          status: 'matched',
+          matched_count: (buyOrder.matched_count || 0) + 1,
+        })
+        .eq('id', actualBuyOrderId);
     } else {
-      // 部分匹配，减少买单数量
+      // 部分匹配，减少买单数量，标记为已匹配过（下次跳过）
       await client
         .from('buy_orders')
         .update({
           amount: (parseFloat(buyOrder.amount) - sellAmount).toString(),
           total_price: ((parseFloat(buyOrder.amount) - sellAmount) * parseFloat(buyOrder.price)).toString(),
+          matched_count: (buyOrder.matched_count || 0) + 1,
+          updated_at: new Date().toISOString(),
         })
-        .eq('id', buy_order_id);
+        .eq('id', actualBuyOrderId);
     }
 
     res.json(successResponse({
       order: {
         id: orderId,
+        buy_order_id: actualBuyOrderId,
         amount: sellAmount,
         price: buyOrder.price,
         total_price: totalPrice,

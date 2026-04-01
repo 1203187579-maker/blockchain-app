@@ -1062,5 +1062,64 @@ export const createStyles = (theme: Theme) => {
       width: '90%',
       height: '80%',
     },
+    
+    // Auto Match Card
+    autoMatchCard: {
+      backgroundColor: '#1A1A1A',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.lg,
+      marginBottom: Spacing.xl,
+      borderWidth: 1,
+      borderColor: '#2A2A2A',
+    },
+    autoMatchHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+    },
+    autoMatchTitle: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    zoneBadge: {
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.full,
+    },
+    bigBadge: {
+      backgroundColor: 'rgba(239, 68, 68, 0.2)',
+    },
+    smallBadge: {
+      backgroundColor: 'rgba(34, 197, 94, 0.2)',
+    },
+    zoneBadgeText: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: '500',
+    },
+    autoMatchInfo: {
+      gap: Spacing.sm,
+    },
+    autoMatchRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: Spacing.xs,
+    },
+    autoMatchLabel: {
+      color: '#6B7280',
+      fontSize: 14,
+    },
+    autoMatchValue: {
+      color: '#FFFFFF',
+      fontSize: 15,
+    },
+    autoMatchValueHighlight: {
+      color: '#F59E0B',
+      fontSize: 18,
+      fontWeight: '700',
+    },
   });
 };

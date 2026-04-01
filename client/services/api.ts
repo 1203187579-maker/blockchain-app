@@ -496,14 +496,23 @@ export const c2cApi = {
     request<{ orders: C2COrder[] }>('/c2c/my-orders'),
 
   /**
+   * 获取下一个待分配的买单（自动分配模式）
+   * GET /api/v1/c2c/next-buy-order
+   */
+  getNextBuyOrder: () =>
+    request<{ autoMatchEnabled: boolean; nextOrder: BuyOrder | null }>('/c2c/next-buy-order'),
+
+  /**
    * 出售（匹配买单）
    * POST /api/v1/c2c/sell
-   * Body: buy_order_id, amount?
+   * Body: buy_order_id?, amount?
+   * - 自动分配模式：不传 buy_order_id
+   * - 手动选择模式：传 buy_order_id
    */
-  sell: (buyOrderId: string, amount?: string) =>
+  sell: (buyOrderId?: string, amount?: string) =>
     request<{ order: C2COrder }>('/c2c/sell', {
       method: 'POST',
-      body: { buy_order_id: buyOrderId, amount },
+      body: buyOrderId ? { buy_order_id: buyOrderId, amount } : { amount },
     }),
 
   /**

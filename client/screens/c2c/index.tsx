@@ -96,6 +96,10 @@ export default function C2CScreen() {
   // 分区选择: 新人区/大单区
   const [zoneType, setZoneType] = useState<'newbie' | 'big'>('newbie');
   
+  // 自动分配模式
+  const [autoMatchEnabled, setAutoMatchEnabled] = useState(false);
+  const [nextBuyOrder, setNextBuyOrder] = useState<BuyOrder | null>(null);
+  
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   
@@ -156,16 +160,28 @@ export default function C2CScreen() {
     if (!isAuthenticated) return;
     
     try {
-      const orderType = zoneType === 'newbie' ? 'small' : 'big';
-      const [ordersResult, myResult, myBuyOrdersResult] = await Promise.all([
-        c2cApi.getBuyOrders(orderType),
+      // 获取自动分配配置
+      const nextOrderResult = await c2cApi.getNextBuyOrder();
+      if (nextOrderResult.success && nextOrderResult.data) {
+        setAutoMatchEnabled(nextOrderResult.data.autoMatchEnabled);
+        setNextBuyOrder(nextOrderResult.data.nextOrder);
+      }
+      
+      // 如果自动分配未开启，加载买单列表
+      if (!nextOrderResult.data?.autoMatchEnabled) {
+        const orderType = zoneType === 'newbie' ? 'small' : 'big';
+        const ordersResult = await c2cApi.getBuyOrders(orderType);
+        if (ordersResult.success && ordersResult.data) {
+          setBuyOrders(ordersResult.data.orders);
+        }
+      }
+      
+      // 加载我的订单
+      const [myResult, myBuyOrdersResult] = await Promise.all([
         c2cApi.getMyOrders(),
         c2cApi.getMyBuyOrders(),
       ]);
 
-      if (ordersResult.success && ordersResult.data) {
-        setBuyOrders(ordersResult.data.orders);
-      }
       if (myResult.success && myResult.data) {
         setMyOrders(myResult.data.orders);
       }
@@ -284,7 +300,14 @@ export default function C2CScreen() {
 
   // 出售操作
   const handleSell = async () => {
-    if (!selectedOrder) return;
+    // 自动分配模式：使用下一个待分配的买单
+    // 手动模式：使用选中的买单
+    const orderToSell = autoMatchEnabled ? nextBuyOrder : selectedOrder;
+    
+    if (!orderToSell) {
+      showAlert('提示', autoMatchEnabled ? '暂无可匹配的买单' : '请选择买单');
+      return;
+    }
     
     // 必须输入出售数量
     if (!sellAmount || sellAmount.trim() === '') {
@@ -298,14 +321,17 @@ export default function C2CScreen() {
       showAlert('错误', '请输入有效的出售数量');
       return;
     }
-    if (amount > parseFloat(selectedOrder.amount)) {
+    if (amount > parseFloat(orderToSell.amount)) {
       showAlert('错误', '出售数量不能超过买单数量');
       return;
     }
     
     try {
       setSubmitting(true);
-      const result = await c2cApi.sell(selectedOrder.id, sellAmount);
+      // 自动分配模式不传 buy_order_id，手动模式传 buy_order_id
+      const result = autoMatchEnabled 
+        ? await c2cApi.sell(undefined, sellAmount)
+        : await c2cApi.sell(orderToSell.id, sellAmount);
       if (result.success) {
         showAlert('成功', '订单已创建，请等待买家付款');
         setShowSellModal(false);
@@ -852,11 +878,22 @@ export default function C2CScreen() {
           <TouchableOpacity 
             style={styles.sellActionButton}
             onPress={() => {
-              if (buyOrders.length > 0) {
-                setSelectedOrder(buyOrders[0]);
-                setShowSellModal(true);
+              if (autoMatchEnabled) {
+                // 自动分配模式：直接显示出售弹窗
+                if (nextBuyOrder) {
+                  setSelectedOrder(nextBuyOrder);
+                  setShowSellModal(true);
+                } else {
+                  showAlert(t('common.hint'), t('c2c.noSellOrders'));
+                }
               } else {
-                showAlert(t('common.hint'), t('c2c.noSellOrders'));
+                // 手动模式：选择第一个买单
+                if (buyOrders.length > 0) {
+                  setSelectedOrder(buyOrders[0]);
+                  setShowSellModal(true);
+                } else {
+                  showAlert(t('common.hint'), t('c2c.noSellOrders'));
+                }
               }
             }}
           >
@@ -867,35 +904,84 @@ export default function C2CScreen() {
               {t('c2c.sellAra')}
             </ThemedText>
             <ThemedText variant="caption" style={styles.sellButtonDesc}>
-              {t('c2c.autoMatch')}
+              {autoMatchEnabled ? '系统自动分配' : t('c2c.autoMatch')}
             </ThemedText>
           </TouchableOpacity>
         </View>
 
-        {/* Zone Toggle */}
-        <View style={styles.zoneToggle}>
-          <TouchableOpacity 
-            style={[styles.zoneBtn, zoneType === 'newbie' && styles.zoneBtnActive]}
-            onPress={() => setZoneType('newbie')}
-          >
-            <ThemedText style={zoneType === 'newbie' ? styles.zoneTextActive : styles.zoneText}>
-              {t('c2c.newbieZone')}
-            </ThemedText>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.zoneBtn, zoneType === 'big' && styles.zoneBtnActive]}
-            onPress={() => setZoneType('big')}
-          >
-            <ThemedText style={zoneType === 'big' ? styles.zoneTextActive : styles.zoneText}>
-              {t('c2c.bigZone')}
-            </ThemedText>
-          </TouchableOpacity>
-        </View>
+        {/* 自动分配模式：显示当前待分配的买单 */}
+        {autoMatchEnabled && nextBuyOrder && (
+          <View style={styles.autoMatchCard}>
+            <View style={styles.autoMatchHeader}>
+              <ThemedText variant="smallMedium" style={styles.autoMatchTitle}>
+                当前待分配买单
+              </ThemedText>
+              <View style={[styles.zoneBadge, nextBuyOrder.order_type === 'big' ? styles.bigBadge : styles.smallBadge]}>
+                <ThemedText variant="caption" style={styles.zoneBadgeText}>
+                  {nextBuyOrder.order_type === 'big' ? '大单区' : '新人区'}
+                </ThemedText>
+              </View>
+            </View>
+            <View style={styles.autoMatchInfo}>
+              <View style={styles.autoMatchRow}>
+                <ThemedText variant="caption" style={styles.autoMatchLabel}>数量</ThemedText>
+                <ThemedText variant="smallMedium" style={styles.autoMatchValue}>
+                  {parseFloat(nextBuyOrder.amount).toFixed(2)} GPU
+                </ThemedText>
+              </View>
+              <View style={styles.autoMatchRow}>
+                <ThemedText variant="caption" style={styles.autoMatchLabel}>单价</ThemedText>
+                <ThemedText variant="smallMedium" style={styles.autoMatchValue}>
+                  ¥{parseFloat(nextBuyOrder.price).toFixed(2)}
+                </ThemedText>
+              </View>
+              <View style={styles.autoMatchRow}>
+                <ThemedText variant="caption" style={styles.autoMatchLabel}>总价</ThemedText>
+                <ThemedText variant="title" style={styles.autoMatchValueHighlight}>
+                  ¥{parseFloat(nextBuyOrder.total_price).toFixed(2)}
+                </ThemedText>
+              </View>
+            </View>
+          </View>
+        )}
 
-        {/* Zone Content */}
-        <View style={styles.zoneContent}>
-          {renderBuyOrders()}
-        </View>
+        {/* Zone Toggle - 仅在手动模式下显示 */}
+        {!autoMatchEnabled && (
+          <View style={styles.zoneToggle}>
+            <TouchableOpacity 
+              style={[styles.zoneBtn, zoneType === 'newbie' && styles.zoneBtnActive]}
+              onPress={() => setZoneType('newbie')}
+            >
+              <ThemedText style={zoneType === 'newbie' ? styles.zoneTextActive : styles.zoneText}>
+                {t('c2c.newbieZone')}
+              </ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.zoneBtn, zoneType === 'big' && styles.zoneBtnActive]}
+              onPress={() => setZoneType('big')}
+            >
+              <ThemedText style={zoneType === 'big' ? styles.zoneTextActive : styles.zoneText}>
+                {t('c2c.bigZone')}
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Zone Content - 仅在手动模式下显示 */}
+        {!autoMatchEnabled && (
+          <View style={styles.zoneContent}>
+            {renderBuyOrders()}
+          </View>
+        )}
+        
+        {/* 自动分配模式下无买单提示 */}
+        {autoMatchEnabled && !nextBuyOrder && (
+          <View style={styles.emptyContainer}>
+            <ThemedText variant="smallMedium" style={styles.emptyText}>
+              暂无可匹配的买单
+            </ThemedText>
+          </View>
+        )}
       </ScrollView>
 
       {/* 订单详情弹窗 */}

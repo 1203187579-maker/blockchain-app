@@ -334,6 +334,32 @@ export default function Config() {
                   </Form.Item>
                 </Col>
               </Row>
+              
+              <Divider style={{ margin: '16px 0' }} />
+              
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>自动分配设置</h4>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_auto_match_enabled" 
+                    label="自动分配模式" 
+                    valuePropName="checked"
+                    extra="开启后，卖家出售时系统自动分配买单（大单区→新人区轮转）"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_match_cycle_count" 
+                    label="掉头数量"
+                    extra="轮转N个买单后回到开头重新开始，默认100"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={10} max={1000} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              
               <Form.Item name="c2cEnabled" label="C2C交易功能" valuePropName="checked">
                 <Switch checkedChildren="开启" unCheckedChildren="关闭" />
               </Form.Item>

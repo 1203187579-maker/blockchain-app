@@ -687,7 +687,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
  */
 router.post('/users/:id/ban', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const client = getSupabaseClient();
     
     // 封禁当前用户
@@ -712,7 +712,7 @@ router.post('/users/:id/ban', async (req: Request, res: Response) => {
  */
 router.post('/users/:id/unban', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const client = getSupabaseClient();
     
     // 只解封当前用户

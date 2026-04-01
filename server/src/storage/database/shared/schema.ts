@@ -134,6 +134,7 @@ export const buyOrders = pgTable("buy_orders", {
 	total_price: numeric("total_price", { precision: 20, scale: 8 }).notNull(), // 总价
 	order_type: varchar("order_type", { length: 20 }).notNull(), // small, big - 大小单分区
 	status: varchar("status", { length: 20 }).default("pending").notNull(), // pending, matched, completed, cancelled
+	matched_count: integer("matched_count").default(0), // 已匹配次数（用于判断部分成交后跳过）
 	expired_at: timestamp("expired_at", { withTimezone: true }), // 过期时间
 	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	updated_at: timestamp("updated_at", { withTimezone: true }),
