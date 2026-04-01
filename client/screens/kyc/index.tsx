@@ -10,6 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { Screen } from '@/components/Screen';
@@ -49,6 +50,7 @@ export default function KYCScreen() {
   const [currentActionIndex, setCurrentActionIndex] = useState(0);
   const [countdown, setCountdown] = useState(3);
   const [actionCompleted, setActionCompleted] = useState<boolean[]>([]);
+  const [capturedFrames, setCapturedFrames] = useState<string[]>([]);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [capturedBase64, setCapturedBase64] = useState<string | null>(null);
   const cameraRef = useRef<any>(null);
@@ -118,7 +120,10 @@ export default function KYCScreen() {
       if (countdownValue <= 0) {
         clearInterval(timer);
         
-        // 标记当前动作完成（模拟模式 - 不真实拍照）
+        // 拍摄当前帧
+        captureFrame();
+        
+        // 标记当前动作完成
         setActionCompleted(prev => {
           const newCompleted = [...prev];
           newCompleted[currentActionIndex] = true;
@@ -139,6 +144,33 @@ export default function KYCScreen() {
     
     return () => clearInterval(timer);
   }, [step, currentActionIndex, livenessActions]);
+
+  // 拍摄一帧
+  const captureFrame = async () => {
+    if (!cameraRef.current) {
+      console.log('[KYC] Camera ref is null');
+      return;
+    }
+    
+    try {
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.3,
+        base64: true,
+      });
+      
+      if (photo.base64) {
+        // 直接使用base64，不添加任何前缀（让后端处理）
+        console.log(`[KYC] Frame captured, base64 length: ${photo.base64.length}`);
+        setCapturedFrames(prev => [...prev, photo.base64]);
+      } else if (photo.uri && photo.uri.startsWith('data:image')) {
+        // Web端可能直接返回data URI
+        console.log(`[KYC] Frame from data URI, length: ${photo.uri.length}`);
+        setCapturedFrames(prev => [...prev, photo.uri]);
+      }
+    } catch (error) {
+      console.error('[KYC] Capture frame error:', error);
+    }
+  };
 
   // 开始活体检测
   const startLiveness = async () => {
@@ -164,6 +196,7 @@ export default function KYCScreen() {
         setLivenessActions(data.data.actions);
         setCurrentActionIndex(0);
         setActionCompleted(new Array(data.data.actions.length).fill(false));
+        setCapturedFrames([]);
         setStep('liveness');
       } else {
         Alert.alert('错误', '获取活体检测指令失败');
@@ -174,7 +207,7 @@ export default function KYCScreen() {
     }
   };
 
-  // 验证活体检测（模拟模式）
+  // 验证活体检测
   const verifyLiveness = async () => {
     setStep('analyzing');
     
@@ -182,7 +215,7 @@ export default function KYCScreen() {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = getBaseUrl();
       
-      console.log(`[KYC] Verifying liveness with actions: ${livenessActions.map(a => a.action).join(',')}`);
+      console.log(`[KYC] Verifying liveness with ${capturedFrames.length} frames, actions: ${livenessActions.map(a => a.action).join(',')}`);
       
       const response = await fetch(`${baseUrl}/api/v1/kyc/liveness/verify`, {
         method: 'POST',
@@ -191,7 +224,7 @@ export default function KYCScreen() {
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          frames: [], // 模拟模式不需要真实帧
+          frames: capturedFrames,
           requiredActions: livenessActions.map(a => a.action),
         }),
       });
@@ -208,6 +241,7 @@ export default function KYCScreen() {
         } else {
           Alert.alert('验证失败', message);
         }
+        setCapturedFrames([]);
         setStep('intro');
       }
     } catch (error) {
@@ -217,6 +251,7 @@ export default function KYCScreen() {
       } else {
         Alert.alert('错误', '网络错误，请重试');
       }
+      setCapturedFrames([]);
       setStep('intro');
     }
   };
@@ -490,6 +525,10 @@ export default function KYCScreen() {
               />
             ))}
           </View>
+          
+          <Text style={styles.hintText}>
+            已采集 {capturedFrames.length} 帧
+          </Text>
         </View>
       </View>
     );
@@ -499,8 +538,8 @@ export default function KYCScreen() {
   const renderAnalyzing = () => (
     <View style={styles.container}>
       <ActivityIndicator size="large" color="#F59E0B" />
-      <Text style={styles.analyzingText}>正在验证...</Text>
-      <Text style={styles.analyzingHint}>请稍候</Text>
+      <Text style={styles.analyzingText}>AI正在分析...</Text>
+      <Text style={styles.analyzingHint}>检测是否为真人操作</Text>
     </View>
   );
 

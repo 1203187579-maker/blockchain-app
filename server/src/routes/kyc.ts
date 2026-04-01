@@ -28,19 +28,28 @@ function generateLivenessActions(): { action: string; label: string }[] {
  * 清理和验证base64图片数据
  */
 function cleanBase64Image(imageData: string): string {
-  // 如果已经是完整的 data URI
-  if (imageData.startsWith('data:image/')) {
-    // 提取 base64 部分
-    const base64Match = imageData.match(/^data:image\/\w+;base64,(.+)$/);
-    if (base64Match) {
-      // 清理 base64 数据：移除空白字符
-      const cleanBase64 = base64Match[1].replace(/[\s\r\n]/g, '');
-      return `data:image/jpeg;base64,${cleanBase64}`;
+  if (!imageData) {
+    throw new Error('Empty image data');
+  }
+  
+  // 先解码HTML实体（如 &#x2F; -> /）
+  let cleanUrl = imageData
+    .replace(/&#x2F;/g, '/')
+    .replace(/&#x3D;/g, '=')
+    .replace(/&#x2B;/g, '+')
+    .replace(/&amp;/g, '&');
+  
+  // 如果已经是完整的 data URI，直接返回
+  if (cleanUrl.startsWith('data:image/')) {
+    // 验证格式是否正确
+    const match = cleanUrl.match(/^data:image\/\w+;base64,(.+)$/);
+    if (match && match[1].length > 0) {
+      return cleanUrl;
     }
   }
   
-  // 如果是纯 base64
-  const cleanBase64 = imageData.replace(/[\s\r\n]/g, '');
+  // 如果是纯 base64 字符串，添加前缀
+  const cleanBase64 = cleanUrl.replace(/[\s\r\n]/g, '');
   return `data:image/jpeg;base64,${cleanBase64}`;
 }
 
@@ -597,7 +606,7 @@ router.get('/liveness/actions', async (req: Request, res: Response) => {
 });
 
 /**
- * 活体检测验证（模拟模式 - 直接通过）
+ * 活体检测验证
  * POST /api/v1/kyc/liveness/verify
  * Body: { frames: string[], requiredActions: string[] }
  */
@@ -612,6 +621,10 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
     const { frames, requiredActions } = req.body;
 
     console.log(`[KYC Liveness] Received request: frames=${frames?.length}, actions=${requiredActions?.join(',')}`);
+
+    if (!frames || !Array.isArray(frames) || frames.length < 1) {
+      return res.status(400).json(errorResponse('请提供视频画面'));
+    }
 
     if (!requiredActions || !Array.isArray(requiredActions) || requiredActions.length === 0) {
       return res.status(400).json(errorResponse('缺少活体检测动作'));
@@ -631,14 +644,26 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
-    // 模拟模式：直接返回活体检测通过
-    console.log(`[KYC Liveness] User ${session.user_id} liveness check passed (simulated)`);
+    console.log(`[KYC Liveness] User ${session.user_id} verifying with ${frames.length} frames`);
+
+    // 执行AI活体检测
+    const result = await performLivenessDetection(frames, requiredActions);
+
+    if (!result.success) {
+      return res.status(500).json(errorResponse(result.message));
+    }
+
+    if (!result.isLive) {
+      return res.status(400).json(errorResponse('活体检测未通过，请确保是真人在镜头前操作'));
+    }
+
+    console.log(`[KYC Liveness] Result: isLive=${result.isLive}, actions=${result.actionsDetected.join(',')}`);
 
     res.json(successResponse({
-      isLive: true,
-      actionsCompleted: requiredActions,
+      isLive: result.isLive,
+      actionsCompleted: result.actionsDetected,
       allActionsCompleted: true,
-      message: '活体检测通过',
+      message: result.message,
     }));
   } catch (error: any) {
     console.error('Verify liveness error:', error);
