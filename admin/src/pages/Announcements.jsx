@@ -1,38 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Card,
-  Table,
-  Button,
-  Space,
-  Modal,
-  Form,
-  Input,
-  Select,
-  message,
-  Popconfirm,
-  Tag,
-  Switch,
-  InputNumber,
-} from 'antd';
-import {
-  PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
-} from '@ant-design/icons';
+import { Card, Table, Button, Space, Modal, Form, Input, Select, message, Popconfirm, Tag, Switch, InputNumber } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 
 const API_BASE = '/api/v1/admin/announcements';
-
-const TYPE_OPTIONS = [
-  { value: 'announcement', label: '公告' },
-  { value: 'intro', label: '平台介绍' },
-  { value: 'tutorial', label: '教程' },
-];
-
-const TYPE_COLORS = {
-  announcement: 'orange',
-  intro: 'blue',
-  tutorial: 'green',
-};
 
 export default function Announcements() {
   const [data, setData] = useState([]);
@@ -51,8 +21,11 @@ export default function Announcements() {
       const result = await response.json();
       if (result.success) {
         setData(result.data || []);
+      } else {
+        message.error(result.message || '获取数据失败');
       }
     } catch (error) {
+      console.error('Fetch error:', error);
       message.error('获取公告列表失败');
     } finally {
       setLoading(false);
@@ -128,13 +101,22 @@ export default function Announcements() {
     }
   };
 
+  const getTypeLabel = (type) => {
+    const map = { announcement: '公告', intro: '平台介绍', tutorial: '教程' };
+    return map[type] || type;
+  };
+
+  const getTypeColor = (type) => {
+    const map = { announcement: 'orange', intro: 'blue', tutorial: 'green' };
+    return map[type] || 'default';
+  };
+
   const columns = [
     {
       title: '排序',
       dataIndex: 'sort_order',
       key: 'sort_order',
       width: 80,
-      sorter: (a, b) => a.sort_order - b.sort_order,
     },
     {
       title: '标题',
@@ -147,36 +129,21 @@ export default function Announcements() {
       dataIndex: 'type',
       key: 'type',
       width: 120,
-      render: (type) => {
-        const option = TYPE_OPTIONS.find(o => o.value === type);
-        return (
-          <Tag color={TYPE_COLORS[type] || 'default'}>
-            {option?.label || type}
-          </Tag>
-        );
-      },
+      render: (type) => <Tag color={getTypeColor(type)}>{getTypeLabel(type)}</Tag>,
     },
     {
-      title: '弹窗显示',
+      title: '弹窗',
       dataIndex: 'is_popup',
       key: 'is_popup',
-      width: 100,
-      render: (is_popup) => (
-        <Tag color={is_popup ? 'red' : 'default'}>
-          {is_popup ? '是' : '否'}
-        </Tag>
-      ),
+      width: 80,
+      render: (v) => <Tag color={v ? 'red' : 'default'}>{v ? '是' : '否'}</Tag>,
     },
     {
       title: '状态',
       dataIndex: 'is_active',
       key: 'is_active',
       width: 80,
-      render: (is_active) => (
-        <Tag color={is_active ? 'green' : 'red'}>
-          {is_active ? '启用' : '禁用'}
-        </Tag>
-      ),
+      render: (v) => <Tag color={v ? 'green' : 'red'}>{v ? '启用' : '禁用'}</Tag>,
     },
     {
       title: '创建时间',
@@ -191,28 +158,9 @@ export default function Announcements() {
       width: 150,
       render: (_, record) => (
         <Space>
-          <Button 
-            type="link" 
-            size="small" 
-            icon={<EditOutlined />}
-            onClick={() => handleEdit(record)}
-          >
-            编辑
-          </Button>
-          <Popconfirm
-            title="确定要删除这条公告吗？"
-            onConfirm={() => handleDelete(record.id)}
-            okText="确定"
-            cancelText="取消"
-          >
-            <Button 
-              type="link" 
-              size="small" 
-              danger 
-              icon={<DeleteOutlined />}
-            >
-              删除
-            </Button>
+          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>编辑</Button>
+          <Popconfirm title="确定删除?" onConfirm={() => handleDelete(record.id)} okText="确定" cancelText="取消">
+            <Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button>
           </Popconfirm>
         </Space>
       ),
@@ -223,34 +171,19 @@ export default function Announcements() {
     <div style={{ padding: 24 }}>
       <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: '#1a1a2e' }}>
-            公告管理
-          </h1>
-          <p style={{ margin: '8px 0 0', color: '#666', fontSize: 14 }}>
-            管理平台公告、介绍和教程
-          </p>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>公告管理</h1>
+          <p style={{ margin: '8px 0 0', color: '#666' }}>管理平台公告、介绍和教程</p>
         </div>
-        <Button 
-          type="primary" 
-          icon={<PlusOutlined />} 
-          onClick={handleAdd}
-          style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%)', borderColor: '#F59E0B' }}
-        >
-          新增公告
-        </Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增公告</Button>
       </div>
 
-      <Card style={{ borderRadius: 12, border: '1px solid #e8e8e8' }}>
+      <Card>
         <Table
           columns={columns}
           dataSource={data}
           rowKey="id"
           loading={loading}
-          pagination={{
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条记录`,
-          }}
+          pagination={{ showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }}
         />
       </Card>
 
@@ -261,69 +194,27 @@ export default function Announcements() {
         onOk={() => form.submit()}
         width={700}
       >
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={handleSubmit}
-          style={{ marginTop: 16 }}
-        >
-          <Form.Item
-            name="title"
-            label="标题"
-            rules={[{ required: true, message: '请输入标题' }]}
-          >
+        <Form form={form} layout="vertical" onFinish={handleSubmit} style={{ marginTop: 16 }}>
+          <Form.Item name="title" label="标题" rules={[{ required: true, message: '请输入标题' }]}>
             <Input placeholder="请输入公告标题" maxLength={200} />
           </Form.Item>
-          
-          <Form.Item
-            name="type"
-            label="类型"
-            rules={[{ required: true, message: '请选择类型' }]}
-          >
+          <Form.Item name="type" label="类型" rules={[{ required: true, message: '请选择类型' }]}>
             <Select>
-              {TYPE_OPTIONS.map(opt => (
-                <Select.Option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </Select.Option>
-              ))}
+              <Select.Option value="announcement">公告</Select.Option>
+              <Select.Option value="intro">平台介绍</Select.Option>
+              <Select.Option value="tutorial">教程</Select.Option>
             </Select>
           </Form.Item>
-          
-          <Form.Item
-            name="content"
-            label="内容"
-            rules={[{ required: true, message: '请输入内容' }]}
-          >
-            <Input.TextArea 
-              placeholder="请输入公告内容" 
-              rows={8}
-              maxLength={10000}
-              showCount
-            />
+          <Form.Item name="content" label="内容" rules={[{ required: true, message: '请输入内容' }]}>
+            <Input.TextArea placeholder="请输入公告内容" rows={8} maxLength={10000} showCount />
           </Form.Item>
-          
-          <Form.Item
-            name="sort_order"
-            label="排序"
-            extra="数字越大越靠前"
-          >
+          <Form.Item name="sort_order" label="排序" extra="数字越大越靠前">
             <InputNumber min={0} max={9999} style={{ width: '100%' }} />
           </Form.Item>
-          
-          <Form.Item
-            name="is_popup"
-            label="弹窗显示"
-            valuePropName="checked"
-            extra="开启后，用户进入首页时会自动弹出此公告"
-          >
+          <Form.Item name="is_popup" label="弹窗显示" valuePropName="checked" extra="开启后用户进入首页时自动弹出">
             <Switch checkedChildren="是" unCheckedChildren="否" />
           </Form.Item>
-          
-          <Form.Item
-            name="is_active"
-            label="启用状态"
-            valuePropName="checked"
-          >
+          <Form.Item name="is_active" label="启用状态" valuePropName="checked">
             <Switch checkedChildren="启用" unCheckedChildren="禁用" />
           </Form.Item>
         </Form>
