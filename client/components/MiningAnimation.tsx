@@ -341,14 +341,14 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
           <View style={styles.infoItem}>
             <ThemedText variant="caption" style={styles.infoLabel}>{t('stake.staking')}</ThemedText>
             <ThemedText variant="smallMedium" style={styles.infoValue}>
-              {totalStaked.toLocaleString()} AI
+              {totalStaked.toLocaleString()} GPU
             </ThemedText>
           </View>
           <View style={styles.divider} />
           <View style={styles.infoItem}>
             <ThemedText variant="caption" style={styles.infoLabel}>{t('stake.dailyOutput')}</ThemedText>
             <ThemedText variant="smallMedium" style={[styles.infoValue, { color: '#F59E0B' }]}>
-              {dailyRateDisplay || `+${dailyReward.toFixed(4)} AI`}
+              {dailyRateDisplay || `+${dailyReward.toFixed(4)} GPU`}
             </ThemedText>
           </View>
         </View>
