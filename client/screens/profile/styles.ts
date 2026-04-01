@@ -9,8 +9,30 @@ export const createStyles = (theme: Theme) => {
     },
     scrollContent: {
       paddingHorizontal: Spacing.lg,
-      paddingTop: Spacing.lg,
+      paddingTop: Spacing.xl,
       paddingBottom: Spacing['6xl'],
+    },
+    
+    // Header Row
+    headerRow: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      marginBottom: Spacing.lg,
+    },
+    langButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: 'rgba(245,158,11,0.15)',
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.sm,
+      borderRadius: BorderRadius.full,
+      gap: Spacing.sm,
+    },
+    langText: {
+      color: '#F59E0B',
+      fontSize: 13,
+      fontWeight: '500',
     },
     
     // Asset Card (Orange gradient background)
@@ -19,6 +41,7 @@ export const createStyles = (theme: Theme) => {
       borderRadius: BorderRadius.xl,
       padding: Spacing.xl,
       marginBottom: Spacing.lg,
+      marginTop: Spacing.md,
       ...Platform.select({
         web: {
           boxShadow: '0px 4px 20px rgba(245,158,11,0.3)',
@@ -206,6 +229,53 @@ export const createStyles = (theme: Theme) => {
       color: '#6B7280',
       fontSize: 14,
       marginTop: Spacing.md,
+    },
+    
+    // Language Modal
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.7)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    langModal: {
+      backgroundColor: '#1F2937',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      width: '85%',
+      maxWidth: 320,
+    },
+    langModalTitle: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '600',
+      marginBottom: Spacing.lg,
+      textAlign: 'center',
+    },
+    langOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.lg,
+      marginBottom: Spacing.sm,
+    },
+    langOptionActive: {
+      backgroundColor: 'rgba(245,158,11,0.15)',
+    },
+    langOptionLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.md,
+    },
+    langOptionText: {
+      color: '#FFFFFF',
+      fontSize: 14,
+      fontWeight: '500',
+    },
+    langOptionTextActive: {
+      color: '#F59E0B',
     },
   });
 };

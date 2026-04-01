@@ -5,6 +5,7 @@ import {
   TouchableOpacity, 
   RefreshControl,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -12,38 +13,52 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
-import { useTranslation } from '@/hooks/useTranslation';
+import { useTranslation, useTranslationState } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl, assetApi, walletApi } from '@/services/api';
 import { createStyles } from './styles';
 import { confirm, alert } from '@/utils/alert';
+import { languageNames, supportedLanguages } from '@/i18n';
 
 type KYCStatusType = 'none' | 'pending' | 'approved' | 'rejected';
 
 export default function ProfileScreen() {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const { locale, setLocale } = useTranslationState();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { user, referralStats, isLoading: authLoading, logout, refreshUser, wallet: authWallet } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [kycStatus, setKycStatus] = useState<KYCStatusType>('none');
+  const [langModalVisible, setLangModalVisible] = useState(false);
   
   // 资产数据
-  const [totalValueUsd, setTotalValueUsd] = useState<string>('0');
+  const [totalValueUsd, setTotalValueUsd] = useState<string>('');
   const [walletAddress, setWalletAddress] = useState<string>('');
 
-  // 菜单项
+  // 菜单项（删除设置）
   const MENU_ITEMS = [
     { icon: 'money-bill-transfer', label: t('profile.bindPhone'), route: '/payment-info' },
     { icon: 'book-open', label: t('profile.help'), route: '/education' },
     { icon: 'clock-rotate-left', label: t('assets.history'), route: '/transactions' },
     { icon: 'users', label: t('profile.myTeam'), route: '/team' },
     { icon: 'gift', label: t('profile.referralRewards'), route: '/rewards' },
-    { icon: 'gear', label: t('settings.title'), route: '/settings' },
     { icon: 'headset', label: t('profile.help'), route: '/support' },
   ];
+
+  // 语言选项
+  const languageOptions = supportedLanguages.map(lang => ({
+    code: lang,
+    name: languageNames[lang]?.nativeName || lang,
+    englishName: languageNames[lang]?.englishName || lang,
+  }));
+
+  const handleLanguageSelect = async (lang: string) => {
+    await setLocale(lang);
+    setLangModalVisible(false);
+  };
 
   // 如果未登录，跳转到登录页
   useEffect(() => {
@@ -191,6 +206,21 @@ export default function ProfileScreen() {
           />
         }
       >
+        {/* Header with Language Selector */}
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }} />
+          <TouchableOpacity 
+            style={styles.langButton}
+            onPress={() => setLangModalVisible(true)}
+          >
+            <FontAwesome6 name="globe" size={18} color="#F59E0B" />
+            <ThemedText variant="small" style={styles.langText}>
+              {languageNames[locale]?.nativeName || locale}
+            </ThemedText>
+            <FontAwesome6 name="chevron-down" size={10} color="#F59E0B" />
+          </TouchableOpacity>
+        </View>
+
         {/* Asset Card - Orange Background */}
         <TouchableOpacity 
           style={styles.assetCard}
@@ -313,6 +343,61 @@ export default function ProfileScreen() {
           </ThemedText>
         </TouchableOpacity>
       </ScrollView>
+
+      {/* Language Selection Modal */}
+      <Modal
+        visible={langModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLangModalVisible(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setLangModalVisible(false)}
+        >
+          <View style={styles.langModal}>
+            <ThemedText variant="smallMedium" style={styles.langModalTitle}>
+              {t('language.title')}
+            </ThemedText>
+            {languageOptions.map((option) => (
+              <TouchableOpacity
+                key={option.code}
+                style={[
+                  styles.langOption,
+                  locale === option.code && styles.langOptionActive,
+                ]}
+                onPress={() => handleLanguageSelect(option.code)}
+              >
+                <View style={styles.langOptionLeft}>
+                  <FontAwesome6 
+                    name={option.code === 'zh-CN' ? 'language' : 'globe'} 
+                    size={18} 
+                    color={locale === option.code ? '#F59E0B' : '#9CA3AF'} 
+                  />
+                  <View>
+                    <ThemedText 
+                      variant="smallMedium" 
+                      style={[
+                        styles.langOptionText,
+                        locale === option.code && styles.langOptionTextActive,
+                      ]}
+                    >
+                      {option.name}
+                    </ThemedText>
+                    <ThemedText variant="tiny" style={{ color: '#6B7280' }}>
+                      {option.englishName}
+                    </ThemedText>
+                  </View>
+                </View>
+                {locale === option.code && (
+                  <FontAwesome6 name="check" size={16} color="#F59E0B" />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </Screen>
   );
 }
