@@ -251,23 +251,17 @@ export default function Users() {
 
   const columns = [
     { 
-      title: '用户名', 
-      dataIndex: 'username',
-      width: 140,
-      render: (text) => <span style={{ fontWeight: 600, color: '#fff' }}>{text || '-'}</span>
-    },
-    { 
       title: '手机号', 
       dataIndex: 'phone',
-      width: 130,
+      width: 140,
       render: (phone) => phone ? (
-        <span style={{ color: '#a78bfa' }}>{phone}</span>
+        <span style={{ color: '#a78bfa', fontWeight: 500 }}>{phone}</span>
       ) : <span style={{ color: '#666' }}>-</span>
     },
     { 
       title: '邮箱', 
       dataIndex: 'email',
-      width: 180,
+      width: 200,
       render: (email) => email ? (
         <span style={{ color: '#8b8ba7', fontSize: 13 }}>{email}</span>
       ) : <span style={{ color: '#666' }}>-</span>
