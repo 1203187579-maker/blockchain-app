@@ -107,6 +107,24 @@ const isSSERequest = (req) => {
   return accept.includes('text/event-stream');
 };
 
+// 处理 CORS 的中间件
+const corsMiddleware = (req, res, next) => {
+  const origin = req.headers.origin;
+  // 允许所有来源访问（包括字体文件等静态资源）
+  res.setHeader('Access-Control-Allow-Origin', origin || '*');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  
+  // 处理 OPTIONS 预检请求
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.end();
+    return true;
+  }
+  return false;
+};
+
 config.server = {
   ...config.server,
   // 使用 middleware 选项在 Expo 中间件之前插入代理
@@ -114,21 +132,7 @@ config.server = {
     {
       path: '/api',
       handler: (req, res, next) => {
-        // 添加 CORS 头
-        const origin = req.headers.origin;
-        if (origin) {
-          res.setHeader('Access-Control-Allow-Origin', origin);
-          res.setHeader('Access-Control-Allow-Credentials', 'true');
-          res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-          res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
-        }
-        
-        // 处理 OPTIONS 预检请求
-        if (req.method === 'OPTIONS') {
-          res.statusCode = 204;
-          res.end();
-          return;
-        }
+        if (corsMiddleware(req, res)) return;
         
         if (shouldProxyToBackend(req.url)) {
           console.log(`[Metro Proxy] Forwarding ${req.method} ${req.url}`);
@@ -143,25 +147,12 @@ config.server = {
   ],
   enhanceMiddleware: (metroMiddleware, metroServer) => {
     const proxyHandler = (req, res, next) => {
+      // 对所有请求都处理 CORS（包括字体文件等静态资源）
+      corsMiddleware(req, res, next);
+      
       if (shouldProxyToBackend(req.url)) {
         console.log(`[Metro Proxy Enhance] Forwarding ${req.method} ${req.url}`);
         
-        // 添加 CORS 头以绕过 Expo 的 CORS 检查
-        const origin = req.headers.origin;
-        if (origin) {
-          res.setHeader('Access-Control-Allow-Origin', origin);
-          res.setHeader('Access-Control-Allow-Credentials', 'true');
-          res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-          res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
-        }
-        
-        // 处理 OPTIONS 预检请求
-        if (req.method === 'OPTIONS') {
-          res.statusCode = 204;
-          res.end();
-          return;
-        }
-
         if (isWebSocketRequest(req) || isSSERequest(req)) {
           return streamProxy(req, res, next);
         }
