@@ -1951,6 +1951,19 @@ router.get('/kyc', async (req: Request, res: Response) => {
       .in('user_id', userIds) : { data: [] };
     const walletMap = new Map((wallets || []).map((w: any) => [w.user_id, w.address]));
     
+    // 解码HTML实体的函数
+    const decodeHtmlEntities = (str: string) => {
+      if (!str) return str;
+      return str
+        .replace(/&#x2F;/g, '/')
+        .replace(/&#x3D;/g, '=')
+        .replace(/&#x2B;/g, '+')
+        .replace(/&amp;/g, '&')
+        .replace(/&#x3A;/g, ':')
+        .replace(/&#x3B;/g, ';')
+        .replace(/&#x2C;/g, ',');
+    };
+    
     res.json({
       success: true,
       data: {
@@ -1959,7 +1972,7 @@ router.get('/kyc', async (req: Request, res: Response) => {
           userId: k.user_id,
           walletAddress: walletMap.get(k.user_id) || '-',
           username: k.users?.nickname || k.users?.phone || 'Unknown',
-          faceImage: k.face_image,
+          faceImage: k.face_image ? decodeHtmlEntities(k.face_image) : null,
           livenessActions: k.liveness_actions,
           status: k.status,
           rejectReason: k.reject_reason,
