@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,8 @@ import {
   Image,
   Platform,
 } from 'react-native';
-import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { Screen } from '@/components/Screen';
@@ -18,14 +19,17 @@ import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getBaseUrl } from '@/services/api';
 
-// 活体检测动作
-const LIVENESS_ACTIONS = [
-  { key: 'blink', label: '请眨眼', icon: 'eye', duration: 3000 },
-  { key: 'open_mouth', label: '请张嘴', icon: 'face-smile', duration: 3000 },
-  { key: 'shake_head', label: '请摇头', icon: 'arrows-left-right', duration: 3000 },
-];
+interface LivenessAction {
+  action: string;
+  label: string;
+}
 
-type KYCStep = 'intro' | 'liveness' | 'capture' | 'submitting' | 'result';
+interface LivenessActionsResponse {
+  actions: LivenessAction[];
+  expiresInSeconds: number;
+}
+
+type KYCStep = 'intro' | 'liveness' | 'analyzing' | 'capture' | 'submitting' | 'result';
 
 interface KYCStatus {
   status: 'none' | 'pending' | 'approved' | 'rejected';
@@ -42,9 +46,11 @@ export default function KYCScreen() {
   const [loading, setLoading] = useState(true);
   
   // 活体检测状态
+  const [livenessActions, setLivenessActions] = useState<LivenessAction[]>([]);
   const [currentActionIndex, setCurrentActionIndex] = useState(0);
   const [countdown, setCountdown] = useState(3);
   const [actionCompleted, setActionCompleted] = useState<boolean[]>([]);
+  const [capturedFrames, setCapturedFrames] = useState<string[]>([]);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [capturedBase64, setCapturedBase64] = useState<string | null>(null);
   const cameraRef = useRef<any>(null);
@@ -54,7 +60,7 @@ export default function KYCScreen() {
     fetchKYCStatus();
   }, []);
 
-  // 检查用户是否已通过KYC - 已通过的直接拒绝重新提交
+  // 检查用户是否已通过KYC
   useEffect(() => {
     if (user?.is_kyc_verified && kycStatus.status !== 'approved') {
       setKycStatus({ status: 'approved' });
@@ -63,7 +69,6 @@ export default function KYCScreen() {
   }, [user?.is_kyc_verified]);
 
   const fetchKYCStatus = async () => {
-    // 如果用户已通过KYC，不需要再查询，直接显示已认证状态
     if (user?.is_kyc_verified) {
       setKycStatus({ status: 'approved' });
       setStep('result');
@@ -87,7 +92,6 @@ export default function KYCScreen() {
           submitted_at: data.data.submitted_at,
         });
         
-        // 如果已通过或审核中，直接显示结果
         if (data.data.status === 'approved' || data.data.status === 'pending') {
           setStep('result');
         }
@@ -99,14 +103,14 @@ export default function KYCScreen() {
     }
   };
 
-  // 活体检测自动倒计时
+  // 活体检测倒计时和自动拍照
   useEffect(() => {
-    if (step !== 'liveness') return;
+    if (step !== 'liveness' || livenessActions.length === 0) return;
     
-    const currentAction = LIVENESS_ACTIONS[currentActionIndex];
+    const currentAction = livenessActions[currentActionIndex];
     if (!currentAction) return;
     
-    let countdownValue = Math.ceil(currentAction.duration / 1000);
+    let countdownValue = 3;
     setCountdown(countdownValue);
     
     const timer = setInterval(() => {
@@ -115,6 +119,9 @@ export default function KYCScreen() {
       
       if (countdownValue <= 0) {
         clearInterval(timer);
+        // 拍摄当前帧
+        captureFrame();
+        
         // 标记当前动作完成
         setActionCompleted(prev => {
           const newCompleted = [...prev];
@@ -124,17 +131,46 @@ export default function KYCScreen() {
         
         // 延迟后进入下一步
         setTimeout(() => {
-          if (currentActionIndex < LIVENESS_ACTIONS.length - 1) {
+          if (currentActionIndex < livenessActions.length - 1) {
             setCurrentActionIndex(currentActionIndex + 1);
           } else {
-            setStep('capture');
+            // 所有动作完成，开始分析
+            verifyLiveness();
           }
         }, 500);
       }
     }, 1000);
     
     return () => clearInterval(timer);
-  }, [step, currentActionIndex]);
+  }, [step, currentActionIndex, livenessActions]);
+
+  // 拍摄一帧
+  const captureFrame = async () => {
+    if (!cameraRef.current) return;
+    
+    try {
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.3,
+        base64: true,
+      });
+      
+      if (photo.base64) {
+        setCapturedFrames(prev => [...prev, `data:image/jpeg;base64,${photo.base64}`]);
+      } else if (photo.uri) {
+        // 如果没有base64，尝试读取文件
+        if (photo.uri.startsWith('file://') || !photo.uri.startsWith('data:')) {
+          const base64 = await (FileSystem as any).readAsStringAsync(photo.uri, {
+            encoding: 'base64',
+          });
+          setCapturedFrames(prev => [...prev, `data:image/jpeg;base64,${base64}`]);
+        } else {
+          setCapturedFrames(prev => [...prev, photo.uri]);
+        }
+      }
+    } catch (error) {
+      console.error('Capture frame error:', error);
+    }
+  };
 
   // 开始活体检测
   const startLiveness = async () => {
@@ -145,17 +181,82 @@ export default function KYCScreen() {
         return;
       }
     }
-    setStep('liveness');
-    setCurrentActionIndex(0);
-    setActionCompleted(new Array(LIVENESS_ACTIONS.length).fill(false));
+    
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+      
+      // 获取随机动作
+      const response = await fetch(`${baseUrl}/api/v1/kyc/liveness/actions`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      
+      const data = await response.json();
+      if (data.success && data.data?.actions) {
+        setLivenessActions(data.data.actions);
+        setCurrentActionIndex(0);
+        setActionCompleted(new Array(data.data.actions.length).fill(false));
+        setCapturedFrames([]);
+        setStep('liveness');
+      } else {
+        Alert.alert('错误', '获取活体检测指令失败');
+      }
+    } catch (error) {
+      console.error('Start liveness error:', error);
+      Alert.alert('错误', '网络错误，请重试');
+    }
+  };
+
+  // 验证活体检测
+  const verifyLiveness = async () => {
+    setStep('analyzing');
+    
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+      
+      const response = await fetch(`${baseUrl}/api/v1/kyc/liveness/verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          frames: capturedFrames,
+          requiredActions: livenessActions.map(a => a.action),
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (data.success && data.data?.isLive && data.data?.allActionsCompleted) {
+        // 活体检测通过，进入人脸采集
+        setStep('capture');
+      } else {
+        const message = data.message || '活体检测未通过，请重试';
+        if (Platform.OS === 'web') {
+          window.alert(message);
+        } else {
+          Alert.alert('验证失败', message);
+        }
+        setCapturedFrames([]);
+        setStep('intro');
+      }
+    } catch (error) {
+      console.error('Verify liveness error:', error);
+      if (Platform.OS === 'web') {
+        window.alert('网络错误，请重试');
+      } else {
+        Alert.alert('错误', '网络错误，请重试');
+      }
+      setCapturedFrames([]);
+      setStep('intro');
+    }
   };
 
   // 拍照
   const takePhoto = async () => {
-    if (!cameraRef.current) {
-      console.log('cameraRef.current is null');
-      return;
-    }
+    if (!cameraRef.current) return;
 
     try {
       const photo = await cameraRef.current.takePictureAsync({
@@ -163,25 +264,13 @@ export default function KYCScreen() {
         base64: true,
       });
       
-      console.log('Photo taken:', {
-        uri: photo.uri ? photo.uri.substring(0, 50) : 'none',
-        base64: photo.base64 ? `${photo.base64.length} chars` : 'none',
-        width: photo.width,
-        height: photo.height
-      });
-      
       setCapturedPhoto(photo.uri);
       
-      // Web端 uri 已经是完整的 data URI
       if (photo.uri && photo.uri.startsWith('data:image')) {
         setCapturedBase64(photo.uri);
-        console.log('Using data URI from photo.uri');
       } else if (photo.base64) {
-        // 移动端需要拼接前缀
         setCapturedBase64(`data:image/jpeg;base64,${photo.base64}`);
-        console.log('Using base64 with prefix');
       } else {
-        console.log('No image data available');
         setCapturedBase64(null);
       }
     } catch (error) {
@@ -198,10 +287,6 @@ export default function KYCScreen() {
 
   // 提交审核
   const submitKYC = async () => {
-    console.log('=== submitKYC called ===');
-    console.log('capturedPhoto:', capturedPhoto ? 'exists' : 'NULL');
-    console.log('capturedBase64:', capturedBase64 ? `${capturedBase64.length} chars` : 'NULL');
-    
     if (!capturedBase64) {
       Alert.alert('错误', '照片数据丢失，请重新拍摄');
       setCapturedPhoto(null);
@@ -209,15 +294,11 @@ export default function KYCScreen() {
       return;
     }
 
-    // 显示加载状态
     setStep('submitting');
 
     try {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = getBaseUrl();
-      
-      console.log('Submitting to:', `${baseUrl}/api/v1/kyc/submit`);
-      console.log('Token from AsyncStorage:', token ? `${token.substring(0, 20)}...` : 'NULL');
 
       if (!token) {
         Alert.alert('错误', '请先登录');
@@ -225,9 +306,8 @@ export default function KYCScreen() {
         return;
       }
 
-      // 添加超时控制
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒超时
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       try {
         const apiResponse = await fetch(`${baseUrl}/api/v1/kyc/submit`, {
@@ -238,24 +318,17 @@ export default function KYCScreen() {
           },
           body: JSON.stringify({
             face_image: capturedBase64,
-            liveness_actions: LIVENESS_ACTIONS.map(a => a.key),
+            liveness_actions: livenessActions.map(a => a.action),
           }),
           signal: controller.signal,
         });
 
         clearTimeout(timeoutId);
         const data = await apiResponse.json();
-        console.log('=== Response ===');
-        console.log('status:', apiResponse.status);
-        console.log('success:', data.success);
-        console.log('message:', data.message);
-        console.log('data:', data.data);
 
         if (data.success) {
-          // 更新用户信息
           refreshUser?.();
           
-          // 根据是否自动审核通过显示不同提示
           const message = data.data?.auto_approved 
             ? '恭喜！您的KYC认证已通过！' 
             : '您的KYC申请已提交，请等待审核';
@@ -269,14 +342,12 @@ export default function KYCScreen() {
             ]);
           }
         } else {
-          // 检查是否是人脸重复错误
           const isFaceDuplicate = data.message && (
             data.message.includes('人脸') || 
             data.message.includes('认证') ||
             data.message.includes('账号')
           );
           
-          // Token无效或其他错误
           if (data.message === '无效的 token' || data.message === '未授权访问') {
             if (Platform.OS === 'web') {
               window.alert('登录已过期，请重新登录');
@@ -287,7 +358,6 @@ export default function KYCScreen() {
               ]);
             }
           } else if (isFaceDuplicate) {
-            // 人脸重复错误，显示提示后返回主页
             if (Platform.OS === 'web') {
               window.alert(data.message);
               router.back();
@@ -297,7 +367,6 @@ export default function KYCScreen() {
               ]);
             }
           } else {
-            // 其他错误，返回拍照页面重试
             if (Platform.OS === 'web') {
               window.alert(data.message || '提交失败，请稍后重试');
             } else {
@@ -322,7 +391,7 @@ export default function KYCScreen() {
             Alert.alert('网络错误', fetchError.message || '请检查网络连接');
           }
         }
-        setStep('capture'); // 确保返回拍照页面
+        setStep('capture');
       }
     } catch (error) {
       console.error('Submit KYC error:', error);
@@ -333,6 +402,17 @@ export default function KYCScreen() {
       }
       setStep('capture');
     }
+  };
+
+  // 动作图标映射
+  const getActionIcon = (action: string): string => {
+    const iconMap: Record<string, string> = {
+      'blink': 'eye',
+      'open_mouth': 'face-smile',
+      'shake_head': 'arrows-left-right',
+      'nod': 'arrows-up-down',
+    };
+    return iconMap[action] || 'user';
   };
 
   // 渲染介绍页
@@ -354,8 +434,8 @@ export default function KYCScreen() {
               <FontAwesome6 name="camera" size={20} color="#F59E0B" />
             </View>
             <View style={styles.stepText}>
-              <Text style={styles.stepTitle}>活体检测</Text>
-              <Text style={styles.stepDesc}>按照提示完成动作</Text>
+              <Text style={styles.stepTitle}>AI活体检测</Text>
+              <Text style={styles.stepDesc}>按照提示完成随机动作</Text>
             </View>
           </View>
           
@@ -398,7 +478,8 @@ export default function KYCScreen() {
 
   // 渲染活体检测
   const renderLiveness = () => {
-    const currentAction = LIVENESS_ACTIONS[currentActionIndex];
+    const currentAction = livenessActions[currentActionIndex];
+    if (!currentAction) return null;
     
     return (
       <View style={styles.cameraContainer}>
@@ -408,35 +489,30 @@ export default function KYCScreen() {
           facing="front"
         />
         
-        {/* 遮罩 */}
         <View style={styles.overlay}>
           <View style={styles.faceGuide} />
         </View>
 
-        {/* 顶部提示 */}
         <View style={styles.livenessHeader}>
           <TouchableOpacity onPress={() => setStep('intro')}>
             <FontAwesome6 name="arrow-left" size={24} color="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={styles.livenessTitle}>活体检测</Text>
+          <Text style={styles.livenessTitle}>AI活体检测</Text>
           <View style={{ width: 24 }} />
         </View>
 
-        {/* 动作提示 */}
         <View style={styles.actionPrompt}>
           <View style={styles.actionIcon}>
-            <FontAwesome6 name={currentAction.icon as any} size={32} color="#F59E0B" />
+            <FontAwesome6 name={getActionIcon(currentAction.action) as any} size={32} color="#F59E0B" />
           </View>
           <Text style={styles.actionText}>{currentAction.label}</Text>
           
-          {/* 倒计时 */}
           <View style={styles.countdownCircle}>
             <Text style={styles.countdownText}>{countdown}</Text>
           </View>
           
-          {/* 进度指示 */}
           <View style={styles.progressDots}>
-            {LIVENESS_ACTIONS.map((_, index) => (
+            {livenessActions.map((_, index) => (
               <View
                 key={index}
                 style={[
@@ -447,10 +523,23 @@ export default function KYCScreen() {
               />
             ))}
           </View>
+          
+          <Text style={styles.hintText}>
+            已采集 {capturedFrames.length} 帧
+          </Text>
         </View>
       </View>
     );
   };
+
+  // 渲染分析中
+  const renderAnalyzing = () => (
+    <View style={styles.container}>
+      <ActivityIndicator size="large" color="#F59E0B" />
+      <Text style={styles.analyzingText}>AI正在分析视频...</Text>
+      <Text style={styles.analyzingHint}>检测是否为真人操作</Text>
+    </View>
+  );
 
   // 渲染拍照
   const renderCapture = () => (
@@ -475,10 +564,7 @@ export default function KYCScreen() {
             
             <TouchableOpacity 
               style={styles.submitButton} 
-              onPress={() => {
-                console.log('Submit button pressed');
-                submitKYC();
-              }}
+              onPress={submitKYC}
             >
               <FontAwesome6 name="check" size={20} color="#000000" />
               <Text style={styles.submitText}>提交审核</Text>
@@ -498,7 +584,7 @@ export default function KYCScreen() {
           </View>
 
           <View style={styles.captureHeader}>
-            <TouchableOpacity onPress={() => setStep('liveness')}>
+            <TouchableOpacity onPress={() => setStep('intro')}>
               <FontAwesome6 name="arrow-left" size={24} color="#FFFFFF" />
             </TouchableOpacity>
             <Text style={styles.captureTitle}>人脸采集</Text>
@@ -559,24 +645,22 @@ export default function KYCScreen() {
         )}
       </View>
 
-      {(kycStatus.status === 'rejected' || kycStatus.status === 'approved' || kycStatus.status === 'pending') && (
-        <TouchableOpacity 
-          style={styles.startButton} 
-          onPress={() => {
-            if (kycStatus.status === 'rejected') {
-              setStep('intro');
-              setCapturedPhoto(null);
-              setCapturedBase64(null);
-            } else {
-              router.back();
-            }
-          }}
-        >
-          <Text style={styles.startButtonText}>
-            {kycStatus.status === 'rejected' ? '重新认证' : '返回'}
-          </Text>
-        </TouchableOpacity>
-      )}
+      <TouchableOpacity 
+        style={styles.startButton} 
+        onPress={() => {
+          if (kycStatus.status === 'rejected') {
+            setStep('intro');
+            setCapturedPhoto(null);
+            setCapturedBase64(null);
+          } else {
+            router.back();
+          }
+        }}
+      >
+        <Text style={styles.startButtonText}>
+          {kycStatus.status === 'rejected' ? '重新认证' : '返回'}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 
@@ -594,6 +678,7 @@ export default function KYCScreen() {
     <Screen backgroundColor="#000000" statusBarStyle="light">
       {step === 'intro' && renderIntro()}
       {step === 'liveness' && renderLiveness()}
+      {step === 'analyzing' && renderAnalyzing()}
       {step === 'capture' && renderCapture()}
       {step === 'submitting' && renderSubmitting()}
       {step === 'result' && renderResult()}
@@ -696,7 +781,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  // Camera
   cameraContainer: {
     flex: 1,
     backgroundColor: '#000000',
@@ -734,7 +818,7 @@ const styles = StyleSheet.create({
   },
   actionPrompt: {
     position: 'absolute',
-    bottom: 180,
+    bottom: 140,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -785,7 +869,21 @@ const styles = StyleSheet.create({
   dotCompleted: {
     backgroundColor: '#22C55E',
   },
-  // Capture
+  hintText: {
+    color: '#9CA3AF',
+    fontSize: 12,
+    marginTop: 12,
+  },
+  analyzingText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    marginTop: 16,
+  },
+  analyzingHint: {
+    color: '#6B7280',
+    fontSize: 13,
+    marginTop: 8,
+  },
   captureHeader: {
     position: 'absolute',
     top: 60,
@@ -874,7 +972,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginTop: 16,
   },
-  // Result
   resultContent: {
     alignItems: 'center',
     marginBottom: 40,

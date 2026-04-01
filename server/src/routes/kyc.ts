@@ -8,6 +8,136 @@ import { LLMClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
 const router = express.Router();
 
 /**
+ * 随机生成活体检测动作
+ */
+function generateLivenessActions(): { action: string; label: string }[] {
+  const allActions = [
+    { action: 'blink', label: '眨眼' },
+    { action: 'open_mouth', label: '张嘴' },
+    { action: 'shake_head', label: '摇头' },
+    { action: 'nod', label: '点头' },
+  ];
+  
+  // 随机选择2-3个动作
+  const count = 2 + Math.floor(Math.random() * 2);
+  const shuffled = [...allActions].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, count);
+}
+
+/**
+ * 使用AI视觉模型进行活体检测
+ * @param frames 视频关键帧（base64图片数组）
+ * @param requiredActions 需要完成的动作
+ * @returns 检测结果
+ */
+async function performLivenessDetection(
+  frames: string[],
+  requiredActions: string[]
+): Promise<{ success: boolean; isLive: boolean; actionsDetected: string[]; message: string }> {
+  try {
+    const config = new Config();
+    const client = new LLMClient(config);
+
+    // 构建图片内容
+    const imageContents = frames.map((frame, index) => ({
+      type: 'image_url' as const,
+      image_url: {
+        url: frame.startsWith('data:') ? frame : `data:image/jpeg;base64,${frame}`,
+        detail: 'low' as const,
+      },
+    }));
+
+    const actionLabels: Record<string, string> = {
+      'blink': '眨眼',
+      'open_mouth': '张嘴',
+      'shake_head': '摇头',
+      'nod': '点头',
+    };
+
+    const messages = [
+      {
+        role: 'user' as const,
+        content: [
+          {
+            type: 'text' as const,
+            text: `You are a professional liveness detection system. Analyze these ${frames.length} video frames from a KYC verification process.
+
+CRITICAL TASKS:
+1. DETECT if this is a REAL PERSON (not a photo, screen, or video playback)
+   - Look for: skin texture, natural lighting, 3D face structure, depth
+   - Reject if: flat image, screen reflection, paper edges, unnatural texture
+
+2. VERIFY the person performed these required actions: ${requiredActions.map(a => actionLabels[a] || a).join(', ')}
+
+ANALYSIS INSTRUCTIONS:
+- Compare frames to detect motion and action changes
+- Look for natural facial movements (eyes blinking, mouth opening, head turning)
+- Check for signs of spoofing: static features, flat surfaces, moiré patterns
+
+RESPOND IN JSON FORMAT ONLY:
+{
+  "is_live": true/false,
+  "detected_actions": ["action1", "action2"],
+  "confidence": 0.0-1.0,
+  "reason": "brief explanation"
+}
+
+Answer ONLY with valid JSON, no other text.`
+          },
+          ...imageContents,
+        ],
+      },
+    ];
+
+    const response = await client.invoke(messages, {
+      model: 'doubao-seed-1-6-vision-250815',
+      temperature: 0.0,
+    });
+
+    const content = response.content.trim();
+    console.log('[KYC Liveness] AI response:', content.substring(0, 200));
+
+    // 解析JSON响应
+    try {
+      // 尝试提取JSON
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const result = JSON.parse(jsonMatch[0]);
+        return {
+          success: true,
+          isLive: result.is_live === true,
+          actionsDetected: result.detected_actions || [],
+          message: result.reason || (result.is_live ? '活体检测通过' : '未通过活体检测'),
+        };
+      }
+    } catch (parseError) {
+      console.error('[KYC Liveness] JSON parse error:', parseError);
+    }
+
+    // 如果无法解析，根据关键词判断
+    const lowerContent = content.toLowerCase();
+    const isLive = lowerContent.includes('"is_live": true') || 
+                   lowerContent.includes('"is_live":true') ||
+                   (lowerContent.includes('live') && !lowerContent.includes('not live'));
+
+    return {
+      success: true,
+      isLive,
+      actionsDetected: [],
+      message: isLive ? '活体检测通过' : '未通过活体检测',
+    };
+  } catch (error) {
+    console.error('[KYC Liveness] Detection error:', error);
+    return {
+      success: false,
+      isLive: false,
+      actionsDetected: [],
+      message: '活体检测服务异常，请重试',
+    };
+  }
+}
+
+/**
  * 使用AI视觉模型比对人脸
  * @param newFaceImage 新提交的人脸图片（base64）
  * @param existingImage 已有的人脸图片（base64或URL）
@@ -419,6 +549,99 @@ router.post('/cancel', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Cancel KYC error:', error);
     res.status(500).json(errorResponse(error.message || '取消失败'));
+  }
+});
+
+/**
+ * 获取活体检测动作
+ * GET /api/v1/kyc/liveness/actions
+ */
+router.get('/liveness/actions', async (req: Request, res: Response) => {
+  try {
+    const actions = generateLivenessActions();
+    res.json(successResponse({
+      actions,
+      expiresInSeconds: 60, // 动作60秒后过期
+    }));
+  } catch (error: any) {
+    console.error('Get liveness actions error:', error);
+    res.status(500).json(errorResponse(error.message || '获取失败'));
+  }
+});
+
+/**
+ * 提交视频进行活体检测
+ * POST /api/v1/kyc/liveness/verify
+ * Body: { frames: string[] } // base64图片数组
+ */
+router.post('/liveness/verify', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json(errorResponse('未授权访问'));
+    }
+
+    const token = authHeader.substring(7);
+    const { frames, requiredActions } = req.body;
+
+    if (!frames || !Array.isArray(frames) || frames.length < 2) {
+      return res.status(400).json(errorResponse('请提供至少2帧视频画面'));
+    }
+
+    if (!requiredActions || !Array.isArray(requiredActions) || requiredActions.length === 0) {
+      return res.status(400).json(errorResponse('缺少活体检测动作'));
+    }
+
+    const client = getSupabaseClient();
+
+    // 验证会话
+    const { data: session } = await client
+      .from('user_sessions')
+      .select('user_id')
+      .eq('token', token)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!session) {
+      return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    console.log(`[KYC Liveness] User ${session.user_id} verifying with ${frames.length} frames, actions: ${requiredActions.join(',')}`);
+
+    // 执行活体检测
+    const result = await performLivenessDetection(frames, requiredActions);
+
+    if (!result.success) {
+      return res.status(500).json(errorResponse(result.message));
+    }
+
+    if (!result.isLive) {
+      return res.status(400).json(errorResponse('活体检测未通过，请确保是真人在镜头前操作'));
+    }
+
+    // 检查是否完成了所有要求的动作
+    const detectedSet = new Set(result.actionsDetected.map(a => a.toLowerCase().replace(' ', '_')));
+    const requiredSet = new Set(requiredActions.map(a => a.toLowerCase()));
+    
+    const completedActions = [...requiredSet].filter(a => 
+      detectedSet.has(a) || 
+      detectedSet.has(a.replace('_', ' ')) ||
+      detectedSet.has(a.split('_')[0])
+    );
+
+    const allActionsCompleted = completedActions.length === requiredSet.size;
+
+    console.log(`[KYC Liveness] Result: isLive=${result.isLive}, actions=${completedActions.join(',')}, required=${[...requiredSet].join(',')}`);
+
+    res.json(successResponse({
+      isLive: result.isLive,
+      actionsCompleted: completedActions,
+      allActionsCompleted,
+      message: result.message,
+    }));
+  } catch (error: any) {
+    console.error('Verify liveness error:', error);
+    res.status(500).json(errorResponse(error.message || '验证失败'));
   }
 });
 
