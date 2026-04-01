@@ -259,14 +259,6 @@ export default function Users() {
       ) : <span style={{ color: '#666' }}>-</span>
     },
     { 
-      title: '邮箱', 
-      dataIndex: 'email',
-      width: 200,
-      render: (email) => email ? (
-        <span style={{ color: '#8b8ba7', fontSize: 13 }}>{email}</span>
-      ) : <span style={{ color: '#666' }}>-</span>
-    },
-    { 
       title: '钱包地址', 
       dataIndex: 'walletAddress',
       width: 160,
