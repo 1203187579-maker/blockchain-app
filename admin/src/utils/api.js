@@ -73,6 +73,10 @@ export const getAppealOrders = (params) => api.get('/c2c/appeal-orders', { param
 export const handleAppeal = (orderId, action) => 
   api.post('/c2c/handle-appeal', { order_id: orderId, action });
 
+// C2C标签配置
+export const getC2CLabelConfig = () => api.get('/admin/c2c/label-config');
+export const saveC2CLabelConfig = (data) => api.post('/admin/c2c/label-config', data);
+
 // KYC管理
 export const getKYCList = (params) => api.get('/admin/kyc', { params });
 export const approveKYC = (id) => api.put('/admin/kyc/' + id + '/approve');

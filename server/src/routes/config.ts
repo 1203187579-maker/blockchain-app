@@ -24,6 +24,8 @@ router.get('/public', async (req: Request, res: Response) => {
       'payment_alipay_enabled',
       'payment_wechat_enabled',
       'payment_usdt_enabled',
+      // C2C买家列表动态标签配置
+      'c2c_buyer_list_label',
     ];
 
     const { data: configs, error } = await client

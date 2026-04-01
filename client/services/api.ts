@@ -756,9 +756,9 @@ export const tradeApi = {
 
 export const configApi = {
   /**
-   * 获取系统配置
-   * GET /api/v1/config
+   * 获取公开系统配置
+   * GET /api/v1/config/public
    */
-  get: () =>
-    request<{ config: Record<string, string> }>('/config'),
+  getPublic: () =>
+    request<{ config: Record<string, string> }>('/config/public'),
 };

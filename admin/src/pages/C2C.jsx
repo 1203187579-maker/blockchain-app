@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Tabs, Input, Select, Alert, Tooltip } from 'antd';
-import { EyeOutlined, CheckOutlined, CloseOutlined, SearchOutlined, WarningOutlined, CopyOutlined } from '@ant-design/icons';
+import { Table, Card, Tag, Space, Button, Modal, Descriptions, message, Popconfirm, Tabs, Input, Select, Alert, Tooltip, Switch, Form } from 'antd';
+import { EyeOutlined, CheckOutlined, CloseOutlined, SearchOutlined, WarningOutlined, CopyOutlined, SettingOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
@@ -21,6 +21,14 @@ export default function C2C() {
   const [detailVisible, setDetailVisible] = useState(false);
   const [currentOrder, setCurrentOrder] = useState(null);
   const [activeTab, setActiveTab] = useState('sell');
+  
+  // 标签配置状态
+  const [labelConfig, setLabelConfig] = useState({
+    text: 'GPU',
+    color: '#22C55E',
+    enabled: true,
+  });
+  const [labelConfigLoading, setLabelConfigLoading] = useState(false);
 
   // 复制到剪贴板
   const copyToClipboard = (text) => {
@@ -56,8 +64,46 @@ export default function C2C() {
       fetchBuyOrders();
     } else if (activeTab === 'appeal') {
       fetchAppealOrders();
+    } else if (activeTab === 'settings') {
+      fetchLabelConfig();
     }
   }, [activeTab, page, pageSize, statusFilter]);
+  
+  // 获取标签配置
+  const fetchLabelConfig = async () => {
+    setLabelConfigLoading(true);
+    try {
+      const res = await api.getC2CLabelConfig();
+      if (res.success && res.data) {
+        setLabelConfig({
+          text: res.data.text || 'GPU',
+          color: res.data.color || '#22C55E',
+          enabled: res.data.enabled !== false,
+        });
+      }
+    } catch (error) {
+      console.error('Failed to fetch label config:', error);
+    } finally {
+      setLabelConfigLoading(false);
+    }
+  };
+  
+  // 保存标签配置
+  const handleSaveLabelConfig = async () => {
+    setLabelConfigLoading(true);
+    try {
+      const res = await api.saveC2CLabelConfig(labelConfig);
+      if (res.success) {
+        message.success('配置保存成功');
+      } else {
+        message.error(res.message || '保存失败');
+      }
+    } catch (error) {
+      message.error('保存失败');
+    } finally {
+      setLabelConfigLoading(false);
+    }
+  };
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -501,6 +547,72 @@ export default function C2C() {
                 },
               }}
             />
+          </TabPane>
+          <TabPane tab="⚙️ 标签设置" key="settings">
+            <Card title="买家列表动态标签配置" style={{ maxWidth: 500 }}>
+              <Form layout="vertical">
+                <Form.Item label="启用标签">
+                  <Switch
+                    checked={labelConfig.enabled}
+                    onChange={(checked) => setLabelConfig({ ...labelConfig, enabled: checked })}
+                    checkedChildren="开启"
+                    unCheckedChildren="关闭"
+                  />
+                </Form.Item>
+                <Form.Item label="标签文字">
+                  <Input
+                    value={labelConfig.text}
+                    onChange={(e) => setLabelConfig({ ...labelConfig, text: e.target.value })}
+                    placeholder="输入标签文字，如：GPU"
+                    maxLength={10}
+                  />
+                </Form.Item>
+                <Form.Item label="标签颜色">
+                  <Space>
+                    <Input
+                      type="color"
+                      value={labelConfig.color}
+                      onChange={(e) => setLabelConfig({ ...labelConfig, color: e.target.value })}
+                      style={{ width: 60, height: 40, padding: 4 }}
+                    />
+                    <Input
+                      value={labelConfig.color}
+                      onChange={(e) => setLabelConfig({ ...labelConfig, color: e.target.value })}
+                      placeholder="#22C55E"
+                      style={{ width: 120 }}
+                    />
+                  </Space>
+                </Form.Item>
+                <Form.Item label="预览效果">
+                  <div style={{ 
+                    backgroundColor: '#0D0D0D', 
+                    padding: 20, 
+                    borderRadius: 8,
+                    textAlign: 'center'
+                  }}>
+                    <span style={{ 
+                      fontSize: 24, 
+                      fontWeight: 800, 
+                      color: labelConfig.color,
+                      textShadow: `0 0 10px ${labelConfig.color}`,
+                      letterSpacing: 4
+                    }}>
+                      {labelConfig.text || 'GPU'}
+                    </span>
+                  </div>
+                </Form.Item>
+                <Form.Item>
+                  <Button 
+                    type="primary" 
+                    onClick={handleSaveLabelConfig}
+                    loading={labelConfigLoading}
+                    style={{ background: '#F59E0B', borderColor: '#F59E0B' }}
+                  >
+                    保存配置
+                  </Button>
+                </Form.Item>
+              </Form>
+            </Card>
           </TabPane>
         </Tabs>
       </Card>

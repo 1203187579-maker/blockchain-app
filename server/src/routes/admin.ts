@@ -5130,4 +5130,91 @@ router.delete('/level-config/:id', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== C2C买家列表标签配置 ====================
+
+/**
+ * GET /api/v1/admin/c2c/label-config
+ * 获取C2C买家列表动态标签配置
+ */
+router.get('/c2c/label-config', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('system_config')
+      .select('*')
+      .eq('config_key', 'c2c_buyer_list_label')
+      .maybeSingle();
+
+    if (error) throw error;
+
+    // 解析JSON配置
+    let config = { text: 'GPU', color: '#22C55E', enabled: true };
+    if (data?.config_value) {
+      try {
+        config = JSON.parse(data.config_value);
+      } catch (e) {
+        // 解析失败使用默认值
+      }
+    }
+
+    res.json({
+      success: true,
+      data: config,
+    });
+  } catch (error) {
+    console.error('Get c2c label config error:', error);
+    res.status(500).json({ success: false, message: '获取配置失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/c2c/label-config
+ * 更新C2C买家列表动态标签配置
+ */
+router.post('/c2c/label-config', async (req: Request, res: Response) => {
+  try {
+    const { text, color, enabled } = req.body;
+    const client = getSupabaseClient();
+
+    const configValue = JSON.stringify({ text, color, enabled });
+
+    // 查询是否存在
+    const { data: existing } = await client
+      .from('system_config')
+      .select('id')
+      .eq('config_key', 'c2c_buyer_list_label')
+      .maybeSingle();
+
+    let error;
+    if (existing) {
+      // 更新
+      const result = await client
+        .from('system_config')
+        .update({ 
+          config_value: configValue,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('config_key', 'c2c_buyer_list_label');
+      error = result.error;
+    } else {
+      // 插入
+      const result = await client
+        .from('system_config')
+        .insert({
+          config_key: 'c2c_buyer_list_label',
+          config_value: configValue,
+          description: 'C2C买家列表动态标签配置(text:文字,color:颜色,enabled:是否启用)',
+        });
+      error = result.error;
+    }
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '配置已保存' });
+  } catch (error) {
+    console.error('Update c2c label config error:', error);
+    res.status(500).json({ success: false, message: '保存配置失败' });
+  }
+});
+
 export default router;

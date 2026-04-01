@@ -22,7 +22,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { showAlert, alert, confirm } from '@/utils/alert';
-import { c2cApi, type BuyOrder, type C2COrder, type ChatMessage } from '@/services/api';
+import { c2cApi, type BuyOrder, type C2COrder, type ChatMessage, configApi } from '@/services/api';
 import { getBaseUrl } from '@/services/api';
 import { createFormDataFile } from '@/utils';
 import { createStyles } from './styles';
@@ -58,7 +58,12 @@ function QueueAnimation() {
 }
 
 // 动态GPU字体动画组件
-function DynamicGPULabel() {
+interface DynamicLabelProps {
+  text: string;
+  color: string;
+}
+
+function DynamicGPULabel({ text, color }: DynamicLabelProps) {
   const [glowAnim] = useState(() => new Animated.Value(0));
   const [scaleAnim] = useState(() => new Animated.Value(1));
   
@@ -99,10 +104,10 @@ function DynamicGPULabel() {
         style={{
           fontSize: 18,
           fontWeight: '800',
-          color: '#F59E0B',
+          color: color,
           letterSpacing: 4,
           transform: [{ scale: scaleAnim }],
-          textShadowColor: '#F59E0B',
+          textShadowColor: color,
           textShadowOffset: { width: 0, height: 0 },
           textShadowRadius: 8,
           opacity: textShadowOpacity.interpolate({
@@ -111,7 +116,7 @@ function DynamicGPULabel() {
           }),
         }}
       >
-        GPU
+        {text}
       </Animated.Text>
     </View>
   );
@@ -168,6 +173,13 @@ export default function C2CScreen() {
   const [myOrders, setMyOrders] = useState<C2COrder[]>([]);
   const [myBuyOrders, setMyBuyOrders] = useState<BuyOrder[]>([]);
   
+  // C2C买家列表标签配置
+  const [labelConfig, setLabelConfig] = useState<{ text: string; color: string; enabled: boolean }>({
+    text: 'GPU',
+    color: '#22C55E',
+    enabled: true,
+  });
+  
   // 弹窗状态
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [showSellModal, setShowSellModal] = useState(false);
@@ -220,6 +232,22 @@ export default function C2CScreen() {
     if (!isAuthenticated) return;
     
     try {
+      // 获取标签配置
+      try {
+        const configResult = await configApi.getPublic();
+        if (configResult.success && configResult.data?.config?.c2c_buyer_list_label) {
+          const labelStr = configResult.data.config.c2c_buyer_list_label;
+          const parsed = JSON.parse(labelStr);
+          setLabelConfig({
+            text: parsed.text || 'GPU',
+            color: parsed.color || '#22C55E',
+            enabled: parsed.enabled !== false,
+          });
+        }
+      } catch (e) {
+        // 使用默认配置
+      }
+      
       // 获取自动分配配置
       const nextOrderResult = await c2cApi.getNextBuyOrder();
       if (nextOrderResult.success && nextOrderResult.data) {
@@ -764,8 +792,10 @@ export default function C2CScreen() {
             <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount}</ThemedText>
           </View>
           
-          {/* 动态GPU分隔 */}
-          <DynamicGPULabel />
+          {/* 动态标签分隔 - 后台可配置 */}
+          {labelConfig.enabled && (
+            <DynamicGPULabel text={labelConfig.text} color={labelConfig.color} />
+          )}
           
           <View style={styles.orderDetailRow}>
             <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.price')}</ThemedText>
