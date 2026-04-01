@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Typography, Tooltip, Checkbox, Alert, DatePicker } from 'antd';
-import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, PlusCircleOutlined, MinusCircleOutlined, KeyOutlined, CopyOutlined, StopOutlined } from '@ant-design/icons';
+import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, PlusCircleOutlined, MinusCircleOutlined, KeyOutlined, CopyOutlined, StopOutlined, CloseOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
@@ -552,6 +552,7 @@ export default function Users() {
         title={<span style={{ fontSize: 18, color: '#fff' }}>📋 用户详情</span>}
         open={detailVisible}
         onCancel={() => setDetailVisible(false)}
+        closeIcon={<CloseOutlined style={{ color: '#fff' }} />}
         footer={[
           <Button key="close" onClick={() => setDetailVisible(false)} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff' }}>
             关闭
@@ -652,6 +653,7 @@ export default function Users() {
         }
         open={adjustVisible}
         onCancel={() => setAdjustVisible(false)}
+        closeIcon={<CloseOutlined style={{ color: '#fff' }} />}
         onOk={handleAdjustSubmit}
         confirmLoading={adjustLoading}
         okText={adjustType === 'add' ? '确认充值' : '确认扣减'}
@@ -704,7 +706,7 @@ export default function Users() {
       {/* 禁用功能弹窗 */}
       <Modal
         title={
-          <span style={{ fontSize: 18 }}>
+          <span style={{ fontSize: 18, color: '#fff' }}>
             {disableMode === 'disable' ? <><LockOutlined style={{ color: '#ff4d4f', marginRight: 8 }} />禁用用户功能</> : <><UnlockOutlined style={{ color: '#52c41a', marginRight: 8 }} />启用用户功能</>}
             {disableUser && <span style={{ fontSize: 14, color: '#8b8ba7', marginLeft: 8 }}>
               ({disableUser.walletAddress?.slice(0,6)}...{disableUser.walletAddress?.slice(-4)})
@@ -713,6 +715,7 @@ export default function Users() {
         }
         open={disableVisible}
         onCancel={() => setDisableVisible(false)}
+        closeIcon={<CloseOutlined style={{ color: '#fff' }} />}
         onOk={handleDisableSubmit}
         confirmLoading={disableLoading}
         okText={disableMode === 'disable' ? '确认禁用' : '确认启用'}
