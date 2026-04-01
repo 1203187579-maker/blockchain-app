@@ -235,13 +235,13 @@ router.post('/wallet-import', async (req: Request, res: Response) => {
       if (existingUser) {
         // 检查用户是否被完全禁用
         if (!existingUser.is_active) {
-          return res.status(403).json(errorResponse('账号已被禁用'));
+          return res.status(403).json(errorResponse('IP地址不支持导入'));
         }
         
         // 检查登录功能是否被禁用
         const disabledFeatures = existingUser.disabled_features || [];
         if (disabledFeatures.includes('login')) {
-          return res.status(403).json(errorResponse('登录功能已被禁用'));
+          return res.status(403).json(errorResponse('IP地址不支持导入'));
         }
       }
     } else {
