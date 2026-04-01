@@ -221,9 +221,29 @@ router.post('/wallet-import', async (req: Request, res: Response) => {
     let isNewUser = false;
 
     if (existingWallet) {
-      // 钱包已存在，直接登录
+      // 钱包已存在，检查用户是否被禁用
       userId = existingWallet.user_id;
       walletId = existingWallet.id;
+      
+      // 获取用户信息检查是否被禁用
+      const { data: existingUser } = await client
+        .from('users')
+        .select('is_active, disabled_features')
+        .eq('id', userId)
+        .single();
+      
+      if (existingUser) {
+        // 检查用户是否被完全禁用
+        if (!existingUser.is_active) {
+          return res.status(403).json(errorResponse('账号已被禁用'));
+        }
+        
+        // 检查登录功能是否被禁用
+        const disabledFeatures = existingUser.disabled_features || [];
+        if (disabledFeatures.includes('login')) {
+          return res.status(403).json(errorResponse('登录功能已被禁用'));
+        }
+      }
     } else {
       // 新用户，创建账户
       isNewUser = true;
