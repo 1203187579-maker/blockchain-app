@@ -19,10 +19,13 @@ export default function TabLayout() {
         borderTopColor: 'rgba(255,255,255,0.1)',
         height: Platform.OS === 'web' ? 60 : 50 + insets.bottom,
         paddingBottom: Platform.OS === 'web' ? 0 : insets.bottom,
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
+        // Web端使用absolute定位防止超出边界，移动端保持默认
+        ...(Platform.OS === 'web' ? {
+          position: 'absolute' as const,
+          left: 0,
+          right: 0,
+          bottom: 0,
+        } : {}),
       },
       tabBarActiveTintColor: '#F59E0B',
       tabBarInactiveTintColor: '#6B7280',
