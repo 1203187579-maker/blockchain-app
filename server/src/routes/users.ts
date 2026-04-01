@@ -457,6 +457,12 @@ router.post('/login', authLimiter, auditMiddleware('USER_LOGIN', 'users'), async
       return res.status(403).json(errorResponse('账号已被禁用'));
     }
 
+    // 检查登录功能是否被禁用
+    const disabledFeatures = user.disabled_features || [];
+    if (disabledFeatures.includes('login')) {
+      return res.status(403).json(errorResponse('登录功能已被禁用'));
+    }
+
     // 创建会话
     const token = generateToken();
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);

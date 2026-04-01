@@ -609,6 +609,7 @@ router.get('/users', async (req: Request, res: Response) => {
       referralCode: user.referral_code,
       referrer: user.referred_by,
       status: user.is_active ? 'active' : 'disabled',
+      disabledFeatures: user.disabled_features || [],
       kycStatus: user.is_kyc_verified ? 'approved' : 'none',
       walletAddress: walletMap[user.id] || '',
       createdAt: user.created_at,
@@ -631,17 +632,29 @@ router.get('/users', async (req: Request, res: Response) => {
 router.put('/users/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { status, kycStatus } = req.body;
+    const { status, kycStatus, disabledFeatures } = req.body;
     
     const client = getSupabaseClient();
     
+    const updateData: any = {
+      updated_at: new Date().toISOString()
+    };
+    
+    if (status !== undefined) {
+      updateData.is_active = status === 'active';
+    }
+    
+    if (kycStatus !== undefined) {
+      updateData.is_kyc_verified = kycStatus === 'approved';
+    }
+    
+    if (disabledFeatures !== undefined) {
+      updateData.disabled_features = disabledFeatures;
+    }
+    
     await client
       .from('users')
-      .update({ 
-        is_active: status === 'active',
-        is_kyc_verified: kycStatus === 'approved',
-        updated_at: new Date().toISOString() 
-      })
+      .update(updateData)
       .eq('id', id);
     
     res.json({ success: true, message: '更新成功' });

@@ -1,11 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Typography, Tooltip } from 'antd';
-import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, PlusCircleOutlined, MinusCircleOutlined, KeyOutlined, CopyOutlined } from '@ant-design/icons';
+import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Typography, Tooltip, Checkbox, Alert } from 'antd';
+import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, PlusCircleOutlined, MinusCircleOutlined, KeyOutlined, CopyOutlined, StopOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
 const { Option } = Select;
 const { Text } = Typography;
+
+// 禁用功能选项
+const DISABLE_FEATURES = [
+  { key: 'login', label: '登录', description: '无法登录，提示「账号已被禁用」' },
+  { key: 'api', label: 'API 调用', description: '所有需要认证的接口都无法访问，返回 401' },
+  { key: 'asset', label: '资产操作', description: '无法转账、交易、质押、C2C 出售' },
+  { key: 'wallet', label: '钱包', description: '无法查看钱包、导出私钥' },
+  { key: 'plaza', label: '社交广场', description: '无法发帖、评论、创建群组' },
+  { key: 'referral', label: '推广收益', description: '无法领取推广返佣' },
+  { key: 'kyc', label: 'KYC 认证', description: '无法提交/更新认证信息' },
+];
 
 export default function Users() {
   const [loading, setLoading] = useState(true);
@@ -24,6 +35,13 @@ export default function Users() {
   const [adjustType, setAdjustType] = useState('add'); // 'add' 或 'subtract'
   const [adjustForm] = Form.useForm();
   const [adjustLoading, setAdjustLoading] = useState(false);
+
+  // 禁用功能相关状态
+  const [disableVisible, setDisableVisible] = useState(false);
+  const [disableUser, setDisableUser] = useState(null);
+  const [disableMode, setDisableMode] = useState('disable'); // 'disable' 或 'enable'
+  const [selectedFeatures, setSelectedFeatures] = useState([]);
+  const [disableLoading, setDisableLoading] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -61,14 +79,46 @@ export default function Users() {
     }
   };
 
-  const handleToggleStatus = async (user) => {
+  // 打开禁用弹窗
+  const handleOpenDisable = (user) => {
+    setDisableUser(user);
+    if (user.status === 'active') {
+      // 禁用模式：默认选中所有功能
+      setDisableMode('disable');
+      setSelectedFeatures(user.disabledFeatures || ['login', 'api', 'asset', 'wallet', 'plaza', 'referral', 'kyc']);
+    } else {
+      // 启用模式
+      setDisableMode('enable');
+      setSelectedFeatures([]);
+    }
+    setDisableVisible(true);
+  };
+
+  // 执行禁用/启用
+  const handleDisableSubmit = async () => {
+    setDisableLoading(true);
     try {
-      const newStatus = user.status === 'active' ? 'disabled' : 'active';
-      await api.updateUser(user.id, { status: newStatus });
-      message.success('状态更新成功');
+      if (disableMode === 'disable') {
+        // 禁用：更新状态和禁用功能列表
+        await api.updateUser(disableUser.id, { 
+          status: 'disabled',
+          disabledFeatures: selectedFeatures 
+        });
+        message.success('用户已禁用');
+      } else {
+        // 启用：恢复状态并清空禁用功能
+        await api.updateUser(disableUser.id, { 
+          status: 'active',
+          disabledFeatures: [] 
+        });
+        message.success('用户已启用');
+      }
+      setDisableVisible(false);
       fetchUsers();
     } catch (error) {
       message.error('操作失败');
+    } finally {
+      setDisableLoading(false);
     }
   };
 
@@ -229,19 +279,15 @@ export default function Users() {
           >
             扣减
           </Button>
-          <Popconfirm
-            title={record.status === 'active' ? '确定禁用该用户？' : '确定启用该用户？'}
-            onConfirm={() => handleToggleStatus(record)}
+          <Button 
+            type="link" 
+            size="small" 
+            danger={record.status === 'active'}
+            icon={record.status === 'active' ? <LockOutlined /> : <UnlockOutlined />}
+            onClick={() => handleOpenDisable(record)}
           >
-            <Button 
-              type="link" 
-              size="small" 
-              danger={record.status === 'active'}
-              icon={record.status === 'active' ? <LockOutlined /> : <UnlockOutlined />}
-            >
-              {record.status === 'active' ? '禁用' : '启用'}
-            </Button>
-          </Popconfirm>
+            {record.status === 'active' ? '禁用' : '启用'}
+          </Button>
         </Space>
       ),
     },
@@ -437,6 +483,81 @@ export default function Users() {
             />
           </Form.Item>
         </Form>
+      </Modal>
+
+      {/* 禁用功能弹窗 */}
+      <Modal
+        title={
+          <span style={{ fontSize: 18 }}>
+            {disableMode === 'disable' ? <><LockOutlined style={{ color: '#ff4d4f', marginRight: 8 }} />禁用用户</> : <><UnlockOutlined style={{ color: '#52c41a', marginRight: 8 }} />启用用户</>}
+            {disableUser && <span style={{ fontSize: 14, color: '#666', marginLeft: 8 }}>
+              ({disableUser.walletAddress?.slice(0,6)}...{disableUser.walletAddress?.slice(-4)})
+            </span>}
+          </span>
+        }
+        open={disableVisible}
+        onCancel={() => setDisableVisible(false)}
+        onOk={handleDisableSubmit}
+        confirmLoading={disableLoading}
+        okText={disableMode === 'disable' ? '确认禁用' : '确认启用'}
+        okButtonProps={{ danger: disableMode === 'disable' }}
+        width={600}
+      >
+        {disableMode === 'disable' ? (
+          <>
+            <Alert
+              message="请选择要禁用的功能"
+              description="被禁用的功能将无法使用，用户数据不会被删除"
+              type="warning"
+              showIcon
+              style={{ marginBottom: 16 }}
+            />
+            <Checkbox.Group
+              value={selectedFeatures}
+              onChange={setSelectedFeatures}
+              style={{ width: '100%' }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {DISABLE_FEATURES.map(feature => (
+                  <div 
+                    key={feature.key} 
+                    style={{ 
+                      padding: '12px 16px', 
+                      background: selectedFeatures.includes(feature.key) ? '#fff7e6' : '#fafafa',
+                      borderRadius: 8,
+                      border: `1px solid ${selectedFeatures.includes(feature.key) ? '#ffd591' : '#f0f0f0'}`
+                    }}
+                  >
+                    <Checkbox value={feature.key} style={{ marginBottom: 4 }}>
+                      <span style={{ fontWeight: 500, fontSize: 15 }}>{feature.label}</span>
+                    </Checkbox>
+                    <div style={{ marginLeft: 24, color: '#666', fontSize: 13 }}>
+                      {feature.description}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Checkbox.Group>
+            <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+              <Button size="small" onClick={() => setSelectedFeatures(DISABLE_FEATURES.map(f => f.key))}>
+                全选
+              </Button>
+              <Button size="small" onClick={() => setSelectedFeatures(['login'])}>
+                仅禁用登录
+              </Button>
+              <Button size="small" onClick={() => setSelectedFeatures([])}>
+                清空
+              </Button>
+            </div>
+          </>
+        ) : (
+          <Alert
+            message="确认启用该用户？"
+            description="启用后，用户将恢复正常使用所有功能"
+            type="success"
+            showIcon
+          />
+        )}
       </Modal>
     </div>
   );

@@ -12,6 +12,44 @@ declare global {
   }
 }
 
+// 功能禁用类型
+type DisabledFeature = 'login' | 'api' | 'asset' | 'wallet' | 'plaza' | 'referral' | 'kyc';
+
+// 检查用户是否被禁用特定功能
+export const checkFeatureDisabled = (feature: DisabledFeature) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const user = req.user;
+    
+    if (!user) {
+      return res.status(401).json({ error: '未授权访问' });
+    }
+    
+    // 检查用户是否被完全禁用
+    if (!user.is_active) {
+      return res.status(403).json({ error: '账号已被禁用' });
+    }
+    
+    // 检查特定功能是否被禁用
+    const disabledFeatures: string[] = user.disabled_features || [];
+    if (disabledFeatures.includes(feature)) {
+      const featureNames: Record<string, string> = {
+        login: '登录',
+        api: 'API调用',
+        asset: '资产操作',
+        wallet: '钱包',
+        plaza: '社交广场',
+        referral: '推广收益',
+        kyc: 'KYC认证',
+      };
+      return res.status(403).json({ 
+        error: `${featureNames[feature] || '该功能'}已被禁用` 
+      });
+    }
+    
+    next();
+  };
+};
+
 // 认证中间件
 export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
   try {
