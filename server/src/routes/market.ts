@@ -38,12 +38,12 @@ router.get('/prices', async (req: Request, res: Response) => {
       const config = pairConfigMap.get(item.token_symbol as string) || { isViewable: true, isTradingEnabled: true };
       return {
         id: item.id,
-        symbol: item.token_symbol,
-        priceUsd: item.price_usd,
-        change24h: item.change_24h,
-        volume24h: item.volume_24h,
-        high24h: item.high_24h,
-        low24h: item.low_24h,
+        token_symbol: item.token_symbol,
+        price_usd: item.price_usd,
+        change_24h: item.change_24h,
+        volume_24h: item.volume_24h,
+        high_24h: item.high_24h,
+        low_24h: item.low_24h,
         marketCap: item.market_cap,
         circulatingSupply: item.circulating_supply,
         priceSource: item.price_source,
