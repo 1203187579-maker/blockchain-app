@@ -129,12 +129,21 @@ export default function Config() {
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item 
-                    name="stake_reward_auto_time" 
-                    label="自动发放时间(小时)"
-                    extra="24小时制，如2表示凌晨2点自动发放"
-                  >
-                    <InputNumber style={{ width: '100%' }} min={0} max={23} />
+                  <Form.Item shouldUpdate noStyle>
+                    {({ getFieldValue }) => (
+                      <Form.Item 
+                        name="stake_reward_auto_time" 
+                        label="自动发放时间(小时)"
+                        extra={getFieldValue('stake_reward_claim_mode') === 'auto' ? "24小时制，如2表示凌晨2点自动发放" : "需先开启自动领取"}
+                      >
+                        <InputNumber 
+                          style={{ width: '100%' }} 
+                          min={0} 
+                          max={23}
+                          disabled={getFieldValue('stake_reward_claim_mode') !== 'auto'}
+                        />
+                      </Form.Item>
+                    )}
                   </Form.Item>
                 </Col>
               </Row>
