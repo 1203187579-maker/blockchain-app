@@ -57,6 +57,66 @@ function QueueAnimation() {
   );
 }
 
+// 动态GPU字体动画组件
+function DynamicGPULabel() {
+  const [glowAnim] = useState(() => new Animated.Value(0));
+  const [scaleAnim] = useState(() => new Animated.Value(1));
+  
+  useEffect(() => {
+    // 发光脉冲动画
+    const glowAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(glowAnim, { toValue: 0, duration: 800, useNativeDriver: true }),
+      ])
+    );
+    
+    // 轻微缩放动画
+    const scaleAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scaleAnim, { toValue: 1.05, duration: 600, useNativeDriver: true }),
+        Animated.timing(scaleAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
+      ])
+    );
+    
+    glowAnimation.start();
+    scaleAnimation.start();
+    
+    return () => {
+      glowAnimation.stop();
+      scaleAnimation.stop();
+    };
+  }, [glowAnim, scaleAnim]);
+  
+  const textShadowOpacity = glowAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.3, 1],
+  });
+  
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: 8 }}>
+      <Animated.Text
+        style={{
+          fontSize: 18,
+          fontWeight: '800',
+          color: '#F59E0B',
+          letterSpacing: 4,
+          transform: [{ scale: scaleAnim }],
+          textShadowColor: '#F59E0B',
+          textShadowOffset: { width: 0, height: 0 },
+          textShadowRadius: 8,
+          opacity: textShadowOpacity.interpolate({
+            inputRange: [0.3, 1],
+            outputRange: [0.7, 1],
+          }),
+        }}
+      >
+        GPU
+      </Animated.Text>
+    </View>
+  );
+}
+
 // 状态配置将在组件内部动态生成
 const getStatusConfig = (t: any) => ({
   pending_payment: { label: t('c2c.pending'), color: '#F59E0B', bgColor: 'rgba(245,158,11,0.15)' },
@@ -701,8 +761,12 @@ export default function C2CScreen() {
         <View style={styles.orderDetails}>
           <View style={styles.orderDetailRow}>
             <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.amount')}</ThemedText>
-            <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount} GPU</ThemedText>
+            <ThemedText variant="smallMedium" style={styles.detailValue}>{order.amount}</ThemedText>
           </View>
+          
+          {/* 动态GPU分隔 */}
+          <DynamicGPULabel />
+          
           <View style={styles.orderDetailRow}>
             <ThemedText variant="small" style={styles.detailLabel}>{t('c2c.price')}</ThemedText>
             <ThemedText variant="smallMedium" style={styles.detailValue}>¥{order.price}</ThemedText>
