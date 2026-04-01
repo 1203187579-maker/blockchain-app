@@ -689,6 +689,8 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
     
     const faceCheckEnabled = faceCheckConfig?.config_value === 'true';
 
+    console.log(`[KYC Liveness] Face check config: enabled=${faceCheckEnabled}, maxAccounts=${maxAccountsPerFace}`);
+
     // 如果启用了人脸检测且有人脸绑定限制，使用AI比对人脸
     if (faceCheckEnabled && maxAccountsPerFace > 0 && frames.length > 0) {
       // 使用第一帧作为人脸图片
@@ -700,7 +702,7 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
         .select('user_id, face_image')
         .eq('status', 'approved')
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(100);
 
       if (approvedKYCs && approvedKYCs.length > 0) {
         const validKYCs = approvedKYCs.filter(kyc => 
@@ -710,7 +712,9 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
         console.log(`[KYC Liveness] Checking face against ${validKYCs.length} approved KYCs`);
         
         if (validKYCs.length > 0) {
-          // 逐一比对人脸，找到第一个匹配就停止
+          // 统计该人脸已经认证了多少个账号
+          let matchedCount = 0;
+          
           for (const kyc of validKYCs) {
             // 跳过当前用户自己的记录
             if (kyc.user_id === session.user_id) continue;
@@ -718,13 +722,21 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
             try {
               const isSamePerson = await compareFaces(firstFrame, kyc.face_image!);
               if (isSamePerson) {
-                console.log(`[KYC Liveness] Face matched with user ${kyc.user_id}, rejecting`);
-                return res.status(400).json(errorResponse('检测到此人脸已在其他账号完成认证，每人脸仅限认证一个账号'));
+                matchedCount++;
+                console.log(`[KYC Liveness] Face matched with user ${kyc.user_id}, total matched: ${matchedCount}`);
               }
             } catch (e) {
               console.error('[KYC Liveness] Compare error:', e);
             }
           }
+          
+          // 只有当匹配数量达到或超过上限时才拒绝
+          if (matchedCount >= maxAccountsPerFace) {
+            console.log(`[KYC Liveness] Face matched ${matchedCount} accounts, limit is ${maxAccountsPerFace}, rejecting`);
+            return res.status(400).json(errorResponse(`检测到此人脸已在其他 ${matchedCount} 个账号完成认证，每人脸最多认证 ${maxAccountsPerFace} 个账号`));
+          }
+          
+          console.log(`[KYC Liveness] Face matched ${matchedCount} accounts, limit is ${maxAccountsPerFace}, allowing`);
         }
       }
     }
