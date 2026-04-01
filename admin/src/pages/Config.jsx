@@ -821,20 +821,6 @@ export default function Config() {
               </Row>
             </TabPane>
           </Tabs>
-
-          <Divider />
-          
-          <Form.Item>
-            <Button 
-              type="primary" 
-              htmlType="submit" 
-              icon={<SaveOutlined />}
-              size="large"
-              style={{ background: '#F59E0B', borderColor: '#F59E0B' }}
-            >
-              保存配置
-            </Button>
-          </Form.Item>
         </Form>
       </Card>
     </div>
