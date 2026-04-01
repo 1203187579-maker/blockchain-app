@@ -163,18 +163,6 @@ export default function Config() {
                   </Form.Item>
                 </Col>
               </Row>
-              <Row gutter={24}>
-                <Col span={12}>
-                  <Form.Item name="referralRewardRate" label="推荐奖励比例(%)">
-                    <InputNumber style={{ width: '100%' }} min={0} max={100} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item name="referralLevels" label="推荐层级">
-                    <InputNumber style={{ width: '100%' }} min={1} max={5} />
-                  </Form.Item>
-                </Col>
-              </Row>
               <Form.Item name="stakingEnabled" label="质押功能" valuePropName="checked">
                 <Switch checkedChildren="开启" unCheckedChildren="关闭" />
               </Form.Item>
