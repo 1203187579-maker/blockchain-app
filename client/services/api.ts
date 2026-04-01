@@ -40,6 +40,7 @@ export interface User {
   avatar_url?: string;
   referral_code: string;
   is_kyc_verified: boolean;
+  disabled_features?: string[]; // 禁用的功能列表
   created_at: string;
 }
 

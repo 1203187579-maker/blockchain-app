@@ -309,6 +309,16 @@ export default function HomeScreen() {
             style={styles.quickActionBtn}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              // 检查社交广场功能是否被禁用
+              const disabledFeatures = user?.disabled_features || [];
+              if (disabledFeatures.includes('plaza')) {
+                if (Platform.OS === 'web') {
+                  window.alert('该功能暂不可用');
+                } else {
+                  Alert.alert('提示', '该功能暂不可用');
+                }
+                return;
+              }
               router.push('/plaza');
             }}
           >

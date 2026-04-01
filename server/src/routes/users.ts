@@ -571,6 +571,7 @@ router.get('/me', async (req: Request, res: Response) => {
         avatar_url: user.avatar_url,
         referral_code: user.referral_code,
         is_kyc_verified: user.is_kyc_verified,
+        disabled_features: user.disabled_features || [],
         created_at: user.created_at,
       },
       referral_stats: referralStats,
