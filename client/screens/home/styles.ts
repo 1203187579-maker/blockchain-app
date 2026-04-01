@@ -108,8 +108,8 @@ export const createStyles = (theme: Theme) => {
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: Spacing.lg,
-      backgroundColor: '#1F2937',
-      borderRadius: BorderRadius.lg,
+      backgroundColor: 'transparent',
+      borderRadius: 0,
     },
     quickActionIcon: {
       width: 48,
