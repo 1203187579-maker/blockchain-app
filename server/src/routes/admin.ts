@@ -663,6 +663,28 @@ router.post('/users/:id/adjust-asset', async (req: Request, res: Response) => {
     
     const client = getSupabaseClient();
     
+    // 检查价格记录是否存在，如果不存在则自动创建
+    const { data: priceRecord } = await client
+      .from('token_prices')
+      .select('token_symbol')
+      .eq('token_symbol', symbol)
+      .maybeSingle();
+    
+    if (!priceRecord) {
+      // 自动创建价格记录
+      await client
+        .from('token_prices')
+        .insert({
+          id: generateId(),
+          token_symbol: symbol,
+          price_usd: '0',
+          change_24h: 0,
+          is_platform_token: true,
+          price_source: 'manual',
+        });
+      console.log(`[Admin] Auto created price record for ${symbol}`);
+    }
+    
     // 查询用户当前资产
     const { data: existingAsset, error: queryError } = await client
       .from('assets')
