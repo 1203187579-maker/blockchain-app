@@ -19,8 +19,21 @@ export default function Config() {
     setLoading(true);
     try {
       const res = await api.getSystemConfig();
-      setConfig(res.data || {});
-      form.setFieldsValue(res.data || {});
+      const data = res.data || {};
+      setConfig(data);
+      
+      // 转换字符串 "true"/"false" 为布尔值，以便 Switch 组件正确显示
+      const formValues = {};
+      for (const [key, value] of Object.entries(data)) {
+        if (value === 'true') {
+          formValues[key] = true;
+        } else if (value === 'false') {
+          formValues[key] = false;
+        } else {
+          formValues[key] = value;
+        }
+      }
+      form.setFieldsValue(formValues);
     } catch (error) {
       console.error('Failed to fetch config:', error);
     } finally {
@@ -32,7 +45,9 @@ export default function Config() {
     try {
       // 保存所有配置
       for (const [key, value] of Object.entries(values)) {
-        await api.updateSystemConfig(key, value);
+        // 布尔值转换为字符串 "true" / "false"
+        const stringValue = typeof value === 'boolean' ? String(value) : value;
+        await api.updateSystemConfig(key, stringValue);
       }
       message.success('配置保存成功');
     } catch (error) {
