@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { LogBox } from 'react-native';
+import { LogBox, View, ActivityIndicator, Text } from 'react-native';
 import Toast from 'react-native-toast-message';
+import * as Font from 'expo-font';
+import { FontAwesome6 } from '@expo/vector-icons';
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ColorSchemeProvider } from '@/hooks/useColorScheme';
 import { UpdateChecker } from '@/components/UpdateChecker';
@@ -13,6 +15,29 @@ LogBox.ignoreLogs([
 ]);
 
 export default function RootLayout() {
+  const [fontsLoaded, setFontsLoaded] = useState(false);
+
+  useEffect(() => {
+    async function loadFonts() {
+      try {
+        await Font.loadAsync(FontAwesome6.font);
+        setFontsLoaded(true);
+      } catch (e) {
+        console.warn('Font load error:', e);
+        setFontsLoaded(true);
+      }
+    }
+    loadFonts();
+  }, []);
+
+  if (!fontsLoaded) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0A0A0F' }}>
+        <ActivityIndicator size="large" color="#F59E0B" />
+      </View>
+    );
+  }
+
   return (
     <AuthProvider>
       <ColorSchemeProvider>
