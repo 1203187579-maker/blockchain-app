@@ -283,6 +283,18 @@ export default {
     authStatus: 'Verification Status',
   },
 
+  // Announcements
+  announcements: {
+    title: 'Announcements',
+    all: 'All',
+    empty: 'No announcements',
+    types: {
+      announcement: 'Announcement',
+      intro: 'Platform Intro',
+      tutorial: 'Tutorial',
+    },
+  },
+
   // Settings
   settings: {
     title: 'Settings',

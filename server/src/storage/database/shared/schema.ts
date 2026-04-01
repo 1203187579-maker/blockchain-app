@@ -728,3 +728,23 @@ export const bannedWords = pgTable("banned_words", {
 	index("banned_words_word_idx").on(table.word),
 	index("banned_words_type_idx").on(table.type),
 ]);
+
+// ==================== 公告管理 ====================
+
+// 公告表
+export const announcements = pgTable("announcements", {
+	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+	title: varchar("title", { length: 200 }).notNull(),
+	content: text("content").notNull(),
+	type: varchar("type", { length: 20 }).default("announcement").notNull(), // announcement: 公告, intro: 平台介绍, tutorial: 教程
+	is_popup: boolean("is_popup").default(false).notNull(), // 是否弹窗显示
+	is_active: boolean("is_active").default(true).notNull(), // 是否启用
+	sort_order: integer("sort_order").default(0).notNull(), // 排序（数字越大越靠前）
+	created_by: varchar("created_by", { length: 36 }).references(() => adminUsers.id),
+	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	updated_at: timestamp("updated_at", { withTimezone: true }),
+}, (table) => [
+	index("announcements_type_idx").on(table.type),
+	index("announcements_is_active_idx").on(table.is_active),
+	index("announcements_is_popup_idx").on(table.is_popup),
+]);

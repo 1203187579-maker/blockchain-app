@@ -231,5 +231,61 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'center',
       alignItems: 'center',
     },
+    
+    // Popup Modal
+    popupOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.7)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: Spacing.lg,
+    },
+    popupCard: {
+      backgroundColor: '#1F2937',
+      borderRadius: BorderRadius.xl,
+      width: '100%',
+      maxWidth: 400,
+      maxHeight: '80%',
+      overflow: 'hidden',
+    },
+    popupHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: Spacing.lg,
+      borderBottomWidth: 1,
+      borderBottomColor: '#374151',
+      gap: Spacing.sm,
+    },
+    popupTitle: {
+      flex: 1,
+      color: '#FFFFFF',
+      fontSize: 18,
+      fontWeight: '600',
+    },
+    popupCloseBtn: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: '#374151',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    popupContent: {
+      padding: Spacing.lg,
+      maxHeight: 400,
+    },
+    popupText: {
+      color: '#D1D5DB',
+      lineHeight: 24,
+    },
+    popupFooter: {
+      padding: Spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: '#374151',
+      alignItems: 'center',
+    },
+    popupPage: {
+      color: '#6B7280',
+    },
   });
 };

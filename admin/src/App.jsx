@@ -21,6 +21,7 @@ import {
   StopOutlined,
   StockOutlined,
   InfoCircleOutlined,
+  NotificationOutlined,
 } from '@ant-design/icons';
 import * as api from './utils/api';
 
@@ -44,12 +45,14 @@ import ChatGroups from './pages/ChatGroups';
 import MarketCap from './pages/MarketCap';
 import TokenInfo from './pages/TokenInfo';
 import BotTrading from './pages/BotTrading';
+import Announcements from './pages/Announcements';
 
 const { Header, Sider, Content } = Layout;
 
 const menuItems = [
   { key: '/', icon: <DashboardOutlined />, label: '仪表盘' },
   { key: '/users', icon: <UserOutlined />, label: '用户管理' },
+  { key: '/announcements', icon: <NotificationOutlined />, label: '公告管理' },
   { key: '/wallets', icon: <WalletOutlined />, label: '钱包管理' },
   { key: '/assets', icon: <DollarOutlined />, label: '资产管理' },
   { key: '/staking', icon: <LockOutlined />, label: '质押管理' },
@@ -168,6 +171,7 @@ function MainLayout({ onLogout }) {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/users" element={<Users />} />
+            <Route path="/announcements" element={<Announcements />} />
             <Route path="/wallets" element={<Wallets />} />
             <Route path="/assets" element={<Assets />} />
             <Route path="/staking" element={<Staking />} />

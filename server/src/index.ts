@@ -33,6 +33,7 @@ import plazaRoutes from "./routes/plaza";
 import updateRoutes from "./routes/updates";
 import marketRoutes from "./routes/market";
 import tradeRoutes from "./routes/trade";
+import announcementRoutes from "./routes/announcements";
 import { startC2CScheduler } from "./services/c2c-scheduler";
 import { startStakeRewardScheduler } from "./services/stake-reward-scheduler";
 import { startUnbanScheduler } from "./services/unban-scheduler";
@@ -103,6 +104,7 @@ app.use('/api/v1/plaza', plazaRoutes);
 app.use('/api/v1/updates', updateRoutes);
 app.use('/api/v1/market', marketRoutes);
 app.use('/api/v1/trade', tradeRoutes);
+app.use('/api/v1/announcements', announcementRoutes);
 
 // ==================== 错误处理 ====================
 

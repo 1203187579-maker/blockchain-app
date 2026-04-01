@@ -5380,4 +5380,123 @@ router.post('/c2c/label-config', async (req: Request, res: Response) => {
   }
 });
 
+// ==================== 公告管理 ====================
+
+/**
+ * GET /api/v1/admin/announcements
+ * 获取公告列表
+ */
+router.get('/announcements', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('announcements')
+      .select('*')
+      .order('sort_order', { ascending: false })
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      data: data || [],
+    });
+  } catch (error) {
+    console.error('Get announcements error:', error);
+    res.status(500).json({ success: false, message: '获取公告列表失败' });
+  }
+});
+
+/**
+ * POST /api/v1/admin/announcements
+ * 创建公告
+ */
+router.post('/announcements', async (req: Request, res: Response) => {
+  try {
+    const { title, content, type, is_popup, is_active, sort_order } = req.body;
+    const client = getSupabaseClient();
+
+    if (!title || !content) {
+      return res.status(400).json({ success: false, message: '标题和内容不能为空' });
+    }
+
+    const { data, error } = await client
+      .from('announcements')
+      .insert({
+        id: generateId(),
+        title,
+        content,
+        type: type || 'announcement',
+        is_popup: is_popup ?? false,
+        is_active: is_active ?? true,
+        sort_order: sort_order || 0,
+        created_by: (req as any).admin?.id,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({ success: true, data, message: '创建成功' });
+  } catch (error) {
+    console.error('Create announcement error:', error);
+    res.status(500).json({ success: false, message: '创建公告失败' });
+  }
+});
+
+/**
+ * PUT /api/v1/admin/announcements/:id
+ * 更新公告
+ */
+router.put('/announcements/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { title, content, type, is_popup, is_active, sort_order } = req.body;
+    const client = getSupabaseClient();
+
+    const updateData: any = { updated_at: new Date().toISOString() };
+    if (title !== undefined) updateData.title = title;
+    if (content !== undefined) updateData.content = content;
+    if (type !== undefined) updateData.type = type;
+    if (is_popup !== undefined) updateData.is_popup = is_popup;
+    if (is_active !== undefined) updateData.is_active = is_active;
+    if (sort_order !== undefined) updateData.sort_order = sort_order;
+
+    const { error } = await client
+      .from('announcements')
+      .update(updateData)
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '更新成功' });
+  } catch (error) {
+    console.error('Update announcement error:', error);
+    res.status(500).json({ success: false, message: '更新公告失败' });
+  }
+});
+
+/**
+ * DELETE /api/v1/admin/announcements/:id
+ * 删除公告
+ */
+router.delete('/announcements/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const client = getSupabaseClient();
+
+    const { error } = await client
+      .from('announcements')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    res.json({ success: true, message: '删除成功' });
+  } catch (error) {
+    console.error('Delete announcement error:', error);
+    res.status(500).json({ success: false, message: '删除公告失败' });
+  }
+});
+
 export default router;

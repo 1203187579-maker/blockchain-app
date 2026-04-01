@@ -67,6 +67,7 @@ export default function RootLayout() {
             <Stack.Screen name="red-packet/send" />
             <Stack.Screen name="discover" />
             <Stack.Screen name="rewards" />
+            <Stack.Screen name="announcements" />
             <Stack.Screen name="coin-detail" />
             <Stack.Screen name="settings" />
           </Stack>

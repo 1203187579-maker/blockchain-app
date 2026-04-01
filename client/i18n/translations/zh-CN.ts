@@ -283,6 +283,18 @@ export default {
     authStatus: '认证状态',
   },
 
+  // 公告
+  announcements: {
+    title: '公告中心',
+    all: '全部',
+    empty: '暂无公告',
+    types: {
+      announcement: '公告',
+      intro: '平台介绍',
+      tutorial: '教程',
+    },
+  },
+
   // 设置
   settings: {
     title: '设置',

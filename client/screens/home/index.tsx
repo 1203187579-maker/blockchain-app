@@ -7,18 +7,27 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  Modal,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
-import { assetApi, priceApi, walletApi, type TokenPrice } from '@/services/api';
+import { assetApi, priceApi, walletApi, getBaseUrl, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
+
+interface PopupAnnouncement {
+  id: string;
+  title: string;
+  content: string;
+  type: string;
+}
 
 // 价格走势迷你折线图组件（纯折线，无背景框）
 function PriceSparkline({ data, isUp }: { data: number[]; isUp: boolean }) {
@@ -88,6 +97,11 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeMarketTab, setActiveMarketTab] = useState<MarketTab>('hot');
+  
+  // 公告弹窗相关状态
+  const [popupAnnouncements, setPopupAnnouncements] = useState<PopupAnnouncement[]>([]);
+  const [currentPopupIndex, setCurrentPopupIndex] = useState(0);
+  const [showPopup, setShowPopup] = useState(false);
 
   // 检查登录状态
   useEffect(() => {
@@ -120,12 +134,54 @@ export default function HomeScreen() {
         const addr = walletsResult.data.wallets[0].address;
         setWalletAddress(`${addr.slice(0, 6)}...${addr.slice(-4)}`);
       }
+      
+      // 获取弹窗公告
+      await fetchPopupAnnouncements();
     } catch (error) {
       console.error('Load data error:', error);
     } finally {
       setLoading(false);
     }
   }, [isAuthenticated, refreshUser]);
+  
+  // 获取弹窗公告
+  const fetchPopupAnnouncements = async () => {
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+      
+      // 检查今天是否已经显示过弹窗
+      const lastPopupDate = await AsyncStorage.getItem('last_popup_date');
+      const today = new Date().toDateString();
+      
+      const response = await fetch(`${baseUrl}/api/v1/announcements/popup`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      
+      const data = await response.json();
+      if (data.success && data.data && data.data.length > 0) {
+        // 如果今天还没显示过，则显示弹窗
+        if (lastPopupDate !== today) {
+          setPopupAnnouncements(data.data);
+          setCurrentPopupIndex(0);
+          setShowPopup(true);
+          // 记录今天已显示
+          await AsyncStorage.setItem('last_popup_date', today);
+        }
+      }
+    } catch (error) {
+      console.error('Fetch popup announcements error:', error);
+    }
+  };
+  
+  // 关闭弹窗（显示下一条或关闭）
+  const handleClosePopup = () => {
+    if (currentPopupIndex < popupAnnouncements.length - 1) {
+      setCurrentPopupIndex(currentPopupIndex + 1);
+    } else {
+      setShowPopup(false);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -230,7 +286,10 @@ export default function HomeScreen() {
       >
         {/* Top Bar - Notification & Language */}
         <View style={styles.topBar}>
-          <TouchableOpacity style={styles.topBarButton}>
+          <TouchableOpacity 
+            style={styles.topBarButton}
+            onPress={() => router.push('/announcements')}
+          >
             <FontAwesome6 name="bell" size={18} color="#FFFFFF" />
           </TouchableOpacity>
           <TouchableOpacity 
@@ -461,6 +520,48 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+
+      {/* 公告弹窗 */}
+      <Modal
+        visible={showPopup}
+        transparent
+        animationType="fade"
+        onRequestClose={handleClosePopup}
+      >
+        <TouchableOpacity 
+          style={styles.popupOverlay}
+          activeOpacity={1}
+          onPress={handleClosePopup}
+        >
+          <TouchableOpacity 
+            style={styles.popupCard}
+            activeOpacity={1}
+            onPress={() => {}}
+          >
+            <View style={styles.popupHeader}>
+              <FontAwesome6 name="bullhorn" size={20} color="#F59E0B" />
+              <ThemedText variant="h3" style={styles.popupTitle}>
+                {popupAnnouncements[currentPopupIndex]?.title || t('announcements.title') || '公告'}
+              </ThemedText>
+              <TouchableOpacity onPress={handleClosePopup} style={styles.popupCloseBtn}>
+                <FontAwesome6 name="xmark" size={18} color="#9CA3AF" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.popupContent}>
+              <ThemedText variant="body" style={styles.popupText}>
+                {popupAnnouncements[currentPopupIndex]?.content || ''}
+              </ThemedText>
+            </ScrollView>
+            {popupAnnouncements.length > 1 && (
+              <View style={styles.popupFooter}>
+                <ThemedText variant="caption" style={styles.popupPage}>
+                  {currentPopupIndex + 1} / {popupAnnouncements.length}
+                </ThemedText>
+              </View>
+            )}
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </Screen>
   );
 }
