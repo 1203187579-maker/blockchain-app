@@ -342,7 +342,7 @@ export default function Users() {
     {
       title: '操作',
       key: 'action',
-      width: 240,
+      width: 280,
       fixed: 'right',
       render: (_, record) => (
         <Space size="small" wrap>
@@ -372,6 +372,15 @@ export default function Users() {
             style={{ color: '#ff4d4f' }}
           >
             扣减
+          </Button>
+          <Button 
+            type="link" 
+            size="small" 
+            icon={!record.disabledFeatures || record.disabledFeatures.length === 0 ? <LockOutlined /> : <UnlockOutlined />}
+            onClick={() => handleOpenDisable(record)}
+            style={{ color: !record.disabledFeatures || record.disabledFeatures.length === 0 ? '#fa8c16' : '#52c41a' }}
+          >
+            {!record.disabledFeatures || record.disabledFeatures.length === 0 ? '禁用' : '启用'}
           </Button>
           <Button 
             type="link" 
