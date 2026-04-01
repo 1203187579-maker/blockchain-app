@@ -22,6 +22,8 @@ export const users = pgTable("users", {
 	is_kyc_verified: boolean("is_kyc_verified").default(false).notNull(),
 	is_active: boolean("is_active").default(true).notNull(),
 	is_banned: boolean("is_banned").default(false).notNull(), // 账号封禁状态（级联封禁）
+	banned_until: timestamp("banned_until", { withTimezone: true }), // 封禁到期时间，NULL表示永久封禁或未封禁
+	ban_reason: varchar("ban_reason", { length: 500 }), // 封禁原因
 	disabled_features: jsonb("disabled_features").default([]).$type<string[]>(), // 禁用的功能列表: login, api, asset, wallet, plaza, referral, kyc
 	created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	updated_at: timestamp("updated_at", { withTimezone: true }),

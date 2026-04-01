@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Typography, Tooltip, Checkbox, Alert } from 'antd';
+import { Table, Card, Button, Tag, Space, Input, Select, Modal, Descriptions, message, Popconfirm, Avatar, Form, InputNumber, Typography, Tooltip, Checkbox, Alert, DatePicker } from 'antd';
 import { SearchOutlined, EyeOutlined, LockOutlined, UnlockOutlined, PlusCircleOutlined, MinusCircleOutlined, KeyOutlined, CopyOutlined, StopOutlined } from '@ant-design/icons';
 import * as api from '../utils/api';
 
 const { Search } = Input;
 const { Option } = Select;
 const { Text } = Typography;
+const { TextArea } = Input;
 
 // 禁用功能选项
 const DISABLE_FEATURES = [
@@ -122,29 +123,93 @@ export default function Users() {
   };
 
   // 封禁/解封用户
-  const handleBan = async (user) => {
-    Modal.confirm({
-      title: user.isBanned ? '解封确认' : '封禁确认',
-      content: user.isBanned 
-        ? `确定要解封用户 ${user.username || user.id} 吗？` 
-        : `确定要封禁用户 ${user.username || user.id} 吗？封禁后该用户及其所有下级将被封禁。`,
-      okText: '确定',
-      cancelText: '取消',
-      onOk: async () => {
-        try {
-          if (user.isBanned) {
+  const handleBan = (user) => {
+    if (user.isBanned) {
+      // 解封确认
+      Modal.confirm({
+        title: '解封确认',
+        content: (
+          <div>
+            <p>确定要解封用户 <strong>{user.username || user.id}</strong> 吗？</p>
+            {user.bannedUntil && (
+              <p style={{ color: '#52c41a' }}>
+                原定解封时间：{new Date(user.bannedUntil).toLocaleString('zh-CN')}
+              </p>
+            )}
+          </div>
+        ),
+        okText: '确定解封',
+        cancelText: '取消',
+        onOk: async () => {
+          try {
             await api.unbanUser(user.id);
             message.success('解封成功');
-          } else {
-            await api.banUser(user.id);
-            message.success('封禁成功');
+            fetchUsers();
+          } catch (error) {
+            message.error('操作失败：' + (error.message || '未知错误'));
           }
-          fetchUsers();
-        } catch (error) {
-          message.error('操作失败：' + (error.message || '未知错误'));
         }
-      }
-    });
+      });
+    } else {
+      // 封禁弹窗 - 带天数和原因输入
+      let banDays = 0; // 默认永久
+      let banReason = '';
+      
+      Modal.confirm({
+        title: '封禁用户',
+        width: 480,
+        content: (
+          <div style={{ marginTop: 16 }}>
+            <p style={{ marginBottom: 12 }}>
+              用户：<strong>{user.username || user.id}</strong>
+            </p>
+            <div style={{ marginBottom: 12 }}>
+              <label style={{ display: 'block', marginBottom: 8 }}>封禁天数：</label>
+              <InputNumber
+                min={0}
+                max={3650}
+                value={banDays}
+                onChange={(val) => { banDays = val || 0; }}
+                addonAfter="天"
+                style={{ width: '100%' }}
+                placeholder="0 表示永久封禁"
+              />
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                0 = 永久封禁，设置天数后到期自动解封
+              </Text>
+            </div>
+            <div>
+              <label style={{ display: 'block', marginBottom: 8 }}>封禁原因：</label>
+              <TextArea
+                rows={3}
+                placeholder="输入封禁原因（可选）"
+                onChange={(e) => { banReason = e.target.value; }}
+                maxLength={200}
+                showCount
+              />
+            </div>
+            <Alert
+              style={{ marginTop: 12 }}
+              type="warning"
+              message="注意：封禁该用户将同时封禁其所有下级用户"
+              showIcon
+            />
+          </div>
+        ),
+        okText: '确认封禁',
+        okButtonProps: { danger: true },
+        cancelText: '取消',
+        onOk: async () => {
+          try {
+            await api.banUser(user.id, banDays, banReason);
+            message.success(banDays > 0 ? `封禁成功，${banDays}天后自动解封` : '封禁成功（永久）');
+            fetchUsers();
+          } catch (error) {
+            message.error('操作失败：' + (error.message || '未知错误'));
+          }
+        }
+      });
+    }
   };
 
   // 打开充值弹窗
@@ -260,11 +325,32 @@ export default function Users() {
     { 
       title: '封禁状态', 
       dataIndex: 'isBanned',
-      render: (isBanned) => (
-        <Tag color={isBanned ? 'red' : 'green'}>
-          {isBanned ? '已封禁' : '正常'}
-        </Tag>
-      )
+      width: 160,
+      render: (isBanned, record) => {
+        if (!isBanned) return <Tag color="green">正常</Tag>;
+        
+        return (
+          <Space direction="vertical" size={0}>
+            <Tag color="red">已封禁</Tag>
+            {record.bannedUntil ? (
+              <Text type="secondary" style={{ fontSize: 11 }}>
+                至 {new Date(record.bannedUntil).toLocaleDateString('zh-CN')}
+              </Text>
+            ) : (
+              <Text type="secondary" style={{ fontSize: 11, color: '#ff4d4f' }}>
+                永久
+              </Text>
+            )}
+            {record.banReason && (
+              <Tooltip title={record.banReason}>
+                <Text type="secondary" style={{ fontSize: 11, maxWidth: 120 }} ellipsis>
+                  原因: {record.banReason}
+                </Text>
+              </Tooltip>
+            )}
+          </Space>
+        );
+      }
     },
     { 
       title: '禁用功能', 

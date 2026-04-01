@@ -35,6 +35,7 @@ import marketRoutes from "./routes/market";
 import tradeRoutes from "./routes/trade";
 import { startC2CScheduler } from "./services/c2c-scheduler";
 import { startStakeRewardScheduler } from "./services/stake-reward-scheduler";
+import { startUnbanScheduler } from "./services/unban-scheduler";
 
 const app = express();
 const port = process.env.PORT || 9091;
@@ -137,4 +138,7 @@ app.listen(port, () => {
   
   // 启动质押收益自动发放定时任务
   startStakeRewardScheduler();
+  
+  // 启动自动解封定时任务
+  startUnbanScheduler();
 });

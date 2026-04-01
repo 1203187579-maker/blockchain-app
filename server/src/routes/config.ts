@@ -26,6 +26,10 @@ router.get('/public', async (req: Request, res: Response) => {
       'payment_usdt_enabled',
       // C2C买家列表动态标签配置
       'c2c_buyer_list_label',
+      // 封禁提示词模板
+      'ban_tip_template',
+      // 默认封禁天数
+      'default_ban_days',
     ];
 
     const { data: configs, error } = await client

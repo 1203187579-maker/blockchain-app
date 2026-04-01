@@ -610,6 +610,8 @@ router.get('/users', async (req: Request, res: Response) => {
       referrer: user.referred_by,
       status: user.is_active ? 'active' : 'disabled',
       isBanned: user.is_banned || false,
+      bannedUntil: user.banned_until || null,
+      banReason: user.ban_reason || null,
       disabledFeatures: user.disabled_features || [],
       kycStatus: user.is_kyc_verified ? 'approved' : 'none',
       walletAddress: walletMap[user.id] || '',
@@ -684,22 +686,38 @@ router.put('/users/:id', async (req: Request, res: Response) => {
 /**
  * 封禁用户（级联封禁所有下级）
  * POST /api/v1/admin/users/:id/ban
+ * Body: { days?: number, reason?: string }  // days为空表示永久封禁
  */
 router.post('/users/:id/ban', async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
+    const { days, reason } = req.body;
     const client = getSupabaseClient();
+    
+    // 计算封禁到期时间
+    let bannedUntil = null;
+    if (days && days > 0) {
+      const expireDate = new Date();
+      expireDate.setDate(expireDate.getDate() + days);
+      bannedUntil = expireDate.toISOString();
+    }
     
     // 封禁当前用户
     await client
       .from('users')
-      .update({ is_banned: true, updated_at: new Date().toISOString() })
+      .update({ 
+        is_banned: true, 
+        banned_until: bannedUntil,
+        ban_reason: reason || null,
+        updated_at: new Date().toISOString() 
+      })
       .eq('id', id);
     
     // 级联封禁所有下级（递归查找）
-    await banAllDownline(id, client);
+    await banAllDownline(id, client, bannedUntil);
     
-    res.json({ success: true, message: '封禁成功' });
+    const message = days ? `封禁成功，将在 ${days} 天后自动解封` : '封禁成功（永久）';
+    res.json({ success: true, message, bannedUntil });
   } catch (error) {
     console.error('Failed to ban user:', error);
     res.status(500).json({ success: false, message: '封禁失败' });
@@ -718,7 +736,12 @@ router.post('/users/:id/unban', async (req: Request, res: Response) => {
     // 只解封当前用户
     await client
       .from('users')
-      .update({ is_banned: false, updated_at: new Date().toISOString() })
+      .update({ 
+        is_banned: false, 
+        banned_until: null, 
+        ban_reason: null,
+        updated_at: new Date().toISOString() 
+      })
       .eq('id', id);
     
     res.json({ success: true, message: '解封成功' });
@@ -731,7 +754,7 @@ router.post('/users/:id/unban', async (req: Request, res: Response) => {
 /**
  * 递归封禁所有下级
  */
-async function banAllDownline(userId: string, client: any) {
+async function banAllDownline(userId: string, client: any, bannedUntil: string | null = null) {
   // 查找直接下级（通过 referred_by 字段）
   const { data: directDownlines } = await client
     .from('users')
@@ -744,11 +767,15 @@ async function banAllDownline(userId: string, client: any) {
     // 封禁该下级
     await client
       .from('users')
-      .update({ is_banned: true, updated_at: new Date().toISOString() })
+      .update({ 
+        is_banned: true, 
+        banned_until: bannedUntil,
+        updated_at: new Date().toISOString() 
+      })
       .eq('id', downline.id);
     
     // 递归封禁该下级的下级
-    await banAllDownline(downline.id, client);
+    await banAllDownline(downline.id, client, bannedUntil);
   }
 }
 

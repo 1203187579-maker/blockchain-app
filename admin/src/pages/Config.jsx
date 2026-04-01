@@ -744,13 +744,54 @@ export default function Config() {
               </Row>
             </TabPane>
 
+            <TabPane tab="封禁配置" key="ban">
+              <div style={{ marginBottom: 16, padding: 12, background: '#FFF1F0', borderRadius: 8, border: '1px solid #FFA39E' }}>
+                <p style={{ margin: 0, color: '#CF1322', fontSize: 14 }}>
+                  🚫 封禁功能：封禁用户时可以选择封禁天数，到期后系统自动解封。封禁原因会显示给用户。
+                </p>
+              </div>
+
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>默认封禁设置</h4>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item
+                    name="default_ban_days"
+                    label="默认封禁天数"
+                    extra="封禁用户时的默认天数，0表示永久封禁"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} max={365} />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Divider style={{ margin: '16px 0' }} />
+
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>封禁提示词模板</h4>
+              <Form.Item
+                name="ban_tip_template"
+                label="封禁提示词模板"
+                extra="支持变量：{reason}=封禁原因，{days}=封禁天数，{until}=解封日期"
+              >
+                <TextArea
+                  rows={4}
+                  placeholder="您的账号已被封禁。原因：{reason}。将于{until}自动解封。如有疑问请联系客服。"
+                />
+              </Form.Item>
+              <div style={{ marginBottom: 16, padding: 12, background: '#F5F5F5', borderRadius: 8 }}>
+                <p style={{ margin: 0, color: '#666', fontSize: 12 }}>
+                  <strong>示例模板：</strong><br />
+                  您的账号因「{reason}」被封禁{days}天，将于{until}自动解封。如有疑问请联系客服。
+                </p>
+              </div>
+            </TabPane>
+
             <TabPane tab="支付方式" key="payment">
               <div style={{ marginBottom: 16, padding: 12, background: '#FFF7ED', borderRadius: 8, border: '1px solid #FDBA74' }}>
                 <p style={{ margin: 0, color: '#9A3412', fontSize: 14 }}>
                   💳 支付方式开关：控制用户端收款信息页面显示哪些支付方式。例如：只开启支付宝，用户端就只能看到支付宝收款设置。
                 </p>
               </div>
-              
+
               <Row gutter={24}>
                 <Col span={8}>
                   <Form.Item 
