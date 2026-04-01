@@ -249,75 +249,62 @@ export default function Users() {
     message.success('已复制到剪贴板');
   };
 
-  // ID显示组件（可点击复制）
-  const IdCell = ({ id }) => (
-    <Tooltip title="点击复制">
-      <span 
-        style={{ 
-          fontSize: 11, 
-          color: '#666', 
-          cursor: 'pointer',
-          fontFamily: 'monospace'
-        }}
-        onClick={() => handleCopy(id)}
-      >
-        {id}
-      </span>
-    </Tooltip>
-  );
-
   const columns = [
-    { 
-      title: 'ID', 
-      dataIndex: 'id', 
-      width: 200,
-      render: (id) => <IdCell id={id} />
-    },
-    { 
-      title: '头像', 
-      dataIndex: 'avatar', 
-      width: 60,
-      render: (avatar, record) => (
-        <Avatar style={{ backgroundColor: '#F59E0B' }}>
-          {(record.username || 'U')[0].toUpperCase()}
-        </Avatar>
-      )
-    },
     { 
       title: '用户名', 
       dataIndex: 'username',
-      render: (text) => <span style={{ fontWeight: 500 }}>{text}</span>
+      width: 140,
+      render: (text) => <span style={{ fontWeight: 600, color: '#fff' }}>{text || '-'}</span>
+    },
+    { 
+      title: '手机号', 
+      dataIndex: 'phone',
+      width: 130,
+      render: (phone) => phone ? (
+        <span style={{ color: '#a78bfa' }}>{phone}</span>
+      ) : <span style={{ color: '#666' }}>-</span>
+    },
+    { 
+      title: '邮箱', 
+      dataIndex: 'email',
+      width: 180,
+      render: (email) => email ? (
+        <span style={{ color: '#8b8ba7', fontSize: 13 }}>{email}</span>
+      ) : <span style={{ color: '#666' }}>-</span>
     },
     { 
       title: '钱包地址', 
       dataIndex: 'walletAddress',
-      width: 180,
+      width: 160,
       render: (address) => address ? (
-        <Tooltip title="点击复制">
+        <Tooltip title="点击复制完整地址">
           <Space size={4} style={{ cursor: 'pointer' }} onClick={() => handleCopy(address)}>
-            <code style={{ fontSize: 11, color: '#666' }}>
+            <code style={{ fontSize: 12, color: '#60a5fa', background: 'rgba(96,165,250,0.1)', padding: '2px 6px', borderRadius: 4 }}>
               {address.slice(0, 6)}...{address.slice(-4)}
             </code>
-            <CopyOutlined style={{ fontSize: 12, color: '#999' }} />
+            <CopyOutlined style={{ fontSize: 12, color: '#60a5fa' }} />
           </Space>
         </Tooltip>
-      ) : '-'
+      ) : <span style={{ color: '#666' }}>-</span>
     },
     { 
       title: '推荐码', 
       dataIndex: 'referralCode',
-      render: (code) => code ? <Tag color="blue">{code}</Tag> : '-'
-    },
-    { 
-      title: '推荐人', 
-      dataIndex: 'referrer',
-      render: (referrer) => referrer ? <Tag color="orange">{referrer}</Tag> : '-'
+      width: 100,
+      render: (code) => code ? (
+        <Tag style={{ background: 'rgba(96,165,250,0.15)', border: '1px solid rgba(96,165,250,0.3)', color: '#60a5fa' }}>{code}</Tag>
+      ) : <span style={{ color: '#666' }}>-</span>
     },
     { 
       title: '状态', 
       dataIndex: 'status',
+      width: 80,
       render: (status) => (
-        <Tag color={status === 'active' ? 'green' : 'red'}>
+        <Tag style={{ 
+          background: status === 'active' ? 'rgba(82,196,26,0.15)' : 'rgba(255,77,79,0.15)', 
+          border: status === 'active' ? '1px solid rgba(82,196,26,0.3)' : '1px solid rgba(255,77,79,0.3)',
+          color: status === 'active' ? '#52c41a' : '#ff4d4f'
+        }}>
           {status === 'active' ? '活跃' : '禁用'}
         </Tag>
       )
@@ -325,76 +312,52 @@ export default function Users() {
     { 
       title: '封禁状态', 
       dataIndex: 'isBanned',
-      width: 160,
+      width: 140,
       render: (isBanned, record) => {
-        if (!isBanned) return <Tag color="green">正常</Tag>;
+        if (!isBanned) return (
+          <Tag style={{ background: 'rgba(82,196,26,0.15)', border: '1px solid rgba(82,196,26,0.3)', color: '#52c41a' }}>正常</Tag>
+        );
         
         return (
           <Space direction="vertical" size={0}>
-            <Tag color="red">已封禁</Tag>
+            <Tag style={{ background: 'rgba(255,77,79,0.15)', border: '1px solid rgba(255,77,79,0.3)', color: '#ff4d4f' }}>已封禁</Tag>
             {record.bannedUntil ? (
-              <Text type="secondary" style={{ fontSize: 11 }}>
+              <Text style={{ fontSize: 11, color: '#8b8ba7' }}>
                 至 {new Date(record.bannedUntil).toLocaleDateString('zh-CN')}
               </Text>
             ) : (
-              <Text type="secondary" style={{ fontSize: 11, color: '#ff4d4f' }}>
-                永久
-              </Text>
-            )}
-            {record.banReason && (
-              <Tooltip title={record.banReason}>
-                <Text type="secondary" style={{ fontSize: 11, maxWidth: 120 }} ellipsis>
-                  原因: {record.banReason}
-                </Text>
-              </Tooltip>
+              <Text style={{ fontSize: 11, color: '#ff4d4f' }}>永久</Text>
             )}
           </Space>
         );
       }
     },
     { 
-      title: '禁用功能', 
-      dataIndex: 'disabledFeatures',
-      width: 200,
-      render: (features) => {
-        if (!features || features.length === 0) return '-';
-        const featureLabels = {
-          login: '登录',
-          api: 'API',
-          asset: '资产',
-          wallet: '钱包',
-          plaza: '社交广场',
-          referral: '推广',
-          kyc: 'KYC'
-        };
-        return (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            {features.map(f => (
-              <Tag key={f} color="orange">{featureLabels[f] || f}</Tag>
-            ))}
-          </div>
-        );
-      }
-    },
-    { 
       title: 'KYC', 
       dataIndex: 'kycStatus',
+      width: 90,
       render: (status) => {
-        const colors = { pending: 'orange', approved: 'green', rejected: 'red' };
-        const texts = { pending: '待审核', approved: '已认证', rejected: '已拒绝', none: '未认证' };
-        return <Tag color={colors[status] || 'default'}>{texts[status] || '未认证'}</Tag>;
+        const config = {
+          approved: { bg: 'rgba(82,196,26,0.15)', border: 'rgba(82,196,26,0.3)', color: '#52c41a', text: '已认证' },
+          pending: { bg: 'rgba(250,140,22,0.15)', border: 'rgba(250,140,22,0.3)', color: '#fa8c16', text: '待审核' },
+          rejected: { bg: 'rgba(255,77,79,0.15)', border: 'rgba(255,77,79,0.3)', color: '#ff4d4f', text: '已拒绝' },
+          none: { bg: 'rgba(139,139,167,0.15)', border: 'rgba(139,139,167,0.3)', color: '#8b8ba7', text: '未认证' },
+        };
+        const c = config[status] || config.none;
+        return <Tag style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.color }}>{c.text}</Tag>;
       }
     },
     { 
       title: '注册时间', 
       dataIndex: 'createdAt',
-      width: 160,
-      render: (time) => time ? new Date(time).toLocaleString('zh-CN') : '-'
+      width: 150,
+      render: (time) => <span style={{ color: '#8b8ba7', fontSize: 12 }}>{time ? new Date(time).toLocaleString('zh-CN') : '-'}</span>
     },
     {
       title: '操作',
       key: 'action',
-      width: 220,
+      width: 240,
+      fixed: 'right',
       render: (_, record) => (
         <Space size="small" wrap>
           <Button 
@@ -402,42 +365,34 @@ export default function Users() {
             size="small" 
             icon={<EyeOutlined />}
             onClick={() => handleViewDetail(record)}
+            style={{ color: '#60a5fa' }}
           >
             详情
           </Button>
           <Button 
             type="link" 
             size="small" 
-            style={{ color: '#52c41a' }}
             icon={<PlusCircleOutlined />}
             onClick={() => handleOpenAdjust(record, 'add')}
+            style={{ color: '#52c41a' }}
           >
             充值
           </Button>
           <Button 
             type="link" 
             size="small" 
-            style={{ color: '#ff4d4f' }}
             icon={<MinusCircleOutlined />}
             onClick={() => handleOpenAdjust(record, 'subtract')}
+            style={{ color: '#ff4d4f' }}
           >
             扣减
           </Button>
           <Button 
             type="link" 
             size="small" 
-            danger={!record.disabledFeatures || record.disabledFeatures.length === 0}
-            icon={!record.disabledFeatures || record.disabledFeatures.length === 0 ? <LockOutlined /> : <UnlockOutlined />}
-            onClick={() => handleOpenDisable(record)}
-          >
-            {!record.disabledFeatures || record.disabledFeatures.length === 0 ? '禁用' : '启用'}
-          </Button>
-          <Button 
-            type="link" 
-            size="small" 
-            danger={!record.isBanned}
             icon={<StopOutlined />}
             onClick={() => handleBan(record)}
+            style={{ color: record.isBanned ? '#52c41a' : '#ff4d4f' }}
           >
             {record.isBanned ? '解封' : '封禁'}
           </Button>
@@ -447,22 +402,39 @@ export default function Users() {
   ];
 
   return (
-    <div>
-      <h2 style={{ marginBottom: 24 }}>👥 用户管理</h2>
+    <div style={{ background: 'linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%)', minHeight: '100vh', padding: 24 }}>
+      <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: '#fff' }}>
+            用户管理
+          </h1>
+          <p style={{ margin: '8px 0 0', color: '#8b8ba7', fontSize: 14 }}>
+            查看和管理平台用户
+          </p>
+        </div>
+      </div>
       
-      <Card style={{ marginBottom: 16, borderRadius: 12 }}>
+      <Card style={{ 
+        marginBottom: 16, 
+        borderRadius: 16, 
+        border: '1px solid rgba(255,255,255,0.1)', 
+        background: 'rgba(255,255,255,0.05)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.3)'
+      }}
+      bodyStyle={{ padding: 20 }}
+      >
         <Space wrap>
           <Search
-            placeholder="搜索ID/用户名/邮箱/手机/钱包地址"
+            placeholder="搜索用户名/邮箱/手机/钱包地址"
             allowClear
-            style={{ width: 360 }}
+            style={{ width: 320 }}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             onSearch={handleSearch}
             enterButton={<SearchOutlined />}
           />
           <Select
-            style={{ width: 150 }}
+            style={{ width: 140 }}
             placeholder="状态筛选"
             allowClear
             value={statusFilter}
@@ -474,25 +446,35 @@ export default function Users() {
             <Option value="active">活跃</Option>
             <Option value="disabled">禁用</Option>
           </Select>
-          <Button type="primary" onClick={handleSearch} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
+          <Button 
+            type="primary" 
+            onClick={handleSearch} 
+            style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%)', borderColor: '#F59E0B', borderRadius: 8 }}
+          >
             搜索
           </Button>
         </Space>
       </Card>
 
-      <Card style={{ borderRadius: 12 }}>
+      <Card style={{ 
+        borderRadius: 16, 
+        border: '1px solid rgba(255,255,255,0.1)', 
+        background: 'rgba(255,255,255,0.05)',
+        boxShadow: '0 4px 20px rgba(0,0,0,0.3)'
+      }}>
         <Table
           columns={columns}
           dataSource={users}
           rowKey="id"
           loading={loading}
+          scroll={{ x: 1300 }}
           pagination={{
             current: page,
             pageSize: pageSize,
             total: total,
             showSizeChanger: true,
             showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条记录`,
+            showTotal: (total) => <span style={{ color: '#8b8ba7' }}>共 {total} 条记录</span>,
             onChange: (page, pageSize) => {
               setPage(page);
               setPageSize(pageSize);
@@ -502,16 +484,20 @@ export default function Users() {
       </Card>
 
       <Modal
-        title={<span style={{ fontSize: 18 }}>📋 用户详情</span>}
+        title={<span style={{ fontSize: 18, color: '#fff' }}>📋 用户详情</span>}
         open={detailVisible}
         onCancel={() => setDetailVisible(false)}
         footer={[
-          <Button key="close" onClick={() => setDetailVisible(false)}>
+          <Button key="close" onClick={() => setDetailVisible(false)} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff' }}>
             关闭
           </Button>
         ]}
         width={900}
-        bodyStyle={{ maxHeight: '50vh', overflowY: 'auto' }}
+        styles={{ 
+          body: { maxHeight: '50vh', overflowY: 'auto', background: '#1a1a2e' },
+          header: { background: '#1a1a2e', borderBottom: '1px solid rgba(255,255,255,0.1)' },
+          content: { background: '#1a1a2e' }
+        }}
       >
         {currentUser && (
           <Descriptions bordered column={2} size="small">
