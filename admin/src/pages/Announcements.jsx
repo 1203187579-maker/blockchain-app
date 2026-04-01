@@ -18,18 +18,21 @@ import {
   PlusOutlined,
   EditOutlined,
   DeleteOutlined,
-  NotificationOutlined,
-  BookOutlined,
-  QuestionCircleOutlined,
 } from '@ant-design/icons';
 
 const API_BASE = '/api/v1/admin/announcements';
 
 const TYPE_OPTIONS = [
-  { value: 'announcement', label: '公告', icon: <NotificationOutlined /> },
-  { value: 'intro', label: '平台介绍', icon: <BookOutlined /> },
-  { value: 'tutorial', label: '教程', icon: <QuestionCircleOutlined /> },
+  { value: 'announcement', label: '公告' },
+  { value: 'intro', label: '平台介绍' },
+  { value: 'tutorial', label: '教程' },
 ];
+
+const TYPE_COLORS = {
+  announcement: 'orange',
+  intro: 'blue',
+  tutorial: 'green',
+};
 
 export default function Announcements() {
   const [data, setData] = useState([]);
@@ -147,8 +150,8 @@ export default function Announcements() {
       render: (type) => {
         const option = TYPE_OPTIONS.find(o => o.value === type);
         return (
-          <Tag color={type === 'announcement' ? 'orange' : type === 'intro' ? 'blue' : 'green'}>
-            {option?.icon} {option?.label || type}
+          <Tag color={TYPE_COLORS[type] || 'default'}>
+            {option?.label || type}
           </Tag>
         );
       },
@@ -280,7 +283,7 @@ export default function Announcements() {
             <Select>
               {TYPE_OPTIONS.map(opt => (
                 <Select.Option key={opt.value} value={opt.value}>
-                  {opt.icon} {opt.label}
+                  {opt.label}
                 </Select.Option>
               ))}
             </Select>

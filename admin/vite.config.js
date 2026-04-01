@@ -7,13 +7,8 @@ export default defineConfig({
   esbuild: {
     jsx: 'automatic',
   },
-  optimizeDeps: {
-    esbuildOptions: {
-      parser: 'espree',
-    },
-  },
   server: {
-    port: 3001,
+    port: 5173,
     host: '0.0.0.0',
     proxy: {
       '/api': {
