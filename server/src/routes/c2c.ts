@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { getSupabaseClient } from '../storage/database/supabase-client';
 import { generateId, successResponse, errorResponse, getPaginationParams } from '../utils';
+import { isWithinTradingHours, getTradingHours } from '../services/c2c-scheduler';
 import { sendC2COrderNotification } from '../services/email';
 
 const router = Router();
@@ -187,6 +188,13 @@ router.post('/sell', async (req: Request, res: Response) => {
 
     if (!session) {
       return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    // 检查是否在交易时间内
+    const withinHours = await isWithinTradingHours();
+    if (!withinHours) {
+      const hours = await getTradingHours();
+      return res.status(400).json(errorResponse(`交易时间已结束，交易时间为 ${hours.start}:00 - ${hours.end}:00`));
     }
 
     // 获取买单

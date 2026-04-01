@@ -138,6 +138,61 @@ export default function Config() {
             </TabPane>
 
             <TabPane tab="C2C配置" key="c2c">
+              <div style={{ marginBottom: 16, padding: 12, background: '#FFF7ED', borderRadius: 8, border: '1px solid #FDBA74' }}>
+                <p style={{ margin: 0, color: '#9A3412', fontSize: 14 }}>
+                  ⏰ C2C交易时间限制：只有在交易时间内才能进行出售操作。超时自动处理：买家超时未付款自动取消订单，卖家超时未放行自动放币。
+                </p>
+              </div>
+              
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>交易时间设置</h4>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_trading_start_hour" 
+                    label="交易开始时间（小时）"
+                    extra="24小时制，如9表示早上9点开始"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} max={23} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_trading_end_hour" 
+                    label="交易结束时间（小时）"
+                    extra="24小时制，如21表示晚上21点结束"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} max={23} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              
+              <Divider style={{ margin: '16px 0' }} />
+              
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>超时自动处理</h4>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_payment_timeout_minutes" 
+                    label="付款超时时间（分钟）"
+                    extra="买家确认付款后，超过此时间未付款自动取消"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={5} max={120} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="c2c_release_timeout_minutes" 
+                    label="放行超时时间（分钟）"
+                    extra="买家付款后，卖家超过此时间未放行自动放币"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={5} max={120} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              
+              <Divider style={{ margin: '16px 0' }} />
+              
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>其他设置</h4>
               <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item 

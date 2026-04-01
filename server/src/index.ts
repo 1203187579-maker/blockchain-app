@@ -33,6 +33,7 @@ import plazaRoutes from "./routes/plaza";
 import updateRoutes from "./routes/updates";
 import marketRoutes from "./routes/market";
 import tradeRoutes from "./routes/trade";
+import { startC2CScheduler } from "./services/c2c-scheduler";
 
 const app = express();
 const port = process.env.PORT || 9091;
@@ -129,4 +130,7 @@ app.use((err: Error, req: express.Request, res: express.Response, next: express.
 app.listen(port, () => {
   console.log(`Server listening at http://localhost:${port}/`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  
+  // 启动C2C订单定时任务
+  startC2CScheduler();
 });
