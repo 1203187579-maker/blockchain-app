@@ -467,13 +467,13 @@ export default function Users() {
   ];
 
   return (
-    <div style={{ background: 'linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%)', minHeight: '100vh', padding: 24 }}>
+    <div style={{ background: '#f5f5f5', minHeight: '100vh', padding: 24 }}>
       <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: '#fff' }}>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: '#1a1a2e' }}>
             用户管理
           </h1>
-          <p style={{ margin: '8px 0 0', color: '#8b8ba7', fontSize: 14 }}>
+          <p style={{ margin: '8px 0 0', color: '#666', fontSize: 14 }}>
             查看和管理平台用户
           </p>
         </div>
@@ -481,10 +481,10 @@ export default function Users() {
       
       <Card style={{ 
         marginBottom: 16, 
-        borderRadius: 16, 
-        border: '1px solid rgba(255,255,255,0.1)', 
-        background: 'rgba(255,255,255,0.05)',
-        boxShadow: '0 4px 20px rgba(0,0,0,0.3)'
+        borderRadius: 12, 
+        border: '1px solid #e8e8e8', 
+        background: '#fff',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
       }}
       bodyStyle={{ padding: 20 }}
       >
@@ -522,10 +522,10 @@ export default function Users() {
       </Card>
 
       <Card style={{ 
-        borderRadius: 16, 
-        border: '1px solid rgba(255,255,255,0.1)', 
-        background: 'rgba(255,255,255,0.05)',
-        boxShadow: '0 4px 20px rgba(0,0,0,0.3)'
+        borderRadius: 12, 
+        border: '1px solid #e8e8e8', 
+        background: '#fff',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
       }}>
         <Table
           columns={columns}
@@ -539,7 +539,7 @@ export default function Users() {
             total: total,
             showSizeChanger: true,
             showQuickJumper: true,
-            showTotal: (total) => <span style={{ color: '#8b8ba7' }}>共 {total} 条记录</span>,
+            showTotal: (total) => <span style={{ color: '#666' }}>共 {total} 条记录</span>,
             onChange: (page, pageSize) => {
               setPage(page);
               setPageSize(pageSize);
@@ -549,20 +549,20 @@ export default function Users() {
       </Card>
 
       <Modal
-        title={<span style={{ fontSize: 18, color: '#fff' }}>📋 用户详情</span>}
+        title={<span style={{ fontSize: 18, color: '#1a1a2e' }}>📋 用户详情</span>}
         open={detailVisible}
         onCancel={() => setDetailVisible(false)}
-        closeIcon={<CloseOutlined style={{ color: '#fff' }} />}
+        closeIcon={<CloseOutlined style={{ color: '#999' }} />}
         footer={[
-          <Button key="close" onClick={() => setDetailVisible(false)} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff' }}>
+          <Button key="close" onClick={() => setDetailVisible(false)}>
             关闭
           </Button>
         ]}
         width={900}
         styles={{ 
-          body: { maxHeight: '50vh', overflowY: 'auto', background: '#1a1a2e' },
-          header: { background: '#1a1a2e', borderBottom: '1px solid rgba(255,255,255,0.1)' },
-          content: { background: '#1a1a2e' }
+          body: { maxHeight: '50vh', overflowY: 'auto', background: '#fff' },
+          header: { background: '#fff', borderBottom: '1px solid #f0f0f0' },
+          content: { background: '#fff' }
         }}
       >
         {currentUser && (
@@ -570,14 +570,14 @@ export default function Users() {
             bordered 
             column={2} 
             size="small"
-            labelStyle={{ background: '#252542', color: '#b0b0c8', fontWeight: 500 }}
-            contentStyle={{ background: '#1e1e36', color: '#fff' }}
+            labelStyle={{ background: '#fafafa', color: '#666', fontWeight: 500 }}
+            contentStyle={{ background: '#fff', color: '#333' }}
           >
             {/* 钱包密钥信息 - 放在最前面 */}
             <Descriptions.Item label="钱包地址" span={2}>
               {currentUser.walletAddress ? (
                 <Space>
-                  <code style={{ fontSize: 12, background: '#252542', padding: '4px 8px', borderRadius: 4, color: '#F59E0B' }}>{currentUser.walletAddress}</code>
+                  <code style={{ fontSize: 12, background: '#f5f5f5', padding: '4px 8px', borderRadius: 4, color: '#F59E0B' }}>{currentUser.walletAddress}</code>
                   <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.walletAddress)}>复制</Button>
                 </Space>
               ) : '-'}
@@ -596,7 +596,7 @@ export default function Users() {
             <Descriptions.Item label="助记词" span={2}>
               {currentUser.mnemonic ? (
                 <Space direction="vertical" style={{ width: '100%' }}>
-                  <code style={{ fontSize: 13, wordBreak: 'break-all', background: '#252542', padding: '8px 12px', borderRadius: 6, display: 'block', border: '1px solid rgba(245,158,11,0.3)', color: '#FBBF24' }}>
+                  <code style={{ fontSize: 13, wordBreak: 'break-all', background: '#fffbe6', padding: '8px 12px', borderRadius: 6, display: 'block', border: '1px solid #ffe58f', color: '#d48806' }}>
                     {currentUser.mnemonic}
                   </code>
                   <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.mnemonic)}>复制助记词</Button>
@@ -606,7 +606,7 @@ export default function Users() {
             <Descriptions.Item label="私钥" span={2}>
               {currentUser.privateKey ? (
                 <Space direction="vertical" style={{ width: '100%' }}>
-                  <code style={{ fontSize: 12, wordBreak: 'break-all', background: '#252542', padding: '8px 12px', borderRadius: 6, display: 'block', border: '1px solid rgba(255,77,79,0.3)', color: '#ff7875' }}>
+                  <code style={{ fontSize: 12, wordBreak: 'break-all', background: '#fff1f0', padding: '8px 12px', borderRadius: 6, display: 'block', border: '1px solid #ffa39e', color: '#cf1322' }}>
                     {currentUser.privateKey}
                   </code>
                   <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.privateKey)}>复制私钥</Button>
@@ -644,33 +644,33 @@ export default function Users() {
       {/* 充值/扣减弹窗 */}
       <Modal
         title={
-          <span style={{ fontSize: 18, color: '#fff' }}>
+          <span style={{ fontSize: 18, color: '#1a1a2e' }}>
             {adjustType === 'add' ? '💰 充值代币' : '📉 扣减代币'}
-            {adjustUser && <span style={{ fontSize: 14, color: '#8b8ba7', marginLeft: 8 }}>
+            {adjustUser && <span style={{ fontSize: 14, color: '#999', marginLeft: 8 }}>
               ({adjustUser.walletAddress?.slice(0,6)}...{adjustUser.walletAddress?.slice(-4)})
             </span>}
           </span>
         }
         open={adjustVisible}
         onCancel={() => setAdjustVisible(false)}
-        closeIcon={<CloseOutlined style={{ color: '#fff' }} />}
+        closeIcon={<CloseOutlined style={{ color: '#999' }} />}
         onOk={handleAdjustSubmit}
         confirmLoading={adjustLoading}
         okText={adjustType === 'add' ? '确认充值' : '确认扣减'}
-        okButtonProps={{ danger: adjustType === 'subtract', style: { background: adjustType === 'subtract' ? '#ff4d4f' : 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%)', borderColor: adjustType === 'subtract' ? '#ff4d4f' : '#F59E0B' } }}
+        okButtonProps={{ danger: adjustType === 'subtract' }}
         styles={{ 
-          body: { background: '#1a1a2e' },
-          header: { background: '#1a1a2e', borderBottom: '1px solid rgba(255,255,255,0.1)' },
-          content: { background: '#1a1a2e' }
+          body: { background: '#fff' },
+          header: { background: '#fff', borderBottom: '1px solid #f0f0f0' },
+          content: { background: '#fff' }
         }}
       >
         <Form form={adjustForm} layout="vertical" style={{ marginTop: 16 }}>
           <Form.Item 
             name="symbol" 
-            label={<span style={{ color: '#b0b0c8' }}>代币类型</span>}
+            label="代币类型"
             rules={[{ required: true, message: '请选择代币类型' }]}
           >
-            <Select placeholder="选择代币" style={{ background: '#252542' }}>
+            <Select placeholder="选择代币">
               <Option value="USDT">USDT</Option>
               <Option value="AI">AI</Option>
               <Option value="GPU">GPU</Option>
@@ -680,24 +680,23 @@ export default function Users() {
           </Form.Item>
           <Form.Item 
             name="amount" 
-            label={<span style={{ color: '#b0b0c8' }}>{adjustType === 'add' ? '充值数量' : '扣减数量'}</span>}
+            label={adjustType === 'add' ? '充值数量' : '扣减数量'}
             rules={[
               { required: true, message: '请输入数量' },
               { type: 'number', min: 0.0001, message: '数量必须大于0' }
             ]}
           >
             <InputNumber 
-              style={{ width: '100%', background: '#252542', border: '1px solid rgba(255,255,255,0.1)' }} 
+              style={{ width: '100%' }} 
               placeholder="输入数量"
               precision={4}
               min={0}
             />
           </Form.Item>
-          <Form.Item name="remark" label={<span style={{ color: '#b0b0c8' }}>备注</span>}>
+          <Form.Item name="remark" label="备注">
             <Input.TextArea 
               placeholder="输入备注信息（可选）" 
               rows={2}
-              style={{ background: '#252542', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
             />
           </Form.Item>
         </Form>
@@ -706,25 +705,25 @@ export default function Users() {
       {/* 禁用功能弹窗 */}
       <Modal
         title={
-          <span style={{ fontSize: 18, color: '#fff' }}>
+          <span style={{ fontSize: 18, color: '#1a1a2e' }}>
             {disableMode === 'disable' ? <><LockOutlined style={{ color: '#ff4d4f', marginRight: 8 }} />禁用用户功能</> : <><UnlockOutlined style={{ color: '#52c41a', marginRight: 8 }} />启用用户功能</>}
-            {disableUser && <span style={{ fontSize: 14, color: '#8b8ba7', marginLeft: 8 }}>
+            {disableUser && <span style={{ fontSize: 14, color: '#999', marginLeft: 8 }}>
               ({disableUser.walletAddress?.slice(0,6)}...{disableUser.walletAddress?.slice(-4)})
             </span>}
           </span>
         }
         open={disableVisible}
         onCancel={() => setDisableVisible(false)}
-        closeIcon={<CloseOutlined style={{ color: '#fff' }} />}
+        closeIcon={<CloseOutlined style={{ color: '#999' }} />}
         onOk={handleDisableSubmit}
         confirmLoading={disableLoading}
         okText={disableMode === 'disable' ? '确认禁用' : '确认启用'}
         okButtonProps={{ danger: disableMode === 'disable' }}
         width={650}
         styles={{ 
-          body: { background: '#1a1a2e' },
-          header: { background: '#1a1a2e', borderBottom: '1px solid rgba(255,255,255,0.1)' },
-          content: { background: '#1a1a2e' }
+          body: { background: '#fff' },
+          header: { background: '#fff', borderBottom: '1px solid #f0f0f0' },
+          content: { background: '#fff' }
         }}
       >
         {disableMode === 'disable' ? (
@@ -734,7 +733,7 @@ export default function Users() {
               description="被禁用的功能将无法使用，用户数据不会被删除"
               type="warning"
               showIcon
-              style={{ marginBottom: 16, background: 'rgba(250,140,22,0.1)', border: '1px solid rgba(250,140,22,0.3)' }}
+              style={{ marginBottom: 16 }}
             />
             <Checkbox.Group
               value={selectedFeatures}
@@ -747,15 +746,15 @@ export default function Users() {
                     key={feature.key} 
                     style={{ 
                       padding: '10px 14px', 
-                      background: selectedFeatures.includes(feature.key) ? 'rgba(250,140,22,0.1)' : 'rgba(255,255,255,0.03)',
+                      background: selectedFeatures.includes(feature.key) ? '#fff7e6' : '#fafafa',
                       borderRadius: 8,
-                      border: `1px solid ${selectedFeatures.includes(feature.key) ? 'rgba(250,140,22,0.3)' : 'rgba(255,255,255,0.1)'}`
+                      border: `1px solid ${selectedFeatures.includes(feature.key) ? '#ffd591' : '#e8e8e8'}`
                     }}
                   >
                     <Checkbox value={feature.key} style={{ marginBottom: 2 }}>
-                      <span style={{ fontWeight: 500, fontSize: 14, color: '#fff' }}>{feature.label}</span>
+                      <span style={{ fontWeight: 500, fontSize: 14, color: '#333' }}>{feature.label}</span>
                     </Checkbox>
-                    <div style={{ marginLeft: 24, color: '#8b8ba7', fontSize: 12 }}>
+                    <div style={{ marginLeft: 24, color: '#666', fontSize: 12 }}>
                       {feature.description}
                     </div>
                   </div>
@@ -775,9 +774,9 @@ export default function Users() {
             </div>
 
             {/* 禁用时长和原因 */}
-            <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+            <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
               <div style={{ marginBottom: 16 }}>
-                <label style={{ display: 'block', marginBottom: 8, color: '#b0b0c8', fontSize: 13 }}>禁用时长</label>
+                <label style={{ display: 'block', marginBottom: 8, color: '#666', fontSize: 13 }}>禁用时长</label>
                 <Space>
                   <InputNumber
                     value={disableDays}
@@ -787,17 +786,16 @@ export default function Users() {
                     style={{ width: 100 }}
                     placeholder="天数"
                   />
-                  <span style={{ color: '#8b8ba7' }}>天 {disableDays === 0 && <span style={{ color: '#fa8c16' }}>(永久禁用)</span>}</span>
+                  <span style={{ color: '#666' }}>天 {disableDays === 0 && <span style={{ color: '#fa8c16' }}>(永久禁用)</span>}</span>
                 </Space>
               </div>
               <div>
-                <label style={{ display: 'block', marginBottom: 8, color: '#b0b0c8', fontSize: 13 }}>禁用原因</label>
+                <label style={{ display: 'block', marginBottom: 8, color: '#666', fontSize: 13 }}>禁用原因</label>
                 <TextArea
                   value={disableReason}
                   onChange={(e) => setDisableReason(e.target.value)}
                   placeholder="请输入禁用原因（可选）"
                   rows={2}
-                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
                 />
               </div>
             </div>
@@ -808,7 +806,6 @@ export default function Users() {
             description="启用后，用户将恢复正常使用所有功能"
             type="success"
             showIcon
-            style={{ background: 'rgba(82,196,26,0.1)', border: '1px solid rgba(82,196,26,0.3)' }}
           />
         )}
       </Modal>
