@@ -728,6 +728,47 @@ export default function Config() {
                 </Col>
               </Row>
             </TabPane>
+
+            <TabPane tab="支付方式" key="payment">
+              <div style={{ marginBottom: 16, padding: 12, background: '#FFF7ED', borderRadius: 8, border: '1px solid #FDBA74' }}>
+                <p style={{ margin: 0, color: '#9A3412', fontSize: 14 }}>
+                  💳 支付方式开关：控制用户端收款信息页面显示哪些支付方式。例如：只开启支付宝，用户端就只能看到支付宝收款设置。
+                </p>
+              </div>
+              
+              <Row gutter={24}>
+                <Col span={8}>
+                  <Form.Item 
+                    name="payment_alipay_enabled" 
+                    label="支付宝" 
+                    valuePropName="checked"
+                    extra="开启后用户可设置支付宝收款"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item 
+                    name="payment_wechat_enabled" 
+                    label="微信" 
+                    valuePropName="checked"
+                    extra="开启后用户可设置微信收款"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item 
+                    name="payment_usdt_enabled" 
+                    label="USDT (BSC)" 
+                    valuePropName="checked"
+                    extra="开启后用户可设置USDT收款"
+                  >
+                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </TabPane>
           </Tabs>
 
           <Divider />

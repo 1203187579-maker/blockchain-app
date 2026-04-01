@@ -22,8 +22,8 @@ import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 import { alert } from '@/utils/alert';
 
-// 支付类型配置
-const PAYMENT_TYPES_CONFIG = [
+// 支付类型配置（完整配置列表）
+const ALL_PAYMENT_TYPES_CONFIG = [
   {
     type: 'alipay',
     label: '支付宝',
@@ -74,6 +74,7 @@ export default function PaymentInfoScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [paymentInfoList, setPaymentInfoList] = useState<PaymentInfo[]>([]);
+  const [availablePaymentTypes, setAvailablePaymentTypes] = useState<string[]>(['alipay', 'wechat', 'usdt_bsc']);
   
   // 邮箱状态
   const [email, setEmail] = useState('');
@@ -108,6 +109,10 @@ export default function PaymentInfoScreen() {
       if (data.success && data.data) {
         setPaymentInfoList(data.data.payment_info || []);
         setEmail(data.data.email || '');
+        // 设置可用的支付方式
+        if (data.data.available_payment_types) {
+          setAvailablePaymentTypes(data.data.available_payment_types);
+        }
       }
     } catch (error) {
       console.error('Load payment info error:', error);
@@ -412,8 +417,10 @@ export default function PaymentInfoScreen() {
           )}
         </View>
 
-        {/* Payment Types */}
-        {PAYMENT_TYPES_CONFIG.map((config) => {
+        {/* Payment Types - 根据后台配置动态显示 */}
+        {ALL_PAYMENT_TYPES_CONFIG
+          .filter(config => availablePaymentTypes.includes(config.type))
+          .map((config) => {
           const existingInfo = paymentInfoList.find(p => p.payment_type === config.type);
           const isEditing = editingType === config.type;
           

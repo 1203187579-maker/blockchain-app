@@ -52,9 +52,30 @@ router.get('/', async (req: Request, res: Response) => {
       .eq('id', session.user_id)
       .maybeSingle();
 
+    // 获取支付方式开关配置
+    const { data: paymentConfigs } = await client
+      .from('system_config')
+      .select('config_key, config_value')
+      .in('config_key', ['payment_alipay_enabled', 'payment_wechat_enabled', 'payment_usdt_enabled']);
+
+    const enabledPaymentTypes: string[] = [];
+    paymentConfigs?.forEach(c => {
+      if (c.config_value === 'true') {
+        // payment_alipay_enabled -> alipay
+        const type = c.config_key.replace('payment_', '').replace('_enabled', '');
+        enabledPaymentTypes.push(type);
+      }
+    });
+
+    // 如果没有配置，默认全部启用
+    const availablePaymentTypes = enabledPaymentTypes.length > 0 
+      ? enabledPaymentTypes 
+      : ['alipay', 'wechat', 'usdt_bsc'];
+
     res.json(successResponse({ 
       payment_info: paymentInfo || [],
       email: user?.email || '',
+      available_payment_types: availablePaymentTypes,
     }));
   } catch (error: any) {
     console.error('Get payment info error:', error);

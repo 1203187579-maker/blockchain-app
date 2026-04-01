@@ -20,6 +20,10 @@ router.get('/public', async (req: Request, res: Response) => {
       'trade_fee_rate',
       'kyc_airdrop_amount',
       'kyc_max_accounts',
+      // 支付方式开关配置
+      'payment_alipay_enabled',
+      'payment_wechat_enabled',
+      'payment_usdt_enabled',
     ];
 
     const { data: configs, error } = await client
