@@ -233,6 +233,30 @@ export default function Users() {
       )
     },
     { 
+      title: '禁用功能', 
+      dataIndex: 'disabledFeatures',
+      width: 200,
+      render: (features) => {
+        if (!features || features.length === 0) return '-';
+        const featureLabels = {
+          login: '登录',
+          api: 'API',
+          asset: '资产',
+          wallet: '钱包',
+          plaza: '社交广场',
+          referral: '推广',
+          kyc: 'KYC'
+        };
+        return (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {features.map(f => (
+              <Tag key={f} color="orange">{featureLabels[f] || f}</Tag>
+            ))}
+          </div>
+        );
+      }
+    },
+    { 
       title: 'KYC', 
       dataIndex: 'kycStatus',
       render: (status) => {
