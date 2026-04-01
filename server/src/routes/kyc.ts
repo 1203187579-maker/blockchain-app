@@ -644,6 +644,18 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
       return res.status(401).json(errorResponse('无效的 token'));
     }
 
+    // 检查当前用户是否已通过KYC
+    const { data: userKYC } = await client
+      .from('kyc_records')
+      .select('status')
+      .eq('user_id', session.user_id)
+      .eq('status', 'approved')
+      .maybeSingle();
+
+    if (userKYC) {
+      return res.status(400).json(errorResponse('您已完成KYC认证'));
+    }
+
     console.log(`[KYC Liveness] User ${session.user_id} verifying with ${frames.length} frames`);
 
     // 执行AI活体检测
@@ -658,6 +670,64 @@ router.post('/liveness/verify', async (req: Request, res: Response) => {
     }
 
     console.log(`[KYC Liveness] Result: isLive=${result.isLive}, actions=${result.actionsDetected.join(',')}`);
+
+    // 活体检测通过后，检查人脸是否已在其他账号认证过
+    // 获取系统配置
+    const { data: configData } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'kyc_max_accounts')
+      .maybeSingle();
+    
+    const maxAccountsPerFace = configData ? parseInt(configData.config_value) || 1 : 1;
+
+    const { data: faceCheckConfig } = await client
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'kyc_face_check_enabled')
+      .maybeSingle();
+    
+    const faceCheckEnabled = faceCheckConfig?.config_value === 'true';
+
+    // 如果启用了人脸检测且有人脸绑定限制，使用AI比对人脸
+    if (faceCheckEnabled && maxAccountsPerFace > 0 && frames.length > 0) {
+      // 使用第一帧作为人脸图片
+      const firstFrame = cleanBase64Image(frames[0]);
+      
+      // 获取所有已通过KYC的记录（带人脸图片）
+      const { data: approvedKYCs } = await client
+        .from('kyc_records')
+        .select('user_id, face_image')
+        .eq('status', 'approved')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (approvedKYCs && approvedKYCs.length > 0) {
+        const validKYCs = approvedKYCs.filter(kyc => 
+          kyc.face_image && kyc.face_image.length > 1000
+        );
+        
+        console.log(`[KYC Liveness] Checking face against ${validKYCs.length} approved KYCs`);
+        
+        if (validKYCs.length > 0) {
+          // 逐一比对人脸，找到第一个匹配就停止
+          for (const kyc of validKYCs) {
+            // 跳过当前用户自己的记录
+            if (kyc.user_id === session.user_id) continue;
+            
+            try {
+              const isSamePerson = await compareFaces(firstFrame, kyc.face_image!);
+              if (isSamePerson) {
+                console.log(`[KYC Liveness] Face matched with user ${kyc.user_id}, rejecting`);
+                return res.status(400).json(errorResponse('检测到此人脸已在其他账号完成认证，每人脸仅限认证一个账号'));
+              }
+            } catch (e) {
+              console.error('[KYC Liveness] Compare error:', e);
+            }
+          }
+        }
+      }
+    }
 
     res.json(successResponse({
       isLive: result.isLive,
