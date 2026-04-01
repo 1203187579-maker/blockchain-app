@@ -34,6 +34,7 @@ import updateRoutes from "./routes/updates";
 import marketRoutes from "./routes/market";
 import tradeRoutes from "./routes/trade";
 import { startC2CScheduler } from "./services/c2c-scheduler";
+import { startStakeRewardScheduler } from "./services/stake-reward-scheduler";
 
 const app = express();
 const port = process.env.PORT || 9091;
@@ -133,4 +134,7 @@ app.listen(port, () => {
   
   // 启动C2C订单定时任务
   startC2CScheduler();
+  
+  // 启动质押收益自动发放定时任务
+  startStakeRewardScheduler();
 });

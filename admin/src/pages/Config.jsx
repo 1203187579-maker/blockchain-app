@@ -108,6 +108,37 @@ export default function Config() {
             </TabPane>
 
             <TabPane tab="质押配置" key="staking">
+              <div style={{ marginBottom: 16, padding: 12, background: '#FFF7ED', borderRadius: 8, border: '1px solid #FDBA74' }}>
+                <p style={{ margin: 0, color: '#9A3412', fontSize: 14 }}>
+                  💰 收益领取模式：手动领取需要用户主动点击领取；自动领取系统会在每天凌晨自动发放收益并分配推荐奖励给上级。
+                </p>
+              </div>
+              
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>收益领取设置</h4>
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Form.Item 
+                    name="stake_reward_claim_mode" 
+                    label="收益领取模式"
+                    extra="手动：用户需点击领取；自动：系统每天凌晨自动发放"
+                  >
+                    <Input placeholder="manual 或 auto" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    name="stake_reward_auto_time" 
+                    label="自动发放时间(小时)"
+                    extra="24小时制，如2表示凌晨2点自动发放"
+                  >
+                    <InputNumber style={{ width: '100%' }} min={0} max={23} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              
+              <Divider style={{ margin: '16px 0' }} />
+              
+              <h4 style={{ marginBottom: 16, color: '#F59E0B' }}>质押限制</h4>
               <Row gutter={24}>
                 <Col span={12}>
                   <Form.Item name="minStakeAmount" label="最小质押金额(USDT)">

@@ -706,7 +706,7 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
 // 2. 检查每个上级的直推人数是否解锁对应层级
 // 3. 如果解锁了，计算奖励并发放给上级
 // 4. 奖励GPU代币
-async function distributeReferralRewards(userId: string, rewardAmount: number, client: any) {
+export async function distributeReferralRewards(userId: string, rewardAmount: number, client: any) {
   // 获取用户推荐信息
   const { data: user } = await client
     .from('users')
