@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Card, Statistic, Table, Tag, Spin, Progress, Result, Button } from 'antd';
+import { Row, Col, Card, Table, Tag, Spin, Result, Button, message } from 'antd';
 import {
   UserOutlined,
   WalletOutlined,
@@ -11,30 +11,46 @@ import {
   FallOutlined,
   LockOutlined,
   ReloadOutlined,
+  ArrowUpOutlined,
+  ArrowDownOutlined,
 } from '@ant-design/icons';
+import {
+  AreaChart, Area, LineChart, Line, BarChart, Bar,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell
+} from 'recharts';
 import * as api from '../utils/api';
+
+const COLORS = ['#F59E0B', '#1890ff', '#52c41a', '#722ed1', '#eb2f96'];
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [stats, setStats] = useState({});
+  const [trends, setTrends] = useState([]);
+  const [changes, setChanges] = useState({});
 
   useEffect(() => {
-    fetchStats();
+    fetchData();
   }, []);
 
-  const fetchStats = async () => {
+  const fetchData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.getDashboardStats();
-      if (res && res.data) {
-        setStats(res.data);
-      } else {
-        setStats({});
+      const [statsRes, trendsRes] = await Promise.all([
+        api.getDashboardStats(),
+        api.getDashboardTrends(7)
+      ]);
+      
+      if (statsRes && statsRes.data) {
+        setStats(statsRes.data);
+      }
+      if (trendsRes && trendsRes.data) {
+        setTrends(trendsRes.data.trends || []);
+        setChanges(trendsRes.data.changes || {});
       }
     } catch (err) {
-      console.error('Failed to fetch stats:', err);
+      console.error('Failed to fetch data:', err);
       setError(err.message || '获取数据失败');
     } finally {
       setLoading(false);
@@ -57,7 +73,7 @@ export default function Dashboard() {
         title="加载失败"
         subTitle={error}
         extra={
-          <Button type="primary" icon={<ReloadOutlined />} onClick={fetchStats}>
+          <Button type="primary" icon={<ReloadOutlined />} onClick={fetchData}>
             重试
           </Button>
         }
@@ -65,16 +81,43 @@ export default function Dashboard() {
     );
   }
 
-  const statCards = [
-    { title: '总用户数', value: stats.totalUsers || 0, icon: <UserOutlined />, color: '#1890ff' },
-    { title: '活跃用户', value: stats.activeUsers || 0, icon: <TeamOutlined />, color: '#52c41a' },
-    { title: '钱包总量', value: stats.totalWallets || 0, icon: <WalletOutlined />, color: '#722ed1' },
-    { title: '总资产(USDT)', value: stats.totalAssets || 0, icon: <DollarOutlined />, color: '#F59E0B' },
-    { title: '质押总额(USDT)', value: stats.totalStaked || 0, icon: <LockOutlined />, color: '#13c2c2' },
-    { title: 'C2C订单数', value: stats.c2cOrders || 0, icon: <SwapOutlined />, color: '#eb2f96' },
-    { title: '待审KYC', value: stats.pendingKYC || 0, icon: <SafetyCertificateOutlined />, color: '#fa8c16' },
-    { title: '推广人数', value: stats.referrals || 0, icon: <TeamOutlined />, color: '#2f54eb' },
+  // 核心指标卡片
+  const metricCards = [
+    { 
+      title: '总用户', 
+      value: stats.totalUsers || 0, 
+      icon: <UserOutlined />,
+      gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      change: changes.users,
+    },
+    { 
+      title: '活跃用户', 
+      value: stats.activeUsers || 0, 
+      icon: <TeamOutlined />,
+      gradient: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
+    },
+    { 
+      title: '质押总额(GPU)', 
+      value: stats.totalStaked || 0, 
+      icon: <LockOutlined />,
+      gradient: 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%)',
+      change: changes.stake,
+    },
+    { 
+      title: 'C2C订单', 
+      value: stats.c2cOrders || 0, 
+      icon: <SwapOutlined />,
+      gradient: 'linear-gradient(135deg, #eb2f96 0%, #f759ab 100%)',
+      change: changes.c2c,
+    },
   ];
+
+  // 质押分布饼图数据
+  const pieData = (stats.stakeDistribution || []).map((item, index) => ({
+    name: item.name,
+    value: item.amount,
+    percent: item.percent,
+  }));
 
   const recentUsers = stats.recentUsers || [];
   const recentOrders = stats.recentOrders || [];
@@ -107,7 +150,7 @@ export default function Dashboard() {
         </Tag>
       )
     },
-    { title: '注册时间', dataIndex: 'created_at', width: 180, render: (v) => v || '-' },
+    { title: '注册时间', dataIndex: 'created_at', width: 180, render: (v) => v ? new Date(v).toLocaleString('zh-CN') : '-' },
   ];
 
   const orderColumns = [
@@ -125,33 +168,225 @@ export default function Dashboard() {
         return <Tag color={colors[status] || 'default'}>{texts[status] || status || '-'}</Tag>;
       }
     },
-    { title: '时间', dataIndex: 'createdAt', width: 180, render: (v) => v || '-' },
+    { title: '时间', dataIndex: 'created_at', width: 180, render: (v) => v ? new Date(v).toLocaleString('zh-CN') : '-' },
   ];
 
   return (
-    <div>
-      <h2 style={{ marginBottom: 24 }}>📊 数据概览</h2>
-      
+    <div style={{ background: '#f5f7fa', minHeight: '100vh', padding: 24 }}>
+      {/* 页面标题 */}
+      <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: '#1a1a2e' }}>
+            数据概览
+          </h1>
+          <p style={{ margin: '8px 0 0', color: '#666', fontSize: 14 }}>
+            实时监控平台运营数据
+          </p>
+        </div>
+        <Button 
+          icon={<ReloadOutlined />} 
+          onClick={fetchData}
+          style={{ borderRadius: 8 }}
+        >
+          刷新数据
+        </Button>
+      </div>
+
+      {/* 核心指标卡片 */}
       <Row gutter={[16, 16]}>
-        {statCards.map((card, index) => (
+        {metricCards.map((card, index) => (
           <Col xs={24} sm={12} lg={6} key={index}>
-            <Card hoverable style={{ borderRadius: 12 }}>
-              <Statistic
-                title={card.title}
-                value={card.value}
-                valueStyle={{ color: card.color, fontWeight: 'bold' }}
-                prefix={<span style={{ fontSize: 20, marginRight: 8 }}>{card.icon}</span>}
-              />
+            <Card 
+              style={{ 
+                borderRadius: 16, 
+                border: 'none',
+                background: card.gradient,
+                boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
+              }}
+              bodyStyle={{ padding: 24 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, marginBottom: 8 }}>
+                    {card.title}
+                  </div>
+                  <div style={{ color: '#fff', fontSize: 32, fontWeight: 700 }}>
+                    {typeof card.value === 'number' ? card.value.toLocaleString() : card.value}
+                  </div>
+                  {card.change !== undefined && (
+                    <div style={{ 
+                      marginTop: 8, 
+                      display: 'flex', 
+                      alignItems: 'center',
+                      color: card.change >= 0 ? '#d4f8d4' : '#ffcdd2'
+                    }}>
+                      {card.change >= 0 ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
+                      <span style={{ marginLeft: 4, fontSize: 13 }}>
+                        {Math.abs(card.change)}% 较昨日
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div style={{ 
+                  width: 56, 
+                  height: 56, 
+                  borderRadius: 16,
+                  background: 'rgba(255,255,255,0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 24,
+                  color: '#fff'
+                }}>
+                  {card.icon}
+                </div>
+              </div>
             </Card>
           </Col>
         ))}
       </Row>
 
+      {/* 趋势图表 */}
       <Row gutter={[16, 16]} style={{ marginTop: 24 }}>
+        {/* 用户增长趋势 */}
+        <Col xs={24} lg={12}>
+          <Card 
+            title={<span style={{ fontSize: 16, fontWeight: 600 }}>📈 用户增长趋势</span>}
+            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+          >
+            <ResponsiveContainer width="100%" height={250}>
+              <AreaChart data={trends}>
+                <defs>
+                  <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#667eea" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#667eea" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="#999" />
+                <YAxis tick={{ fontSize: 12 }} stroke="#999" />
+                <Tooltip 
+                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                  formatter={(value) => [value, '新增用户']}
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="newUsers" 
+                  stroke="#667eea" 
+                  strokeWidth={3}
+                  fill="url(#colorUsers)" 
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
+
+        {/* C2C交易趋势 */}
+        <Col xs={24} lg={12}>
+          <Card 
+            title={<span style={{ fontSize: 16, fontWeight: 600 }}>💱 C2C交易趋势</span>}
+            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+          >
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={trends}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="#999" />
+                <YAxis tick={{ fontSize: 12 }} stroke="#999" />
+                <Tooltip 
+                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                />
+                <Bar dataKey="c2cVolume" name="交易量(GPU)" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* 质押趋势 + 分布 */}
+      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+        <Col xs={24} lg={16}>
+          <Card 
+            title={<span style={{ fontSize: 16, fontWeight: 600 }}>💰 质押趋势</span>}
+            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+          >
+            <ResponsiveContainer width="100%" height={280}>
+              <LineChart data={trends}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="#999" />
+                <YAxis tick={{ fontSize: 12 }} stroke="#999" />
+                <Tooltip 
+                  contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="stakeAmount" 
+                  name="质押金额(GPU)"
+                  stroke="#52c41a" 
+                  strokeWidth={3}
+                  dot={{ fill: '#52c41a', strokeWidth: 2, r: 4 }}
+                  activeDot={{ r: 6 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </Card>
+        </Col>
+
+        {/* 质押分布饼图 */}
+        <Col xs={24} lg={8}>
+          <Card 
+            title={<span style={{ fontSize: 16, fontWeight: 600 }}>🥧 质押分布</span>}
+            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+          >
+            {pieData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={90}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    formatter={(value, name, props) => [`${value} GPU (${props.payload.percent}%)`, name]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div style={{ textAlign: 'center', color: '#999', padding: '80px 0' }}>
+                暂无质押数据
+              </div>
+            )}
+            {/* 图例 */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 16, marginTop: 8 }}>
+              {pieData.map((item, index) => (
+                <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ 
+                    width: 12, 
+                    height: 12, 
+                    borderRadius: 3, 
+                    background: COLORS[index % COLORS.length] 
+                  }} />
+                  <span style={{ fontSize: 12, color: '#666' }}>{item.name}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* 最近数据表格 */}
+      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} lg={12}>
           <Card 
             title={<span style={{ fontSize: 16, fontWeight: 600 }}>👥 最近注册用户</span>}
-            style={{ borderRadius: 12 }}
+            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
           >
             <Table
               columns={userColumns}
@@ -165,8 +400,8 @@ export default function Dashboard() {
         </Col>
         <Col xs={24} lg={12}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>💱 最近C2C订单</span>}
-            style={{ borderRadius: 12 }}
+            title={<span style={{ fontSize: 16, fontWeight: 600 }}>📋 最近C2C订单</span>}
+            style={{ borderRadius: 16, border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
           >
             <Table
               columns={orderColumns}
@@ -180,120 +415,50 @@ export default function Dashboard() {
         </Col>
       </Row>
 
-      <Row gutter={[16, 16]} style={{ marginTop: 24 }}>
-        <Col xs={24} lg={8}>
+      {/* 其他指标 */}
+      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+        <Col xs={12} sm={6}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>📈 质押分布</span>}
-            style={{ borderRadius: 12 }}
+            style={{ borderRadius: 12, textAlign: 'center', border: 'none' }}
+            bodyStyle={{ padding: 20 }}
           >
-            <div style={{ padding: 20 }}>
-              {stats.stakeDistribution && stats.stakeDistribution.length > 0 ? (
-                stats.stakeDistribution.map((item, index) => {
-                  const colors = ['#F59E0B', '#1890ff', '#52c41a', '#722ed1', '#eb2f96'];
-                  return (
-                    <div key={index} style={{ marginBottom: 16 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <span>{item.name}</span>
-                        <span style={{ fontWeight: 'bold' }}>{item.percent}% ({item.amount.toFixed(2)} GPU)</span>
-                      </div>
-                      <Progress percent={item.percent} strokeColor={colors[index % colors.length]} showInfo={false} />
-                    </div>
-                  );
-                })
-              ) : (
-                <div style={{ textAlign: 'center', color: '#999', padding: '20px 0' }}>
-                  暂无质押数据
-                </div>
-              )}
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#722ed1' }}>
+              {stats.totalWallets || 0}
             </div>
+            <div style={{ color: '#666', marginTop: 4 }}>钱包总量</div>
           </Card>
         </Col>
-        <Col xs={24} lg={8}>
+        <Col xs={12} sm={6}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>🏷️ 代币价格</span>}
-            style={{ borderRadius: 12 }}
+            style={{ borderRadius: 12, textAlign: 'center', border: 'none' }}
+            bodyStyle={{ padding: 20 }}
           >
-            <div style={{ padding: 20 }}>
-              {[
-                { symbol: 'BTC', price: '$98,543.21', change: '+2.34%', up: true },
-                { symbol: 'ETH', price: '$3,456.78', change: '+1.56%', up: true },
-                { symbol: 'USDT', price: '$1.00', change: '0.00%', up: false },
-                { symbol: 'BNB', price: '$612.34', change: '-0.45%', up: false },
-              ].map((token, index) => (
-                <div 
-                  key={index} 
-                  style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    alignItems: 'center',
-                    padding: '12px 0',
-                    borderBottom: index < 3 ? '1px solid #f0f0f0' : 'none'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span style={{ 
-                      width: 40, 
-                      height: 40, 
-                      borderRadius: '50%', 
-                      background: '#f0f0f0',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 'bold',
-                      color: '#666'
-                    }}>
-                      {token.symbol.slice(0, 2)}
-                    </span>
-                    <span style={{ fontWeight: 'bold' }}>{token.symbol}</span>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontWeight: 'bold' }}>{token.price}</div>
-                    <div style={{ 
-                      fontSize: 12, 
-                      color: token.up ? '#52c41a' : '#ff4d4f',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'flex-end',
-                      gap: 4
-                    }}>
-                      {token.up ? <RiseOutlined /> : <FallOutlined />}
-                      {token.change}
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#13c2c2' }}>
+              {stats.totalAssets ? parseFloat(stats.totalAssets).toFixed(2) : 0}
             </div>
+            <div style={{ color: '#666', marginTop: 4 }}>总资产(USDT)</div>
           </Card>
         </Col>
-        <Col xs={24} lg={8}>
+        <Col xs={12} sm={6}>
           <Card 
-            title={<span style={{ fontSize: 16, fontWeight: 600 }}>⏰ 系统状态</span>}
-            style={{ borderRadius: 12 }}
+            style={{ borderRadius: 12, textAlign: 'center', border: 'none' }}
+            bodyStyle={{ padding: 20 }}
           >
-            <div style={{ padding: 20 }}>
-              {[
-                { name: 'API服务', status: 'online', color: 'green' },
-                { name: '数据库连接', status: 'online', color: 'green' },
-                { name: 'Redis缓存', status: 'online', color: 'green' },
-                { name: '区块链节点', status: 'online', color: 'green' },
-              ].map((item, index) => (
-                <div 
-                  key={index} 
-                  style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    alignItems: 'center',
-                    padding: '12px 0',
-                    borderBottom: index < 3 ? '1px solid #f0f0f0' : 'none'
-                  }}
-                >
-                  <span>{item.name}</span>
-                  <Tag color={item.color}>
-                    {item.status === 'online' ? '在线' : '离线'}
-                  </Tag>
-                </div>
-              ))}
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#fa8c16' }}>
+              {stats.pendingKYC || 0}
             </div>
+            <div style={{ color: '#666', marginTop: 4 }}>待审KYC</div>
+          </Card>
+        </Col>
+        <Col xs={12} sm={6}>
+          <Card 
+            style={{ borderRadius: 12, textAlign: 'center', border: 'none' }}
+            bodyStyle={{ padding: 20 }}
+          >
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#2f54eb' }}>
+              {stats.referrals || 0}
+            </div>
+            <div style={{ color: '#666', marginTop: 4 }}>推广人数</div>
           </Card>
         </Col>
       </Row>

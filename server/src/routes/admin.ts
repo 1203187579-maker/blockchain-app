@@ -564,6 +564,107 @@ router.get('/stats', async (req: Request, res: Response) => {
   }
 });
 
+// 获取趋势数据（用于图表）
+router.get('/trends', async (req: Request, res: Response) => {
+  try {
+    const client = getSupabaseClient();
+    const days = Number(req.query.days) || 7;
+    
+    // 生成日期范围
+    const dateRange: string[] = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      dateRange.push(date.toISOString().split('T')[0]);
+    }
+
+    // 用户注册趋势
+    const { data: userTrends } = await client
+      .from('users')
+      .select('created_at')
+      .gte('created_at', dateRange[0]);
+
+    const usersByDate: Record<string, number> = {};
+    dateRange.forEach(d => usersByDate[d] = 0);
+    (userTrends || []).forEach((u: any) => {
+      const date = u.created_at?.split('T')[0];
+      if (date && usersByDate.hasOwnProperty(date)) {
+        usersByDate[date]++;
+      }
+    });
+
+    // 质押趋势
+    const { data: stakeTrends } = await client
+      .from('stake_records')
+      .select('amount, created_at')
+      .eq('status', 'active')
+      .gte('created_at', dateRange[0]);
+
+    const stakeByDate: Record<string, number> = {};
+    dateRange.forEach(d => stakeByDate[d] = 0);
+    (stakeTrends || []).forEach((s: any) => {
+      const date = s.created_at?.split('T')[0];
+      if (date && stakeByDate.hasOwnProperty(date)) {
+        stakeByDate[date] += parseFloat(s.amount || '0');
+      }
+    });
+
+    // C2C交易趋势
+    const { data: c2cTrends } = await client
+      .from('c2c_orders')
+      .select('amount, created_at, status')
+      .gte('created_at', dateRange[0]);
+
+    const c2cByDate: Record<string, { count: number; volume: number }> = {};
+    dateRange.forEach(d => c2cByDate[d] = { count: 0, volume: 0 });
+    (c2cTrends || []).forEach((o: any) => {
+      const date = o.created_at?.split('T')[0];
+      if (date && c2cByDate.hasOwnProperty(date)) {
+        c2cByDate[date].count++;
+        c2cByDate[date].volume += parseFloat(o.amount || '0');
+      }
+    });
+
+    // 组装趋势数据
+    const trends = dateRange.map(date => ({
+      date,
+      label: new Date(date).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }),
+      newUsers: usersByDate[date] || 0,
+      stakeAmount: parseFloat((stakeByDate[date] || 0).toFixed(2)),
+      c2cCount: c2cByDate[date]?.count || 0,
+      c2cVolume: parseFloat((c2cByDate[date]?.volume || 0).toFixed(2)),
+    }));
+
+    // 计算环比变化
+    const calcChange = (arr: number[]) => {
+      if (arr.length < 2) return 0;
+      const current = arr[arr.length - 1];
+      const previous = arr[arr.length - 2];
+      if (previous === 0) return current > 0 ? 100 : 0;
+      return parseFloat((((current - previous) / previous) * 100).toFixed(1));
+    };
+
+    const userChange = calcChange(trends.map(t => t.newUsers));
+    const stakeChange = calcChange(trends.map(t => t.stakeAmount));
+    const c2cChange = calcChange(trends.map(t => t.c2cVolume));
+
+    res.json({
+      success: true,
+      data: {
+        trends,
+        changes: {
+          users: userChange,
+          stake: stakeChange,
+          c2c: c2cChange,
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch trends:', error);
+    res.status(500).json({ success: false, message: '获取趋势数据失败' });
+  }
+});
+
 // 用户管理 - 获取列表
 router.get('/users', async (req: Request, res: Response) => {
   try {

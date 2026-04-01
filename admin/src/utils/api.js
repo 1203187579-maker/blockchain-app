@@ -105,6 +105,7 @@ export const deleteLevelConfig = (id) =>
 export const getSystemConfig = () => api.get('/admin/config');
 export const updateSystemConfig = (key, value) => 
   api.put('/admin/config/' + key, { value });
+export const getDashboardTrends = (days = 7) => api.get('/admin/trends', { params: { days } });
 
 // 代币价格
 export const getTokenPrices = () => api.get('/admin/prices');
