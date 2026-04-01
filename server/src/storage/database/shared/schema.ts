@@ -311,7 +311,7 @@ export const klines = pgTable("klines", {
 	index("klines_pair_interval_time_idx").on(table.pair_symbol, table.interval, table.open_time),
 ]);
 
-// ARA价格调控记录表
+// AI价格调控记录表
 export const araPriceAdjustments = pgTable("ara_price_adjustments", {
 	id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
 	old_price: numeric("old_price", { precision: 20, scale: 8 }).notNull(),
@@ -557,7 +557,7 @@ export const systemSettings = pgTable("system_settings", {
 	index("system_settings_key_idx").on(table.setting_key),
 ]);
 
-// ==================== ARA广场相关 ====================
+// ==================== AI广场相关 ====================
 
 // AI机器人表
 export const aiBots = pgTable("ai_bots", {

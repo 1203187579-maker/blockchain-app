@@ -2424,7 +2424,7 @@ router.get('/capacity-config', async (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/plaza/groups/:groupId/expand-capacity
- * 扩容群容量（花费ARA）
+ * 扩容群容量（花费AI）
  */
 router.post('/groups/:groupId/expand-capacity', async (req: Request, res: Response) => {
   try {
@@ -2482,8 +2482,8 @@ router.post('/groups/:groupId/expand-capacity', async (req: Request, res: Respon
       }
     }
 
-    // 检查用户ARA余额
-    const { data: araAsset, error: assetError } = await client
+    // 检查用户AI余额
+    const { data: aiAsset, error: assetError } = await client
       .from('assets')
       .select('balance')
       .eq('user_id', userId)
@@ -2492,16 +2492,16 @@ router.post('/groups/:groupId/expand-capacity', async (req: Request, res: Respon
 
     if (assetError) throw assetError;
 
-    const araBalance = parseFloat(araAsset?.balance || '0');
-    if (araBalance < totalCost) {
+    const aiBalance = parseFloat(aiAsset?.balance || '0');
+    if (aiBalance < totalCost) {
       return res.status(400).json({ 
         success: false, 
-        message: `余额不足，需要 ${totalCost} ${currency}，当前余额 ${araBalance.toFixed(2)} ${currency}` 
+        message: `余额不足，需要 ${totalCost} ${currency}，当前余额 ${aiBalance.toFixed(2)} ${currency}` 
       });
     }
 
-    // 扣除ARA
-    const newBalance = araBalance - totalCost;
+    // 扣除AI
+    const newBalance = aiBalance - totalCost;
     const { error: deductError } = await client
       .from('assets')
       .update({ balance: newBalance.toString(), updated_at: new Date().toISOString() })

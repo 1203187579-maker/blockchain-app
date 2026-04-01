@@ -1129,7 +1129,7 @@ router.get('/assets', async (req: Request, res: Response) => {
       walletAddress: string;
       username: string;
       usdtBalance: number;
-      araBalance: number;
+      aiBalance: number;
       btcBalance: number;
       ethBalance: number;
       bnbBalance: number;
@@ -1148,7 +1148,7 @@ router.get('/assets', async (req: Request, res: Response) => {
           walletAddress: walletMap.get(userId) || '-',
           username: asset.users?.nickname || '-',
           usdtBalance: 0,
-          araBalance: 0,
+          aiBalance: 0,
           btcBalance: 0,
           ethBalance: 0,
           bnbBalance: 0,
@@ -1161,7 +1161,7 @@ router.get('/assets', async (req: Request, res: Response) => {
       
       // 按代币类型累加
       if (symbol === 'USDT') userAsset.usdtBalance += balance;
-      else if (symbol === 'AI') userAsset.araBalance += balance;
+      else if (symbol === 'AI') userAsset.aiBalance += balance;
       else if (symbol === 'BTC') userAsset.btcBalance += balance;
       else if (symbol === 'ETH') userAsset.ethBalance += balance;
       else if (symbol === 'BNB') userAsset.bnbBalance += balance;
@@ -2736,7 +2736,7 @@ router.get('/chat-groups/stats', async (req: Request, res: Response) => {
       .from('capacity_expand_logs')
       .select('cost');
     const totalExpandCount = (expandData || []).length;
-    const totalAraSpent = (expandData || []).reduce((sum: number, e: any) => sum + parseFloat(e.cost || '0'), 0);
+    const totalAiSpent = (expandData || []).reduce((sum: number, e: any) => sum + parseFloat(e.cost || '0'), 0);
 
     // 今日新建群数
     const today = new Date();
@@ -2752,7 +2752,7 @@ router.get('/chat-groups/stats', async (req: Request, res: Response) => {
         totalGroups: totalGroups || 0,
         totalMembers: uniqueMembers,
         totalExpandCount,
-        totalAiSpent: totalAraSpent.toFixed(2),
+        totalAiSpent: totalAiSpent.toFixed(2),
         todayGroups: todayGroups || 0,
       },
     });
@@ -3798,7 +3798,7 @@ router.post('/bot-trading/execute', async (req: Request, res: Response) => {
 
       // 给机器人充足的测试资金
       await client.from('assets').insert([
-        { id: `bot_ara_${Date.now()}`, user_id: botUserId, token_symbol: 'AI', balance: 1000000 },
+        { id: `bot_ai_${Date.now()}`, user_id: botUserId, token_symbol: 'AI', balance: 1000000 },
         { id: `bot_usdt_${Date.now() + 1}`, user_id: botUserId, token_symbol: 'USDT', balance: 1000000 },
       ]);
     }
