@@ -21,10 +21,10 @@ export default function Prices() {
   const [form] = Form.useForm();
 
   // AI价格管理
-  const [araPrice, setAraPrice] = useState(null);
-  const [araHistory, setAraHistory] = useState([]);
-  const [araForm] = Form.useForm();
-  const [araModalVisible, setAraModalVisible] = useState(false);
+  const [aiPrice, setAiPrice] = useState(null);
+  const [aiHistory, setAiHistory] = useState([]);
+  const [aiForm] = Form.useForm();
+  const [aiModalVisible, setAiModalVisible] = useState(false);
 
   // K线生成
   const [klineForm] = Form.useForm();
@@ -51,8 +51,8 @@ export default function Prices() {
       
       if (pricesRes && pricesRes.data) {
         setPrices(pricesRes.data);
-        const ara = pricesRes.data.find(p => p.symbol === 'AI');
-        setAraPrice(ara);
+        const ai = pricesRes.data.find(p => p.symbol === 'AI');
+        setAiPrice(ai);
       } else {
         setPrices([]);
       }
@@ -67,12 +67,12 @@ export default function Prices() {
       
       // 获取AI价格历史
       try {
-        const historyRes = await api.getAraPriceHistory(20);
+        const historyRes = await api.getAiPriceHistory(20);
         if (historyRes && historyRes.data) {
-          setAraHistory(historyRes.data);
+          setAiHistory(historyRes.data);
         }
       } catch (err) {
-        console.log('ARA历史加载失败:', err);
+        console.log('AI历史加载失败:', err);
       }
     } catch (err) {
       console.error('Failed to fetch prices:', err);
@@ -103,13 +103,13 @@ export default function Prices() {
   };
 
   // AI价格调整
-  const handleAraPriceSubmit = async (values) => {
+  const handleAiPriceSubmit = async (values) => {
     try {
-      const res = await api.updateAraPrice(values.price, values.reason, 'manual');
+      const res = await api.updateAiPrice(values.price, values.reason, 'manual');
       if (res && res.success) {
         message.success(`AI价格已更新: $${res.data.newPrice}`);
-        setAraModalVisible(false);
-        araForm.resetFields();
+        setAiModalVisible(false);
+        aiForm.resetFields();
         fetchData();
       }
     } catch (err) {
@@ -257,7 +257,7 @@ export default function Prices() {
     },
   ];
 
-  // ARA历史表格列
+  // AI历史表格列
   const historyColumns = [
     {
       title: '时间',
@@ -377,20 +377,20 @@ export default function Prices() {
           </Card>
         </TabPane>
 
-        <TabPane tab="AI价格调控" key="ara">
+        <TabPane tab="AI价格调控" key="ai">
           <Card style={{ borderRadius: 12, marginBottom: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <Text type="secondary">当前AI价格</Text>
                 <Title level={2} style={{ color: '#F59E0B', margin: 0 }}>
-                  ${araPrice?.price || '0.00'}
+                  ${aiPrice?.price || '0.00'}
                 </Title>
               </div>
               <Button
                 type="primary"
                 icon={<EditOutlined />}
                 style={{ background: '#F59E0B', borderColor: '#F59E0B' }}
-                onClick={() => setAraModalVisible(true)}
+                onClick={() => setAiModalVisible(true)}
               >
                 调整价格
               </Button>
@@ -400,7 +400,7 @@ export default function Prices() {
           <Card title={<><HistoryOutlined /> 价格调整历史</>} style={{ borderRadius: 12 }}>
             <Table
               columns={historyColumns}
-              dataSource={araHistory}
+              dataSource={aiHistory}
               rowKey="id"
               pagination={{ pageSize: 10 }}
               locale={{ emptyText: '暂无调整记录' }}
@@ -503,13 +503,13 @@ export default function Prices() {
       {/* AI价格调整弹窗 */}
       <Modal
         title="🎯 AI价格调整"
-        open={araModalVisible}
-        onCancel={() => setAraModalVisible(false)}
+        open={aiModalVisible}
+        onCancel={() => setAiModalVisible(false)}
         footer={null}
       >
-        <Form form={araForm} onFinish={handleAraPriceSubmit} layout="vertical">
+        <Form form={aiForm} onFinish={handleAiPriceSubmit} layout="vertical">
           <Form.Item label="当前价格">
-            <Input value={`$${araPrice?.price || '0.00'}`} disabled />
+            <Input value={`$${aiPrice?.price || '0.00'}`} disabled />
           </Form.Item>
           <Form.Item name="price" label="新价格($)" rules={[{ required: true }]}>
             <InputNumber style={{ width: '100%' }} min={0} precision={8} />
@@ -519,7 +519,7 @@ export default function Prices() {
           </Form.Item>
           <Form.Item>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
-              <Button onClick={() => setAraModalVisible(false)}>取消</Button>
+              <Button onClick={() => setAiModalVisible(false)}>取消</Button>
               <Button type="primary" htmlType="submit" style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
                 确认调整
               </Button>

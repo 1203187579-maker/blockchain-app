@@ -103,14 +103,11 @@ export const getTokenPrices = () => api.get('/admin/prices');
 export const updateTokenPrice = (symbol, data) => 
   api.put('/admin/prices/' + symbol, data);
 
-// 行情管理
-export const getMarketPairs = () => api.get('/market/pairs');
-export const getKlineData = (pairSymbol, interval = '1h', limit = 100) => 
-  api.get(`/market/klines/${pairSymbol}?interval=${interval}&limit=${limit}`);
-export const updateAraPrice = (price, reason, adjustmentType = 'manual') => 
-  api.post('/market/ara/price', { price, reason, adjustmentType });
-export const getAraPriceHistory = (limit = 50, offset = 0) => 
-  api.get(`/market/ara/history?limit=${limit}&offset=${offset}`);
+// AI价格管理
+export const updateAiPrice = (price, reason, adjustmentType = 'manual') => 
+  api.post('/market/ai/price', { price, reason, adjustmentType });
+export const getAiPriceHistory = (limit = 50, offset = 0) => 
+  api.get(`/market/ai/history?limit=${limit}&offset=${offset}`);
 export const generateKlineData = (pairSymbol, interval, count, basePrice) => 
   api.post('/market/klines/generate', { pairSymbol, interval, count, basePrice });
 

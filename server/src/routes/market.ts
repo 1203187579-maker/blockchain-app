@@ -199,11 +199,11 @@ router.get('/klines/:pairSymbol', async (req: Request, res: Response) => {
 // ==================== ARA价格管理接口 ====================
 
 /**
- * 更新ARA价格 (管理后台)
- * POST /api/v1/market/ara/price
+ * 更新AI价格 (管理后台)
+ * POST /api/v1/market/ai/price
  * Body: price, reason, adjustmentType
  */
-router.post('/ara/price', async (req: Request, res: Response) => {
+router.post('/ai/price', async (req: Request, res: Response) => {
   try {
     const { price, reason, adjustmentType = 'manual' } = req.body;
 
@@ -269,17 +269,17 @@ router.post('/ara/price', async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error('更新ARA价格失败:', error);
+    console.error('更新AI价格失败:', error);
     res.status(500).json({ success: false, error: '更新价格失败' });
   }
 });
 
 /**
- * 获取ARA价格调整历史
- * GET /api/v1/market/ara/history
+ * 获取AI价格调整历史
+ * GET /api/v1/market/ai/history
  * Query: limit, offset
  */
-router.get('/ara/history', async (req: Request, res: Response) => {
+router.get('/ai/history', async (req: Request, res: Response) => {
   try {
     const { limit = '50', offset = '0' } = req.query;
     const client = getSupabaseClient();
