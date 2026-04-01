@@ -14,17 +14,16 @@ export default function TabLayout() {
     <Tabs screenOptions={{
       headerShown: false,
       tabBarStyle: {
-        backgroundColor: 'transparent',
-        borderTopWidth: 0,
+        backgroundColor: '#000000',
+        borderTopWidth: 1,
+        borderTopColor: '#F59E0B',
         height: Platform.OS === 'web' ? 60 : 50 + insets.bottom,
         paddingBottom: Platform.OS === 'web' ? 0 : insets.bottom,
-        // Web端使用absolute定位防止超出边界，移动端保持默认
-        ...(Platform.OS === 'web' ? {
-          position: 'absolute' as const,
-          left: 0,
-          right: 0,
-          bottom: 0,
-        } : {}),
+        marginHorizontal: Platform.OS === 'web' ? 8 : 0,
+        borderRadius: Platform.OS === 'web' ? 16 : 0,
+        borderWidth: Platform.OS === 'web' ? 1 : 0,
+        borderColor: '#F59E0B',
+        borderBottomWidth: Platform.OS === 'web' ? 1 : 0,
       },
       tabBarActiveTintColor: '#F59E0B',
       tabBarInactiveTintColor: '#6B7280',
