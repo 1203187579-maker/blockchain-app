@@ -259,6 +259,7 @@ export default function Staking() {
           {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : '-'}
         </span>
       )
+    },
     { 
       title: '质押金额', 
       dataIndex: 'amount',
