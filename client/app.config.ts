@@ -67,6 +67,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           "microphonePermission": "Allow app to access microphone",
           "recordAudioAndroid": true
         }
+      ],
+      [
+        "expo-updates",
+        {
+          "username": "anonymous"
+        }
       ]
     ],
     "experiments": {
