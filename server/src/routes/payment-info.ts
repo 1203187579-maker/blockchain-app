@@ -61,9 +61,14 @@ router.get('/', async (req: Request, res: Response) => {
     const enabledPaymentTypes: string[] = [];
     paymentConfigs?.forEach(c => {
       if (c.config_value === 'true') {
-        // payment_alipay_enabled -> alipay
-        const type = c.config_key.replace('payment_', '').replace('_enabled', '');
-        enabledPaymentTypes.push(type);
+        // payment_alipay_enabled -> alipay, payment_wechat_enabled -> wechat, payment_usdt_enabled -> usdt_bsc
+        if (c.config_key === 'payment_alipay_enabled') {
+          enabledPaymentTypes.push('alipay');
+        } else if (c.config_key === 'payment_wechat_enabled') {
+          enabledPaymentTypes.push('wechat');
+        } else if (c.config_key === 'payment_usdt_enabled') {
+          enabledPaymentTypes.push('usdt_bsc');
+        }
       }
     });
 
