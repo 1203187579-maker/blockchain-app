@@ -2617,7 +2617,7 @@ router.get('/chat-groups/:id/expand-logs', async (req: Request, res: Response) =
       userId: l.user_id,
       user: userMap[l.user_id],
       expandCount: l.amount,
-      araCost: l.cost,
+      aiCost: l.cost,
       currency: l.currency,
       createdAt: l.created_at,
     }));
@@ -2694,7 +2694,7 @@ router.get('/expand-logs', async (req: Request, res: Response) => {
       userId: l.user_id,
       user: userMap[l.user_id],
       expandCount: l.amount,
-      araCost: l.cost,
+      aiCost: l.cost,
       currency: l.currency,
       createdAt: l.created_at,
     }));
@@ -2752,7 +2752,7 @@ router.get('/chat-groups/stats', async (req: Request, res: Response) => {
         totalGroups: totalGroups || 0,
         totalMembers: uniqueMembers,
         totalExpandCount,
-        totalAraSpent: totalAraSpent.toFixed(2),
+        totalAiSpent: totalAraSpent.toFixed(2),
         todayGroups: todayGroups || 0,
       },
     });

@@ -44,7 +44,7 @@ export default function ChatGroups() {
     totalGroups: 0,
     totalMembers: 0,
     totalExpandCount: 0,
-    totalAraSpent: '0.00',
+    totalAiSpent: '0.00',
     todayGroups: 0,
   });
 
@@ -295,8 +295,8 @@ export default function ChatGroups() {
     },
     {
       title: '消耗AI',
-      dataIndex: 'araCost',
-      key: 'araCost',
+      dataIndex: 'aiCost',
+      key: 'aiCost',
       width: 120,
       render: (val) => (
         <Space>
@@ -352,7 +352,7 @@ export default function ChatGroups() {
           <Card>
             <Statistic 
               title="扩容总花费" 
-              value={stats.totalAraSpent} 
+              value={stats.totalAiSpent} 
               suffix="AI"
               prefix={<DollarOutlined style={{ color: '#722ed1' }} />}
               valueStyle={{ color: '#722ed1' }}
