@@ -99,19 +99,17 @@ export default function Users() {
     setDisableLoading(true);
     try {
       if (disableMode === 'disable') {
-        // 禁用：更新状态和禁用功能列表
+        // 只禁用选中的功能，不改变账号激活状态
         await api.updateUser(disableUser.id, { 
-          status: 'disabled',
           disabledFeatures: selectedFeatures 
         });
-        message.success('用户已禁用');
+        message.success('已禁用选中的功能');
       } else {
-        // 启用：恢复状态并清空禁用功能
+        // 启用：清空禁用功能列表
         await api.updateUser(disableUser.id, { 
-          status: 'active',
           disabledFeatures: [] 
         });
-        message.success('用户已启用');
+        message.success('已恢复所有功能');
       }
       setDisableVisible(false);
       fetchUsers();
