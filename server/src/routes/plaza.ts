@@ -4,6 +4,7 @@ import multer from 'multer';
 import { getSupabaseClient } from '../storage/database/supabase-client';
 import { S3Storage } from 'coze-coding-dev-sdk';
 import { LLMClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
+import { checkFeatureDisabled } from '../utils';
 
 const router = Router();
 
@@ -40,6 +41,36 @@ async function getUserId(req: Request): Promise<string | null> {
     .maybeSingle();
 
   return session?.user_id || null;
+}
+
+// 辅助函数：获取用户信息（包含功能禁用检查）
+async function getUserWithFeatureCheck(req: Request, feature: 'plaza' | 'referral' | 'kyc' | 'asset' | 'wallet'): Promise<{ userId: string; user: any } | { error: { status: number; message: string } }> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return { error: { status: 401, message: '未授权' } };
+  }
+
+  const token = authHeader.substring(7);
+  const client = getSupabaseClient();
+
+  const { data: session } = await client
+    .from('user_sessions')
+    .select('user_id, users(is_active, disabled_features)')
+    .eq('token', token)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (!session) {
+    return { error: { status: 401, message: '无效的 token' } };
+  }
+
+  const user = session.users as any;
+  const featureCheck = checkFeatureDisabled(user, feature);
+  if (featureCheck.disabled) {
+    return { error: { status: 403, message: featureCheck.message! } };
+  }
+
+  return { userId: session.user_id, user };
 }
 
 // 辅助函数：标准化用户ID格式（UUID带连字符）
@@ -179,10 +210,11 @@ router.get('/my-groups', async (req: Request, res: Response) => {
  */
 router.post('/groups', async (req: Request, res: Response) => {
   try {
-    const userId = await getUserId(req);
-    if (!userId) {
-      return res.status(401).json({ success: false, message: '未授权' });
+    const userCheck = await getUserWithFeatureCheck(req, 'plaza');
+    if ('error' in userCheck) {
+      return res.status(userCheck.error.status).json({ success: false, message: userCheck.error.message });
     }
+    const { userId } = userCheck;
 
     const { name, description, avatarUrl, isPublic = true, settings } = req.body;
     if (!name) {
@@ -798,10 +830,11 @@ router.get('/groups/:groupId/messages', async (req: Request, res: Response) => {
  */
 router.post('/groups/:groupId/messages', async (req: Request, res: Response) => {
   try {
-    const userId = await getUserId(req);
-    if (!userId) {
-      return res.status(401).json({ success: false, message: '未授权' });
+    const userCheck = await getUserWithFeatureCheck(req, 'plaza');
+    if ('error' in userCheck) {
+      return res.status(userCheck.error.status).json({ success: false, message: userCheck.error.message });
     }
+    const { userId } = userCheck;
 
     const groupIdParam = req.params.groupId;
     const groupId: string = Array.isArray(groupIdParam) ? groupIdParam[0] : (groupIdParam || '');

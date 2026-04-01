@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { getSupabaseClient } from '../storage/database/supabase-client';
-import { successResponse, errorResponse, generateId } from '../utils';
+import { successResponse, errorResponse, generateId, checkFeatureDisabled } from '../utils';
 import {
   addSubscriber,
   removeSubscriber,
@@ -18,9 +18,9 @@ const router = Router();
 startHeartbeatCheck();
 
 /**
- * 验证用户并返回用户ID
+ * 验证用户并返回用户ID和用户信息
  */
-async function verifyUser(authHeader: string | undefined): Promise<string | null> {
+async function verifyUser(authHeader: string | undefined): Promise<{ userId: string; user: any } | null> {
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return null;
   }
@@ -30,12 +30,14 @@ async function verifyUser(authHeader: string | undefined): Promise<string | null
 
   const { data: session } = await client
     .from('user_sessions')
-    .select('user_id')
+    .select('user_id, users(is_active, disabled_features)')
     .eq('token', token)
     .eq('is_active', true)
     .maybeSingle();
 
-  return session?.user_id || null;
+  if (!session) return null;
+  
+  return { userId: session.user_id, user: session.users };
 }
 
 /**
@@ -312,9 +314,17 @@ async function matchOrder(
  */
 router.post('/order', async (req: Request, res: Response) => {
   try {
-    const userId = await verifyUser(req.headers.authorization);
-    if (!userId) {
+    const userResult = await verifyUser(req.headers.authorization);
+    if (!userResult) {
       return res.status(401).json(errorResponse('未授权访问'));
+    }
+    
+    const { userId, user } = userResult;
+    
+    // 检查资产功能是否被禁用
+    const featureCheck = checkFeatureDisabled(user, 'asset');
+    if (featureCheck.disabled) {
+      return res.status(403).json(errorResponse(featureCheck.message!));
     }
 
     const { orderType, baseCurrency, amount, price } = req.body;
@@ -452,9 +462,17 @@ router.post('/order', async (req: Request, res: Response) => {
  */
 router.delete('/order/:orderId', async (req: Request, res: Response) => {
   try {
-    const userId = await verifyUser(req.headers.authorization);
-    if (!userId) {
+    const userResult = await verifyUser(req.headers.authorization);
+    if (!userResult) {
       return res.status(401).json(errorResponse('未授权访问'));
+    }
+    
+    const { userId, user } = userResult;
+    
+    // 检查资产功能是否被禁用
+    const featureCheck = checkFeatureDisabled(user, 'asset');
+    if (featureCheck.disabled) {
+      return res.status(403).json(errorResponse(featureCheck.message!));
     }
 
     const { orderId } = req.params;

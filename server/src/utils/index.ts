@@ -153,3 +153,39 @@ export const auditLog = async (log: AuditLogInput) => {
     console.error('Audit log error:', error);
   }
 };
+
+// 功能禁用类型
+export type DisabledFeature = 'login' | 'api' | 'asset' | 'wallet' | 'plaza' | 'referral' | 'kyc';
+
+// 功能名称映射
+const FEATURE_NAMES: Record<DisabledFeature, string> = {
+  login: '登录',
+  api: 'API调用',
+  asset: '资产操作',
+  wallet: '钱包',
+  plaza: '社交广场',
+  referral: '推广收益',
+  kyc: 'KYC认证',
+};
+
+// 检查用户是否被禁用特定功能
+export const checkFeatureDisabled = (
+  user: { is_active?: boolean; disabled_features?: string[] },
+  feature: DisabledFeature
+): { disabled: boolean; message?: string } => {
+  // 检查用户是否被完全禁用
+  if (user.is_active === false) {
+    return { disabled: true, message: '账号已被禁用' };
+  }
+  
+  // 检查特定功能是否被禁用
+  const disabledFeatures = user.disabled_features || [];
+  if (disabledFeatures.includes(feature)) {
+    return { 
+      disabled: true, 
+      message: `${FEATURE_NAMES[feature]}功能已被禁用` 
+    };
+  }
+  
+  return { disabled: false };
+};

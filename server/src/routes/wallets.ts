@@ -6,6 +6,7 @@ import {
   successResponse, 
   errorResponse,
   hashPassword,
+  checkFeatureDisabled,
 } from '../utils';
 import {
   generateMnemonicPhrase,
@@ -43,16 +44,24 @@ router.post('/create', sensitiveLimiter, async (req: Request, res: Response) => 
       return res.status(400).json(errorResponse('支付密码至少6位'));
     }
 
-    // 验证会话
+    // 验证会话并获取用户信息
     const { data: session } = await client
       .from('user_sessions')
-      .select('user_id')
+      .select('user_id, users(is_active, disabled_features)')
       .eq('token', token)
       .eq('is_active', true)
       .maybeSingle();
 
     if (!session) {
       return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    const user = session.users as any;
+    
+    // 检查钱包功能是否被禁用
+    const featureCheck = checkFeatureDisabled(user, 'wallet');
+    if (featureCheck.disabled) {
+      return res.status(403).json(errorResponse(featureCheck.message!));
     }
 
     // 检查用户是否已有钱包

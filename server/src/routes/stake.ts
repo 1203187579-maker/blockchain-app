@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { getSupabaseClient } from '../storage/database/supabase-client';
-import { generateId, successResponse, errorResponse } from '../utils';
+import { generateId, successResponse, errorResponse, checkFeatureDisabled } from '../utils';
 
 const router = Router();
 
@@ -217,16 +217,24 @@ router.post('/create', async (req: Request, res: Response) => {
       return res.status(400).json(errorResponse('参数不完整'));
     }
 
-    // 验证会话
+    // 验证会话并获取用户信息
     const { data: session } = await client
       .from('user_sessions')
-      .select('user_id')
+      .select('user_id, users(is_active, disabled_features)')
       .eq('token', token)
       .eq('is_active', true)
       .maybeSingle();
 
     if (!session) {
       return res.status(401).json(errorResponse('无效的 token'));
+    }
+
+    const user = session.users as any;
+    
+    // 检查资产功能是否被禁用
+    const featureCheck = checkFeatureDisabled(user, 'asset');
+    if (featureCheck.disabled) {
+      return res.status(403).json(errorResponse(featureCheck.message!));
     }
 
     // 获取质押配置
