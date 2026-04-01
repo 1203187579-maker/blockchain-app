@@ -6,7 +6,6 @@ import {
   TextInput,
   ActivityIndicator,
   Image,
-  Alert,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -16,41 +15,18 @@ import { createFormDataFile } from '@/utils';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
 import { alert } from '@/utils/alert';
 
-// 支付类型配置（完整配置列表）
-const ALL_PAYMENT_TYPES_CONFIG = [
-  {
-    type: 'alipay',
-    label: '支付宝',
-    icon: 'alipay',
-    iconColor: '#1677FF',
-    bgColor: 'rgba(22, 119, 255, 0.1)',
-    placeholder: '请输入支付宝账号',
-    hint: '填写支付宝账号或手机号',
-  },
-  {
-    type: 'wechat',
-    label: '微信',
-    icon: 'weixin',
-    iconColor: '#07C160',
-    bgColor: 'rgba(7, 193, 96, 0.1)',
-    placeholder: '请输入微信号',
-    hint: '填写微信号或绑定手机号',
-  },
-  {
-    type: 'usdt_bsc',
-    label: 'USDT (BSC通道)',
-    icon: 'bitcoin-sign',
-    iconColor: '#F7931A',
-    bgColor: 'rgba(247, 147, 26, 0.1)',
-    placeholder: '请输入USDT钱包地址',
-    hint: 'BSC链(BEP20)收款地址',
-  },
+// 支付类型基础配置
+const PAYMENT_TYPES_BASE = [
+  { type: 'alipay', icon: 'alipay', iconColor: '#1677FF', bgColor: 'rgba(22, 119, 255, 0.1)' },
+  { type: 'wechat', icon: 'weixin', iconColor: '#07C160', bgColor: 'rgba(7, 193, 96, 0.1)' },
+  { type: 'usdt_bsc', icon: 'bitcoin-sign', iconColor: '#F7931A', bgColor: 'rgba(247, 147, 26, 0.1)' },
 ] as const;
 
 interface PaymentInfo {
@@ -67,6 +43,7 @@ interface PaymentInfo {
 
 export default function PaymentInfoScreen() {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useSafeRouter();
   const { user, isLoading: authLoading } = useAuth();
@@ -76,26 +53,52 @@ export default function PaymentInfoScreen() {
   const [paymentInfoList, setPaymentInfoList] = useState<PaymentInfo[]>([]);
   const [availablePaymentTypes, setAvailablePaymentTypes] = useState<string[]>(['alipay', 'wechat', 'usdt_bsc']);
   
-  // 邮箱状态
   const [email, setEmail] = useState('');
   const [emailSaving, setEmailSaving] = useState(false);
   const [emailEditing, setEmailEditing] = useState(false);
   
-  // 编辑状态
   const [editingType, setEditingType] = useState<string | null>(null);
   const [accountInfo, setAccountInfo] = useState('');
   const [accountName, setAccountName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [qrcodeUrl, setQrcodeUrl] = useState<string | null>(null);
 
-  // 检查登录状态
+  // 获取支付类型的标签
+  const getPaymentLabel = (type: string) => {
+    switch (type) {
+      case 'alipay': return t('paymentInfo.alipay');
+      case 'wechat': return t('paymentInfo.wechat');
+      case 'usdt_bsc': return t('paymentInfo.usdtBsc');
+      default: return type;
+    }
+  };
+
+  // 获取支付类型的占位符
+  const getPaymentPlaceholder = (type: string) => {
+    switch (type) {
+      case 'alipay': return t('paymentInfo.inputPlaceholder.alipay');
+      case 'wechat': return t('paymentInfo.inputPlaceholder.wechat');
+      case 'usdt_bsc': return t('paymentInfo.inputPlaceholder.usdtBsc');
+      default: return '';
+    }
+  };
+
+  // 获取支付类型的提示
+  const getPaymentHint = (type: string) => {
+    switch (type) {
+      case 'alipay': return t('paymentInfo.hint.alipay');
+      case 'wechat': return t('paymentInfo.hint.wechat');
+      case 'usdt_bsc': return t('paymentInfo.hint.usdtBsc');
+      default: return '';
+    }
+  };
+
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/login');
     }
   }, [authLoading, user]);
 
-  // 加载收款信息
   const loadPaymentInfo = useCallback(async () => {
     if (!user) return;
     
@@ -109,7 +112,6 @@ export default function PaymentInfoScreen() {
       if (data.success && data.data) {
         setPaymentInfoList(data.data.payment_info || []);
         setEmail(data.data.email || '');
-        // 设置可用的支付方式
         if (data.data.available_payment_types) {
           setAvailablePaymentTypes(data.data.available_payment_types);
         }
@@ -128,17 +130,15 @@ export default function PaymentInfoScreen() {
     }, [loadPaymentInfo])
   );
 
-  // 保存邮箱
   const handleSaveEmail = async () => {
     if (!email.trim()) {
-      alert('提示', '请输入邮箱地址');
+      alert(t('common.info'), t('paymentInfo.setEmail'));
       return;
     }
     
-    // 简单邮箱格式验证
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
-      alert('提示', '请输入有效的邮箱地址');
+      alert(t('common.info'), t('auth.invalidEmail'));
       return;
     }
     
@@ -157,21 +157,20 @@ export default function PaymentInfoScreen() {
       
       const data = await response.json();
       if (data.success) {
-        alert('成功', '邮箱保存成功，C2C订单通知将发送到此邮箱');
+        alert(t('common.success'), t('paymentInfo.saveSuccess'));
         setEmailEditing(false);
         loadPaymentInfo();
       } else {
-        alert('保存失败', data.error || '请稍后重试');
+        alert(t('paymentInfo.saveFailed'), data.error || t('common.networkError'));
       }
     } catch (error) {
       console.error('Save email error:', error);
-      alert('保存失败', '网络错误');
+      alert(t('paymentInfo.saveFailed'), t('common.networkError'));
     } finally {
       setEmailSaving(false);
     }
   };
 
-  // 开始编辑
   const startEdit = (type: string) => {
     const existing = paymentInfoList.find(p => p.payment_type === type);
     setEditingType(type);
@@ -181,7 +180,6 @@ export default function PaymentInfoScreen() {
     setQrcodeUrl(existing?.qrcode_url || null);
   };
 
-  // 取消编辑
   const cancelEdit = () => {
     setEditingType(null);
     setAccountInfo('');
@@ -190,7 +188,6 @@ export default function PaymentInfoScreen() {
     setQrcodeUrl(null);
   };
 
-  // 选择收款码图片
   const handlePickQRCode = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -199,7 +196,6 @@ export default function PaymentInfoScreen() {
     });
     
     if (!result.canceled && result.assets[0]) {
-      // 上传图片
       const uri = result.assets[0].uri;
       try {
         const formData = new FormData();
@@ -215,24 +211,23 @@ export default function PaymentInfoScreen() {
         if (data.success && data.url) {
           setQrcodeUrl(data.url);
         } else {
-          alert('上传失败', data.message || '请稍后重试');
+          alert(t('paymentInfo.saveFailed'), data.message || t('common.networkError'));
         }
       } catch (error) {
         console.error('Upload QR code error:', error);
-        alert('上传失败', '网络错误');
+        alert(t('paymentInfo.saveFailed'), t('common.networkError'));
       }
     }
   };
 
-  // 保存收款信息
   const handleSave = async (paymentType: string) => {
     if (!accountInfo.trim()) {
-      alert('提示', '请输入账号信息');
+      alert(t('common.info'), t('paymentInfo.accountInfo'));
       return;
     }
     
     if (!phoneNumber.trim()) {
-      alert('提示', '请输入手机号');
+      alert(t('common.info'), t('paymentInfo.phone'));
       return;
     }
     
@@ -240,7 +235,6 @@ export default function PaymentInfoScreen() {
       setSaving(true);
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = getBaseUrl();
-      console.log('[Payment Info] Saving to:', `${baseUrl}/api/v1/payment-info`);
       
       const response = await fetch(`${baseUrl}/api/v1/payment-info`, {
         method: 'PUT',
@@ -257,26 +251,23 @@ export default function PaymentInfoScreen() {
         }),
       });
       
-      console.log('[Payment Info] Response status:', response.status);
       const data = await response.json();
-      console.log('[Payment Info] Response data:', data);
       
       if (data.success) {
-        alert('成功', '保存成功');
+        alert(t('common.success'), t('paymentInfo.saveSuccess'));
         cancelEdit();
         loadPaymentInfo();
       } else {
-        alert('保存失败', data.error || data.message || '请稍后重试');
+        alert(t('paymentInfo.saveFailed'), data.error || data.message || t('common.networkError'));
       }
     } catch (error) {
       console.error('Save payment info error:', error);
-      alert('保存失败', '网络错误');
+      alert(t('paymentInfo.saveFailed'), t('common.networkError'));
     } finally {
       setSaving(false);
     }
   };
 
-  // 删除收款信息
   const handleDelete = async (paymentType: string) => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
@@ -288,15 +279,15 @@ export default function PaymentInfoScreen() {
       
       const data = await response.json();
       if (data.success) {
-        alert('成功', '删除成功');
+        alert(t('common.success'), t('paymentInfo.deleteSuccess'));
         cancelEdit();
         loadPaymentInfo();
       } else {
-        alert('删除失败', data.error || '请稍后重试');
+        alert(t('paymentInfo.deleteFailed'), data.error || t('common.networkError'));
       }
     } catch (error) {
       console.error('Delete payment info error:', error);
-      alert('删除失败', '网络错误');
+      alert(t('paymentInfo.deleteFailed'), t('common.networkError'));
     }
   };
 
@@ -323,14 +314,14 @@ export default function PaymentInfoScreen() {
         {/* Header */}
         <View style={styles.header}>
           <ThemedText variant="h2" style={styles.headerTitle}>
-            收款信息
+            {t('paymentInfo.title')}
           </ThemedText>
           <ThemedText variant="caption" style={styles.headerSubtitle}>
-            设置您的收款方式，买家付款时可见
+            {t('paymentInfo.subtitle')}
           </ThemedText>
         </View>
 
-        {/* 邮箱设置 - 重要通知 */}
+        {/* 邮箱设置 */}
         <View style={[styles.paymentCard, { borderLeftWidth: 4, borderLeftColor: '#F59E0B' }]}>
           <View style={styles.paymentHeader}>
             <View style={styles.paymentHeaderLeft}>
@@ -339,10 +330,10 @@ export default function PaymentInfoScreen() {
               </View>
               <View>
                 <ThemedText variant="smallMedium" style={styles.paymentTitle}>
-                  邮箱通知
+                  {t('paymentInfo.emailNotify')}
                 </ThemedText>
                 <ThemedText variant="tiny" style={{ color: '#F59E0B', marginTop: 2 }}>
-                  ⚠️ C2C订单通知必填
+                  ⚠️ {t('paymentInfo.emailRequired')}
                 </ThemedText>
               </View>
             </View>
@@ -350,7 +341,7 @@ export default function PaymentInfoScreen() {
               <View style={styles.paymentStatus}>
                 <FontAwesome6 name="check-circle" size={14} color="#22C55E" />
                 <ThemedText variant="caption" style={styles.paymentStatusText}>
-                  已绑定
+                  {t('paymentInfo.emailBound')}
                 </ThemedText>
               </View>
             )}
@@ -362,7 +353,7 @@ export default function PaymentInfoScreen() {
                 style={styles.input}
                 value={email}
                 onChangeText={setEmail}
-                placeholder="请输入邮箱地址"
+                placeholder={t('paymentInfo.setEmail')}
                 placeholderTextColor="#6B7280"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -377,7 +368,7 @@ export default function PaymentInfoScreen() {
                     <ActivityIndicator size="small" color="#000000" />
                   ) : (
                     <ThemedText variant="smallMedium" style={styles.saveBtnText}>
-                      保存
+                      {t('common.save')}
                     </ThemedText>
                   )}
                 </TouchableOpacity>
@@ -408,7 +399,7 @@ export default function PaymentInfoScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <FontAwesome6 name="exclamation-circle" size={14} color="#EF4444" />
                   <ThemedText variant="small" style={{ color: '#EF4444', marginLeft: 8 }}>
-                    未绑定，无法接收订单通知
+                    {t('paymentInfo.emailUnbound')}
                   </ThemedText>
                 </View>
               )}
@@ -417,8 +408,8 @@ export default function PaymentInfoScreen() {
           )}
         </View>
 
-        {/* Payment Types - 根据后台配置动态显示 */}
-        {ALL_PAYMENT_TYPES_CONFIG
+        {/* Payment Types */}
+        {PAYMENT_TYPES_BASE
           .filter(config => availablePaymentTypes.includes(config.type))
           .map((config) => {
           const existingInfo = paymentInfoList.find(p => p.payment_type === config.type);
@@ -438,14 +429,14 @@ export default function PaymentInfoScreen() {
                     <FontAwesome6 name={config.icon as any} size={18} color={config.iconColor} />
                   </View>
                   <ThemedText variant="smallMedium" style={styles.paymentTitle}>
-                    {config.label}
+                    {getPaymentLabel(config.type)}
                   </ThemedText>
                 </View>
                 {existingInfo && !isEditing && (
                   <View style={styles.paymentStatus}>
                     <FontAwesome6 name="check-circle" size={14} color="#22C55E" />
                     <ThemedText variant="caption" style={styles.paymentStatusText}>
-                      已设置
+                      {t('paymentInfo.emailBound')}
                     </ThemedText>
                   </View>
                 )}
@@ -455,29 +446,29 @@ export default function PaymentInfoScreen() {
                 <>
                   <View style={styles.inputContainer}>
                     <ThemedText variant="caption" style={styles.inputLabel}>
-                      账号信息
+                      {t('paymentInfo.accountInfo')}
                     </ThemedText>
                     <TextInput
                       style={styles.input}
                       value={accountInfo}
                       onChangeText={setAccountInfo}
-                      placeholder={config.placeholder}
+                      placeholder={getPaymentPlaceholder(config.type)}
                       placeholderTextColor="#6B7280"
                     />
                     <ThemedText variant="tiny" style={styles.inputHint}>
-                      {config.hint}
+                      {getPaymentHint(config.type)}
                     </ThemedText>
                   </View>
 
                   <View style={styles.inputContainer}>
                     <ThemedText variant="caption" style={styles.inputLabel}>
-                      账户名称（可选）
+                      {t('paymentInfo.accountName')}
                     </ThemedText>
                     <TextInput
                       style={styles.input}
                       value={accountName}
                       onChangeText={setAccountName}
-                      placeholder="收款人姓名"
+                      placeholder={t('paymentInfo.accountNamePlaceholder')}
                       placeholderTextColor="#6B7280"
                     />
                   </View>
@@ -487,16 +478,15 @@ export default function PaymentInfoScreen() {
                       style={styles.input}
                       value={phoneNumber}
                       onChangeText={setPhoneNumber}
-                      placeholder="手机号"
+                      placeholder={t('paymentInfo.phone')}
                       placeholderTextColor="#6B7280"
                       keyboardType="phone-pad"
                     />
                   </View>
 
-                  {/* 收款码上传 */}
                   <View style={styles.qrcodeSection}>
                     <ThemedText variant="caption" style={styles.qrcodeLabel}>
-                      收款码（可选）
+                      {t('paymentInfo.qrcode')}
                     </ThemedText>
                     {qrcodeUrl ? (
                       <View style={styles.qrcodePreview}>
@@ -512,7 +502,7 @@ export default function PaymentInfoScreen() {
                       <TouchableOpacity style={styles.qrcodeUploadBtn} onPress={handlePickQRCode}>
                         <FontAwesome6 name="qrcode" size={24} color="#6B7280" />
                         <ThemedText variant="caption" style={{ color: '#6B7280', marginTop: 8 }}>
-                          点击上传收款码
+                          {t('paymentInfo.uploadQrcode')}
                         </ThemedText>
                       </TouchableOpacity>
                     )}
@@ -528,7 +518,7 @@ export default function PaymentInfoScreen() {
                         <ActivityIndicator size="small" color="#000000" />
                       ) : (
                         <ThemedText variant="smallMedium" style={styles.saveBtnText}>
-                          保存
+                          {t('common.save')}
                         </ThemedText>
                       )}
                     </TouchableOpacity>
@@ -572,7 +562,7 @@ export default function PaymentInfoScreen() {
                     <View style={styles.emptyInfoRow}>
                       <FontAwesome6 name="plus-circle" size={14} color="#F59E0B" />
                       <ThemedText variant="small" style={{ color: '#F59E0B', marginLeft: 8 }}>
-                        点击设置收款方式
+                        {t('paymentInfo.setPayment')}
                       </ThemedText>
                     </View>
                   )}
