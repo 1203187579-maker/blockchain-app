@@ -759,7 +759,19 @@ export default function Config() {
                     valuePropName="checked"
                     extra="开启后用户可设置支付宝收款"
                   >
-                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                    <Switch 
+                      checkedChildren="开启" 
+                      unCheckedChildren="关闭" 
+                      onChange={async (checked) => {
+                        try {
+                          await api.updateSystemConfig('payment_alipay_enabled', String(checked));
+                          message.success(checked ? '支付宝已开启' : '支付宝已关闭');
+                        } catch (error) {
+                          message.error('操作失败');
+                          fetchConfig();
+                        }
+                      }}
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={8}>
@@ -769,7 +781,19 @@ export default function Config() {
                     valuePropName="checked"
                     extra="开启后用户可设置微信收款"
                   >
-                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                    <Switch 
+                      checkedChildren="开启" 
+                      unCheckedChildren="关闭" 
+                      onChange={async (checked) => {
+                        try {
+                          await api.updateSystemConfig('payment_wechat_enabled', String(checked));
+                          message.success(checked ? '微信已开启' : '微信已关闭');
+                        } catch (error) {
+                          message.error('操作失败');
+                          fetchConfig();
+                        }
+                      }}
+                    />
                   </Form.Item>
                 </Col>
                 <Col span={8}>
@@ -779,7 +803,19 @@ export default function Config() {
                     valuePropName="checked"
                     extra="开启后用户可设置USDT收款"
                   >
-                    <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                    <Switch 
+                      checkedChildren="开启" 
+                      unCheckedChildren="关闭" 
+                      onChange={async (checked) => {
+                        try {
+                          await api.updateSystemConfig('payment_usdt_enabled', String(checked));
+                          message.success(checked ? 'USDT已开启' : 'USDT已关闭');
+                        } catch (error) {
+                          message.error('操作失败');
+                          fetchConfig();
+                        }
+                      }}
+                    />
                   </Form.Item>
                 </Col>
               </Row>
