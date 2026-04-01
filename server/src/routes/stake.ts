@@ -527,6 +527,9 @@ router.post('/claim-rewards', async (req: Request, res: Response) => {
       })
       .in('id', pendingRewards.map((r: any) => r.id));
 
+    // 发放推荐收益给上级（领取时才发放）
+    await distributeReferralRewards(session.user_id, totalReward, client);
+
     // 增加余额
     const { data: asset } = await client
       .from('assets')
@@ -667,13 +670,43 @@ router.post('/redeem', async (req: Request, res: Response) => {
   }
 });
 
-// 辅助函数：多层返佣逻辑
+// 辅助函数：质押时更新推荐统计（不发放奖励）
+// 奖励在下级领取收益时才发放
+async function updateReferralStats(userId: string, stakeAmount: number, client: any) {
+  // 获取用户推荐信息
+  const { data: user } = await client
+    .from('users')
+    .select('referred_by')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (!user?.referred_by) return;
+
+  // 更新直推人的直推质押统计
+  const { data: directReferrerStats } = await client
+    .from('referral_stats')
+    .select('*')
+    .eq('user_id', user.referred_by)
+    .maybeSingle();
+
+  if (directReferrerStats) {
+    await client
+      .from('referral_stats')
+      .update({
+        direct_stake: (parseFloat(directReferrerStats.direct_stake) + stakeAmount).toString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('user_id', user.referred_by);
+  }
+}
+
+// 辅助函数：领取收益时发放推荐收益给上级
 // 规则：
 // 1. 向上查找所有上级（最多10层）
 // 2. 检查每个上级的直推人数是否解锁对应层级
-// 3. 如果解锁了，计算奖励并写入 referral_rewards 表
+// 3. 如果解锁了，计算奖励并发放给上级
 // 4. 奖励GPU代币
-async function updateReferralStats(userId: string, stakeAmount: number, client: any) {
+async function distributeReferralRewards(userId: string, rewardAmount: number, client: any) {
   // 获取用户推荐信息
   const { data: user } = await client
     .from('users')
@@ -730,14 +763,12 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
     
     if (levelConfig) {
       const requiredDirect = levelConfig.required_direct_count || level;
-      const rewardRate = parseFloat(levelConfig.reward_rate) || 0;
+      const rate = parseFloat(levelConfig.reward_rate) || 0;
 
       // 检查是否解锁该层级
-      // 直推人数 >= 所需直推人数 = 解锁
-      // 例如：直推3人，解锁L1、L2、L3
-      if (directCount >= requiredDirect && rewardRate > 0) {
+      if (directCount >= requiredDirect && rate > 0) {
         // 计算奖励
-        const rewardAmount = stakeAmount * rewardRate;
+        const referralReward = rewardAmount * rate;
 
         // 写入奖励记录
         await client.from('referral_rewards').insert({
@@ -745,8 +776,8 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
           user_id: referrerId,
           from_user_id: userId,
           level: level,
-          amount: rewardAmount.toFixed(8),
-          source_type: 'stake',
+          amount: referralReward.toFixed(8),
+          source_type: 'claim',
           source_id: null,
         });
 
@@ -761,7 +792,7 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
         await client
           .from('referral_stats')
           .update({
-            total_reward: (currentTotal + rewardAmount).toFixed(8),
+            total_reward: (currentTotal + referralReward).toFixed(8),
             updated_at: new Date().toISOString(),
           })
           .eq('user_id', referrerId);
@@ -775,7 +806,7 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
           .maybeSingle();
 
         if (referrerAsset) {
-          const newBalance = parseFloat(referrerAsset.balance) + rewardAmount;
+          const newBalance = parseFloat(referrerAsset.balance) + referralReward;
           await client
             .from('assets')
             .update({ balance: newBalance.toFixed(8) })
@@ -786,10 +817,10 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
             id: generateId(),
             user_id: referrerId,
             type: 'referral_reward',
-            amount: rewardAmount.toFixed(8),
+            amount: referralReward.toFixed(8),
             token_symbol: 'GPU',
             status: 'completed',
-            description: `L${level}层质押返佣`,
+            description: `L${level}层收益返佣`,
           });
         }
       }
@@ -798,23 +829,6 @@ async function updateReferralStats(userId: string, stakeAmount: number, client: 
     // 继续向上查找
     currentUserId = referrerId;
     level++;
-  }
-
-  // 更新直推人的直推质押统计
-  const { data: directReferrerStats } = await client
-    .from('referral_stats')
-    .select('*')
-    .eq('user_id', user.referred_by)
-    .maybeSingle();
-
-  if (directReferrerStats) {
-    await client
-      .from('referral_stats')
-      .update({
-        direct_stake: (parseFloat(directReferrerStats.direct_stake) + stakeAmount).toString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq('user_id', user.referred_by);
   }
 }
 
