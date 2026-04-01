@@ -507,25 +507,6 @@ export default function Staking() {
               render: (days) => days === 0 ? <Tag color="purple">灵活</Tag> : <Tag color="blue">{days}天</Tag>
             },
             { 
-              title: '日利率', 
-              dataIndex: 'daily_rate', 
-              render: (v, record) => {
-                if (record.stake_type === 'flexible') {
-                  const minRate = record.min_rate || 0.6;
-                  const maxRate = record.max_rate || 1.5;
-                  return (
-                    <Tooltip title={`每${record.rate_config?.length || 10}天循环，点击编辑查看详细配置`}>
-                      <span style={{ color: '#10B981', fontWeight: 'bold', fontSize: 16 }}>
-                        {minRate}%~{maxRate}%
-                        <InfoCircleOutlined style={{ marginLeft: 4, fontSize: 12, color: '#999' }} />
-                      </span>
-                    </Tooltip>
-                  );
-                }
-                return <span style={{ color: '#F59E0B', fontWeight: 'bold', fontSize: 16 }}>{(v * 100).toFixed(2)}%</span>;
-              }
-            },
-            { 
               title: '最小金额', 
               dataIndex: 'minAmount', 
               render: (v) => `${v} GPU` 
