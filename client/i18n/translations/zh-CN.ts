@@ -252,7 +252,7 @@ export default {
     paymentPassword: '支付密码',
     bindPhone: '收款信息',
     bindEmail: '绑定邮箱',
-    realName: '实名认证',
+    realName: 'KYC认证',
     kyc: 'KYC认证',
     settings: '设置',
     language: '语言',
@@ -307,7 +307,7 @@ export default {
 
   // KYC认证
   kyc: {
-    title: '实名认证',
+    title: 'KYC认证',
     name: '真实姓名',
     idNumber: '证件号码',
     idType: '证件类型',
