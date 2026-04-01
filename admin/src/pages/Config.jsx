@@ -119,10 +119,13 @@ export default function Config() {
                 <Col span={12}>
                   <Form.Item 
                     name="stake_reward_claim_mode" 
-                    label="收益领取模式"
-                    extra="手动：用户需点击领取；自动：系统每天凌晨自动发放"
+                    label="自动领取收益"
+                    valuePropName="checked"
+                    getValueFromEvent={(checked) => checked ? 'auto' : 'manual'}
+                    getValueProps={(value) => ({ checked: value === 'auto' })}
+                    extra="开启后系统每天定时自动发放收益给用户"
                   >
-                    <Input placeholder="manual 或 auto" />
+                    <Switch checkedChildren="自动" unCheckedChildren="手动" />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
