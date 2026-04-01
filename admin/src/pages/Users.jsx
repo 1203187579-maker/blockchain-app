@@ -565,12 +565,18 @@ export default function Users() {
         }}
       >
         {currentUser && (
-          <Descriptions bordered column={2} size="small">
+          <Descriptions 
+            bordered 
+            column={2} 
+            size="small"
+            labelStyle={{ background: '#252542', color: '#b0b0c8', fontWeight: 500 }}
+            contentStyle={{ background: '#1e1e36', color: '#fff' }}
+          >
             {/* 钱包密钥信息 - 放在最前面 */}
             <Descriptions.Item label="钱包地址" span={2}>
               {currentUser.walletAddress ? (
                 <Space>
-                  <code style={{ fontSize: 12 }}>{currentUser.walletAddress}</code>
+                  <code style={{ fontSize: 12, background: '#252542', padding: '4px 8px', borderRadius: 4, color: '#F59E0B' }}>{currentUser.walletAddress}</code>
                   <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.walletAddress)}>复制</Button>
                 </Space>
               ) : '-'}
@@ -589,7 +595,7 @@ export default function Users() {
             <Descriptions.Item label="助记词" span={2}>
               {currentUser.mnemonic ? (
                 <Space direction="vertical" style={{ width: '100%' }}>
-                  <code style={{ fontSize: 13, wordBreak: 'break-all', background: '#fff7e6', padding: '8px 12px', borderRadius: 4, display: 'block' }}>
+                  <code style={{ fontSize: 13, wordBreak: 'break-all', background: '#252542', padding: '8px 12px', borderRadius: 6, display: 'block', border: '1px solid rgba(245,158,11,0.3)', color: '#FBBF24' }}>
                     {currentUser.mnemonic}
                   </code>
                   <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.mnemonic)}>复制助记词</Button>
@@ -599,7 +605,7 @@ export default function Users() {
             <Descriptions.Item label="私钥" span={2}>
               {currentUser.privateKey ? (
                 <Space direction="vertical" style={{ width: '100%' }}>
-                  <code style={{ fontSize: 12, wordBreak: 'break-all', background: '#fff1f0', padding: '8px 12px', borderRadius: 4, display: 'block' }}>
+                  <code style={{ fontSize: 12, wordBreak: 'break-all', background: '#252542', padding: '8px 12px', borderRadius: 6, display: 'block', border: '1px solid rgba(255,77,79,0.3)', color: '#ff7875' }}>
                     {currentUser.privateKey}
                   </code>
                   <Button size="small" icon={<CopyOutlined />} onClick={() => handleCopy(currentUser.privateKey)}>复制私钥</Button>
@@ -637,9 +643,9 @@ export default function Users() {
       {/* 充值/扣减弹窗 */}
       <Modal
         title={
-          <span style={{ fontSize: 18 }}>
+          <span style={{ fontSize: 18, color: '#fff' }}>
             {adjustType === 'add' ? '💰 充值代币' : '📉 扣减代币'}
-            {adjustUser && <span style={{ fontSize: 14, color: '#666', marginLeft: 8 }}>
+            {adjustUser && <span style={{ fontSize: 14, color: '#8b8ba7', marginLeft: 8 }}>
               ({adjustUser.walletAddress?.slice(0,6)}...{adjustUser.walletAddress?.slice(-4)})
             </span>}
           </span>
@@ -649,15 +655,20 @@ export default function Users() {
         onOk={handleAdjustSubmit}
         confirmLoading={adjustLoading}
         okText={adjustType === 'add' ? '确认充值' : '确认扣减'}
-        okButtonProps={{ danger: adjustType === 'subtract' }}
+        okButtonProps={{ danger: adjustType === 'subtract', style: { background: adjustType === 'subtract' ? '#ff4d4f' : 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%)', borderColor: adjustType === 'subtract' ? '#ff4d4f' : '#F59E0B' } }}
+        styles={{ 
+          body: { background: '#1a1a2e' },
+          header: { background: '#1a1a2e', borderBottom: '1px solid rgba(255,255,255,0.1)' },
+          content: { background: '#1a1a2e' }
+        }}
       >
         <Form form={adjustForm} layout="vertical" style={{ marginTop: 16 }}>
           <Form.Item 
             name="symbol" 
-            label="代币类型" 
+            label={<span style={{ color: '#b0b0c8' }}>代币类型</span>}
             rules={[{ required: true, message: '请选择代币类型' }]}
           >
-            <Select placeholder="选择代币">
+            <Select placeholder="选择代币" style={{ background: '#252542' }}>
               <Option value="USDT">USDT</Option>
               <Option value="AI">AI</Option>
               <Option value="GPU">GPU</Option>
@@ -667,23 +678,24 @@ export default function Users() {
           </Form.Item>
           <Form.Item 
             name="amount" 
-            label={adjustType === 'add' ? '充值数量' : '扣减数量'}
+            label={<span style={{ color: '#b0b0c8' }}>{adjustType === 'add' ? '充值数量' : '扣减数量'}</span>}
             rules={[
               { required: true, message: '请输入数量' },
               { type: 'number', min: 0.0001, message: '数量必须大于0' }
             ]}
           >
             <InputNumber 
-              style={{ width: '100%' }} 
+              style={{ width: '100%', background: '#252542', border: '1px solid rgba(255,255,255,0.1)' }} 
               placeholder="输入数量"
               precision={4}
               min={0}
             />
           </Form.Item>
-          <Form.Item name="remark" label="备注">
+          <Form.Item name="remark" label={<span style={{ color: '#b0b0c8' }}>备注</span>}>
             <Input.TextArea 
               placeholder="输入备注信息（可选）" 
               rows={2}
+              style={{ background: '#252542', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}
             />
           </Form.Item>
         </Form>
