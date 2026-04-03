@@ -1,15 +1,5 @@
-import React, { useEffect } from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  withSequence,
-  withDelay,
-  withSpring,
-  Easing,
-} from 'react-native-reanimated';
+import React, { useEffect, useRef } from 'react';
+import { View, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 import { t } from '@/i18n';
 
@@ -19,61 +9,100 @@ interface MiningAnimationProps {
   totalStaked: number;
   dailyReward: number;
   isActive?: boolean;
-  dailyRateDisplay?: string; // 后台配置的日收益率显示范围，如 "0.5-1.5%"
+  dailyRateDisplay?: string;
 }
 
 // AI金币粒子
-const CoinParticle = ({ delay, startX, startY }: { delay: number; startX: number; startY: number }) => {
-  const translateY = useSharedValue(0);
-  const translateX = useSharedValue(0);
-  const opacity = useSharedValue(1);
-  const scale = useSharedValue(0.5);
-  const rotate = useSharedValue(0);
+const CoinParticle = ({ delay, startX, startY, isActive }: { delay: number; startX: number; startY: number; isActive: boolean }) => {
+  const translateY = useRef(new Animated.Value(0)).current;
+  const translateX = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
+  const scale = useRef(new Animated.Value(0.5)).current;
+  const rotate = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    translateY.value = withDelay(
-      delay,
-      withSequence(
-        withTiming(-50, { duration: 500 }),
-        withTiming(-90, { duration: 400 })
-      )
-    );
-    translateX.value = withDelay(
-      delay,
-      withTiming((Math.random() - 0.5) * 60 + 30, { duration: 900 })
-    );
-    opacity.value = withDelay(
-      delay,
-      withSequence(
-        withTiming(1, { duration: 150 }),
-        withDelay(500, withTiming(0, { duration: 250 }))
-      )
-    );
-    scale.value = withDelay(
-      delay,
-      withSequence(
-        withSpring(1),
-        withDelay(500, withTiming(0, { duration: 250 }))
-      )
-    );
-    rotate.value = withDelay(
-      delay,
-      withRepeat(withTiming(360, { duration: 600 }), -1)
-    );
-  }, []);
+    if (!isActive) return;
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: translateY.value },
-      { translateX: translateX.value },
-      { scale: scale.value },
-      { rotate: `${rotate.value}deg` },
-    ],
-    opacity: opacity.value,
-  }));
+    const duration = 900;
+    const delayMs = delay;
+
+    // Y轴动画
+    Animated.sequence([
+      Animated.delay(delayMs),
+      Animated.parallel([
+        Animated.timing(translateY, {
+          toValue: -90,
+          duration: duration,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateX, {
+          toValue: (Math.random() - 0.5) * 60 + 30,
+          duration: duration,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.sequence([
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: 150,
+            useNativeDriver: true,
+          }),
+          Animated.delay(500),
+          Animated.timing(opacity, {
+            toValue: 0,
+            duration: 250,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.sequence([
+          Animated.spring(scale, {
+            toValue: 1,
+            friction: 4,
+            useNativeDriver: true,
+          }),
+          Animated.delay(500),
+          Animated.timing(scale, {
+            toValue: 0,
+            duration: 250,
+            useNativeDriver: true,
+          }),
+        ]),
+      ]),
+    ]).start();
+
+    // 旋转动画
+    Animated.loop(
+      Animated.timing(rotate, {
+        toValue: 1,
+        duration: 600,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    ).start();
+  }, [isActive]);
+
+  const rotateInterpolate = rotate.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  if (!isActive) return null;
 
   return (
-    <Animated.View style={[styles.coin, { left: startX, top: startY }, animatedStyle]}>
+    <Animated.View style={[
+      styles.coin, 
+      { left: startX, top: startY },
+      {
+        transform: [
+          { translateY },
+          { translateX },
+          { scale },
+          { rotate: rotateInterpolate },
+        ],
+        opacity,
+      }
+    ]}>
       <View style={styles.coinInner}>
         <View style={styles.coinShine} />
         <ThemedText variant="tiny" style={styles.coinText}>AI</ThemedText>
@@ -84,86 +113,110 @@ const CoinParticle = ({ delay, startX, startY }: { delay: number; startX: number
 
 // 可爱矿工
 const CuteMiner = ({ isActive }: { isActive: boolean }) => {
-  const bounce = useSharedValue(0);
-  const armSwing = useSharedValue(0);
-  const hammerSwing = useSharedValue(0);
-  const eyeScale = useSharedValue(1);
-  const blushPulse = useSharedValue(1);
+  const bounce = useRef(new Animated.Value(0)).current;
+  const armSwing = useRef(new Animated.Value(0)).current;
+  const hammerSwing = useRef(new Animated.Value(0)).current;
+  const eyeScale = useRef(new Animated.Value(1)).current;
+  const blushPulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (isActive) {
-      bounce.value = withRepeat(
-        withSequence(
-          withSpring(-12, { damping: 8 }),
-          withSpring(0, { damping: 8 })
-        ),
-        -1,
-        false
-      );
+    if (!isActive) return;
 
-      armSwing.value = withRepeat(
-        withSequence(
-          withTiming(-50, { duration: 280 }),
-          withTiming(10, { duration: 120, easing: Easing.out(Easing.back(2)) })
-        ),
-        -1,
-        false
-      );
+    // 弹跳动画
+    Animated.loop(
+      Animated.sequence([
+        Animated.spring(bounce, {
+          toValue: -12,
+          friction: 4,
+          useNativeDriver: true,
+        }),
+        Animated.spring(bounce, {
+          toValue: 0,
+          friction: 4,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
 
-      hammerSwing.value = withRepeat(
-        withSequence(
-          withTiming(-80, { duration: 280 }),
-          withTiming(40, { duration: 80 })
-        ),
-        -1,
-        false
-      );
+    // 手臂摆动
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(armSwing, {
+          toValue: 1,
+          duration: 280,
+          easing: Easing.out(Easing.back(2)),
+          useNativeDriver: true,
+        }),
+        Animated.timing(armSwing, {
+          toValue: 0,
+          duration: 120,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
 
-      eyeScale.value = withRepeat(
-        withDelay(
-          2500,
-          withSequence(
-            withTiming(0.1, { duration: 80 }),
-            withTiming(1, { duration: 80 })
-          )
-        ),
-        -1,
-        false
-      );
+    // 锤子摆动
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(hammerSwing, {
+          toValue: 1,
+          duration: 280,
+          useNativeDriver: true,
+        }),
+        Animated.timing(hammerSwing, {
+          toValue: 0,
+          duration: 80,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
 
-      blushPulse.value = withRepeat(
-        withSequence(
-          withTiming(1.2, { duration: 1000 }),
-          withTiming(1, { duration: 1000 })
-        ),
-        -1,
-        true
-      );
-    }
+    // 眨眼
+    Animated.loop(
+      Animated.sequence([
+        Animated.delay(2500),
+        Animated.timing(eyeScale, {
+          toValue: 0.1,
+          duration: 80,
+          useNativeDriver: true,
+        }),
+        Animated.timing(eyeScale, {
+          toValue: 1,
+          duration: 80,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+
+    // 脸红
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(blushPulse, {
+          toValue: 1.2,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(blushPulse, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
   }, [isActive]);
 
-  const bodyStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: bounce.value }],
-  }));
+  const armRotate = armSwing.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['10deg', '-50deg'],
+  });
 
-  const armStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${armSwing.value}deg` }],
-  }));
-
-  const hammerStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${hammerSwing.value}deg` }],
-  }));
-
-  const eyeStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleY: eyeScale.value }],
-  }));
-
-  const blushStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: blushPulse.value }],
-  }));
+  const hammerRotate = hammerSwing.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['40deg', '-80deg'],
+  });
 
   return (
-    <Animated.View style={[styles.miner, bodyStyle]}>
+    <Animated.View style={[styles.miner, { transform: [{ translateY: bounce }] }]}>
       <View style={styles.bodyShape}>
         <View style={styles.bodyPattern}>
           <View style={styles.patternLine} />
@@ -179,7 +232,7 @@ const CuteMiner = ({ isActive }: { isActive: boolean }) => {
         </View>
 
         <View style={styles.face}>
-          <Animated.View style={[styles.eyes, eyeStyle]}>
+          <Animated.View style={[styles.eyes, { transform: [{ scaleY: eyeScale }] }]}>
             <View style={styles.eye}>
               <View style={[styles.eyeShine, { right: 1 }]} />
             </View>
@@ -193,13 +246,13 @@ const CuteMiner = ({ isActive }: { isActive: boolean }) => {
           </View>
         </View>
 
-        <Animated.View style={[styles.blush, styles.blushLeft, blushStyle]} />
-        <Animated.View style={[styles.blush, styles.blushRight, blushStyle]} />
+        <Animated.View style={[styles.blush, styles.blushLeft, { transform: [{ scale: blushPulse }] }]} />
+        <Animated.View style={[styles.blush, styles.blushRight, { transform: [{ scale: blushPulse }] }]} />
       </View>
 
-      <Animated.View style={[styles.armContainer, armStyle]}>
+      <Animated.View style={[styles.armContainer, { transform: [{ rotate: armRotate }] }]}>
         <View style={styles.arm}>
-          <Animated.View style={[styles.hammer, hammerStyle]}>
+          <Animated.View style={[styles.hammer, { transform: [{ rotate: hammerRotate }] }]}>
             <View style={styles.hammerHead}>
               <View style={styles.hammerFace} />
             </View>
@@ -218,87 +271,79 @@ const CuteMiner = ({ isActive }: { isActive: boolean }) => {
 
 // 纯金色山峰
 const GoldMountain = ({ isActive }: { isActive: boolean }) => {
-  const flash = useSharedValue(0);
-  const shake = useSharedValue(0);
-  const dustOpacity = useSharedValue(0);
+  const flash = useRef(new Animated.Value(0)).current;
+  const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (isActive) {
-      flash.value = withRepeat(
-        withSequence(
-          withDelay(400, withTiming(1, { duration: 60 })),
-          withTiming(0, { duration: 100 })
-        ),
-        -1,
-        false
-      );
+    if (!isActive) return;
 
-      shake.value = withRepeat(
-        withSequence(
-          withDelay(400, withTiming(2, { duration: 30 })),
-          withTiming(-1, { duration: 30 }),
-          withTiming(0, { duration: 30 })
-        ),
-        -1,
-        false
-      );
+    // 闪光动画
+    Animated.loop(
+      Animated.sequence([
+        Animated.delay(400),
+        Animated.timing(flash, {
+          toValue: 1,
+          duration: 60,
+          useNativeDriver: true,
+        }),
+        Animated.timing(flash, {
+          toValue: 0,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
 
-      dustOpacity.value = withRepeat(
-        withSequence(
-          withDelay(400, withTiming(0.8, { duration: 100 })),
-          withTiming(0, { duration: 300 })
-        ),
-        -1,
-        false
-      );
-    }
+    // 抖动动画
+    Animated.loop(
+      Animated.sequence([
+        Animated.delay(400),
+        Animated.timing(shake, {
+          toValue: 1,
+          duration: 30,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shake, {
+          toValue: -1,
+          duration: 30,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shake, {
+          toValue: 0,
+          duration: 30,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
   }, [isActive]);
 
-  const flashStyle = useAnimatedStyle(() => ({
-    opacity: flash.value,
-  }));
-
-  const shakeStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shake.value }],
-  }));
-
-  const dustStyle = useAnimatedStyle(() => ({
-    opacity: dustOpacity.value,
-  }));
+  const shakeTranslate = shake.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: [-1, 0, 2],
+  });
 
   return (
-    <Animated.View style={[styles.mountainContainer, shakeStyle]}>
-      {/* 纯金色山峰 */}
+    <Animated.View style={[styles.mountainContainer, { transform: [{ translateX: shakeTranslate }] }]}>
       <View style={styles.mountain}>
-        {/* 主山体 - 纯金色 */}
         <View style={styles.goldBase} />
-        
-        {/* 金色纹理层次 */}
         <View style={styles.goldLayer1} />
         <View style={styles.goldLayer2} />
         <View style={styles.goldLayer3} />
-        
-        {/* 高光 */}
         <View style={styles.highlight1} />
         <View style={styles.highlight2} />
-        
-        {/* 阴影层次 */}
         <View style={styles.shadow1} />
         <View style={styles.shadow2} />
       </View>
 
-      {/* 砸击闪光 */}
-      <Animated.View style={[styles.flashLayer, flashStyle]} />
+      <Animated.View style={[styles.flashLayer, { opacity: flash }]} />
 
-      {/* 粉尘效果 */}
-      <Animated.View style={[styles.dustContainer, dustStyle]}>
+      <Animated.View style={[styles.dustContainer, { opacity: flash }]}>
         <View style={styles.dust1} />
         <View style={styles.dust2} />
         <View style={styles.dust3} />
       </Animated.View>
 
-      {/* 撞击火花 */}
-      <Animated.View style={[styles.impactSpark, flashStyle]}>
+      <Animated.View style={[styles.impactSpark, { opacity: flash }]}>
         <View style={styles.sparkDot1} />
         <View style={styles.sparkDot2} />
         <View style={styles.sparkDot3} />
@@ -318,6 +363,7 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
           delay={i * 400 + 400}
           startX={width / 2 + 25 + Math.random() * 30}
           startY={45}
+          isActive={isActive}
         />
       );
     }
@@ -334,7 +380,7 @@ export default function MiningAnimation({ totalStaked, dailyReward, isActive = t
         <GoldMountain isActive={isActive} />
       </View>
 
-      {isActive && generateParticles()}
+      {generateParticles()}
 
       <View style={styles.infoContainer}>
         <View style={styles.infoRow}>
@@ -371,14 +417,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-
   minerPosition: {
     position: 'absolute',
     left: width / 2 - 95,
     bottom: 45,
   },
-
-  // 矿工样式
   miner: {
     alignItems: 'center',
   },
@@ -547,26 +590,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#78350F',
     borderRadius: 5,
   },
-
-  // 金山位置
   mountainPosition: {
     position: 'absolute',
     left: width / 2 + 5,
     bottom: 55,
   },
-
   mountainContainer: {
     position: 'relative',
   },
-
-  // 主山峰 - 纯金色三角形
   mountain: {
     width: 85,
     height: 75,
     position: 'relative',
   },
-
-  // 纯金色山体
   goldBase: {
     position: 'absolute',
     left: 0,
@@ -581,8 +617,6 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderBottomColor: '#FBBF24',
   },
-
-  // 金色纹理层次
   goldLayer1: {
     position: 'absolute',
     left: 20,
@@ -625,8 +659,6 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F59E0B',
     opacity: 0.4,
   },
-
-  // 高光
   highlight1: {
     position: 'absolute',
     left: 25,
@@ -647,8 +679,6 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     transform: [{ rotate: '-20deg' }],
   },
-
-  // 阴影层次
   shadow1: {
     position: 'absolute',
     right: 15,
@@ -673,8 +703,6 @@ const styles = StyleSheet.create({
     opacity: 0.2,
     borderRadius: 4,
   },
-
-  // 闪光层
   flashLayer: {
     position: 'absolute',
     left: 10,
@@ -688,8 +716,6 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderBottomColor: 'rgba(254, 243, 199, 0.6)',
   },
-
-  // 粉尘效果
   dustContainer: {
     position: 'absolute',
     left: 0,
@@ -722,8 +748,6 @@ const styles = StyleSheet.create({
     left: -3,
     top: 18,
   },
-
-  // 撞击火花
   impactSpark: {
     position: 'absolute',
     left: 5,
@@ -771,8 +795,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FDE68A',
     borderRadius: 2,
   },
-
-  // AI金币
   coin: {
     position: 'absolute',
   },
@@ -807,8 +829,6 @@ const styles = StyleSheet.create({
     fontSize: 8,
     letterSpacing: 0.5,
   },
-
-  // 底部信息
   infoContainer: {
     position: 'absolute',
     bottom: 0,
@@ -837,8 +857,6 @@ const styles = StyleSheet.create({
     height: 30,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
-
-  // 状态
   statusBadge: {
     position: 'absolute',
     top: 0,

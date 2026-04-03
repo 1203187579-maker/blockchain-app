@@ -1,14 +1,6 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, Dimensions, ScrollView, Text, TouchableOpacity } from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedProps,
-  withTiming,
-  withDelay,
-  Easing,
-} from 'react-native-reanimated';
+import { View, StyleSheet, Dimensions, ScrollView, Text, TouchableOpacity, Animated, Easing, PanResponder } from 'react-native';
 import Svg, { Path, Defs, LinearGradient, Stop, ClipPath, Rect, G, Line, Text as SvgText } from 'react-native-svg';
-import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
@@ -67,20 +59,21 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
   
   const lastScale = useRef(1);
   const lastTranslateX = useRef(0);
+  const initialDistance = useRef(0);
 
-  // 动画进度
-  const progress = useSharedValue(0);
-  const clipWidth = useSharedValue(0);
+  // 动画值
+  const progress = useRef(new Animated.Value(0)).current;
+  const clipWidth = useRef(new Animated.Value(0)).current;
 
   // 从K线数据提取收盘价用于平滑曲线
   const closePrices = useMemo(() => {
     return data.map(d => d.close);
   }, [data]);
 
-  // 计算路径（平滑曲线）
-  const { linePath, areaPath, points, minPrice, maxPrice } = useMemo(() => {
+  // 计算路径
+  const { linePath, areaPath, minPrice, maxPrice } = useMemo(() => {
     if (!closePrices || closePrices.length < 2) {
-      return { linePath: '', areaPath: '', points: [], minPrice: 0, maxPrice: 0 };
+      return { linePath: '', areaPath: '', minPrice: 0, maxPrice: 0 };
     }
 
     const padding = { top: 20, bottom: 20, left: 10, right: 10 };
@@ -98,54 +91,71 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
       return { x, y };
     });
 
-    // 生成平滑曲线路径（使用贝塞尔曲线）
+    // 生成平滑曲线路径
     let lineD = `M ${pts[0].x} ${pts[0].y}`;
     
     for (let i = 1; i < pts.length; i++) {
       const prev = pts[i - 1];
       const curr = pts[i];
       
-      // 计算控制点使曲线更平滑
       const midX = (prev.x + curr.x) / 2;
       const midY = (prev.y + curr.y) / 2;
       
-      // 使用二次贝塞尔曲线
       lineD += ` Q ${prev.x} ${midY}, ${midX} ${midY}`;
       if (i === pts.length - 1) {
         lineD += ` L ${curr.x} ${curr.y}`;
       }
     }
 
-    // 面积路径（填充到底部）
+    // 面积路径
     const areaD = `${lineD} L ${pts[pts.length - 1].x} ${height - padding.bottom} L ${pts[0].x} ${height - padding.bottom} Z`;
 
-    return { linePath: lineD, areaPath: areaD, points: pts, minPrice: minVal, maxPrice: maxVal };
+    return { linePath: lineD, areaPath: areaD, minPrice: minVal, maxPrice: maxVal };
   }, [closePrices, width, height]);
 
   // 手势处理
-  const pinchGesture = Gesture.Pinch()
-    .onUpdate((e) => {
-      const newScale = Math.max(1, Math.min(lastScale.current * e.scale, 5));
-      setScale(newScale);
-      setIsZoomed(newScale > 1.2);
-    })
-    .onEnd(() => {
-      lastScale.current = scale;
-    });
-
-  const panGesture = Gesture.Pan()
-    .onUpdate((e) => {
-      if (isZoomed) {
-        const maxTranslate = (scale - 1) * width / 2;
-        const newTranslate = Math.max(-maxTranslate, Math.min(maxTranslate, lastTranslateX.current + e.translationX));
-        setTranslateX(newTranslate);
-      }
-    })
-    .onEnd(() => {
-      lastTranslateX.current = translateX;
-    });
-
-  const composedGesture = Gesture.Simultaneous(pinchGesture, panGesture);
+  const panResponder = useMemo(() => 
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (evt) => {
+        const touches = evt.nativeEvent.touches;
+        if (touches.length === 2) {
+          // 双指手势开始
+          const dx = touches[0].pageX - touches[1].pageX;
+          const dy = touches[0].pageY - touches[1].pageY;
+          initialDistance.current = Math.sqrt(dx * dx + dy * dy);
+        }
+      },
+      onPanResponderMove: (evt, gestureState) => {
+        const touches = evt.nativeEvent.touches;
+        
+        if (touches.length === 2) {
+          // 双指缩放
+          const dx = touches[0].pageX - touches[1].pageX;
+          const dy = touches[0].pageY - touches[1].pageY;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          
+          if (initialDistance.current > 0) {
+            const scaleFactor = distance / initialDistance.current;
+            const newScale = Math.max(1, Math.min(lastScale.current * scaleFactor, 5));
+            setScale(newScale);
+            setIsZoomed(newScale > 1.2);
+          }
+        } else if (touches.length === 1 && isZoomed) {
+          // 单指平移
+          const maxTranslate = (scale - 1) * width / 2;
+          const newTranslate = Math.max(-maxTranslate, Math.min(maxTranslate, lastTranslateX.current + gestureState.dx));
+          setTranslateX(newTranslate);
+        }
+      },
+      onPanResponderRelease: () => {
+        lastScale.current = scale;
+        lastTranslateX.current = translateX;
+        initialDistance.current = 0;
+      },
+    }),
+  [scale, translateX, isZoomed]);
 
   // 格式化价格标签
   const formatPriceLabel = (price: number) => {
@@ -169,31 +179,35 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
     return labels;
   }, [maxPrice, minPrice, height]);
 
-  // 动画
-  const animatedLineProps = useAnimatedProps(() => {
-    const strokeDashoffset = linePath.length * (1 - progress.value);
-    return { strokeDashoffset };
-  });
-
-  const animatedClipProps = useAnimatedProps(() => {
-    return { width: clipWidth.value };
+  // 动画插值
+  const strokeDashoffset = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [linePath.length, 0],
   });
 
   // 启动动画
   useEffect(() => {
     if (autoPlay && closePrices && closePrices.length >= 2) {
-      progress.value = 0;
-      clipWidth.value = 0;
+      progress.setValue(0);
+      clipWidth.setValue(0);
       
-      progress.value = withTiming(1, {
-        duration: animationDuration,
-        easing: Easing.out(Easing.quad),
-      });
-      
-      clipWidth.value = withDelay(100, withTiming(width, {
-        duration: animationDuration - 100,
-        easing: Easing.out(Easing.quad),
-      }));
+      Animated.parallel([
+        Animated.timing(progress, {
+          toValue: 1,
+          duration: animationDuration,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: false,
+        }),
+        Animated.sequence([
+          Animated.delay(100),
+          Animated.timing(clipWidth, {
+            toValue: width,
+            duration: animationDuration - 100,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: false,
+          }),
+        ]),
+      ]).start();
     }
   }, [closePrices, autoPlay, animationDuration, width]);
 
@@ -203,100 +217,98 @@ export const InteractiveKLine: React.FC<InteractiveKLineProps> = ({
   return (
     <View style={[styles.container, { width, height }]}>
       {/* K线图区域 */}
-      <GestureDetector gesture={composedGesture}>
-        <Animated.View style={[styles.chartContainer, { transform: [{ scale }, { translateX }] }]}>
-          {closePrices && closePrices.length >= 2 ? (
-            <Svg width={width} height={height - 35}>
-              <Defs>
-                {/* 金色渐变 */}
-                <LinearGradient id="goldGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <Stop offset="0%" stopColor={color} stopOpacity="0.6" />
-                  <Stop offset="50%" stopColor={color} stopOpacity="0.3" />
-                  <Stop offset="100%" stopColor={color} stopOpacity="0.05" />
-                </LinearGradient>
-                
-                {/* 线条发光渐变 */}
-                <LinearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <Stop offset="0%" stopColor={color} stopOpacity="0.3" />
-                  <Stop offset="50%" stopColor={color} stopOpacity="1" />
-                  <Stop offset="100%" stopColor={color} stopOpacity="0.8" />
-                </LinearGradient>
-                
-                {/* 裁剪区域 */}
-                <ClipPath id="revealClip">
-                  <AnimatedRect
-                    x={0}
-                    y={0}
-                    animatedProps={animatedClipProps}
-                    height={height}
-                  />
-                </ClipPath>
-              </Defs>
+      <Animated.View 
+        style={[styles.chartContainer, { transform: [{ scale }, { translateX }] }]}
+        {...panResponder.panHandlers}
+      >
+        {closePrices && closePrices.length >= 2 ? (
+          <Svg width={width} height={height - 35}>
+            <Defs>
+              <LinearGradient id="goldGradient2" x1="0%" y1="0%" x2="0%" y2="100%">
+                <Stop offset="0%" stopColor={color} stopOpacity="0.6" />
+                <Stop offset="50%" stopColor={color} stopOpacity="0.3" />
+                <Stop offset="100%" stopColor={color} stopOpacity="0.05" />
+              </LinearGradient>
+              
+              <LinearGradient id="lineGradient2" x1="0%" y1="0%" x2="100%" y2="0%">
+                <Stop offset="0%" stopColor={color} stopOpacity="0.3" />
+                <Stop offset="50%" stopColor={color} stopOpacity="1" />
+                <Stop offset="100%" stopColor={color} stopOpacity="0.8" />
+              </LinearGradient>
+              
+              <ClipPath id="revealClip2">
+                <AnimatedRect
+                  x={0}
+                  y={0}
+                  width={clipWidth}
+                  height={height}
+                />
+              </ClipPath>
+            </Defs>
 
-              {/* 价格标签 */}
-              {priceLabels.map((label, i) => (
-                <G key={i}>
-                  <Line
-                    x1={width - 50}
-                    y1={label.y}
-                    x2={width - 10}
-                    y2={label.y}
-                    stroke="#333"
-                    strokeWidth={0.5}
-                    strokeDasharray="2,2"
-                  />
-                  <SvgText
-                    x={width - 8}
-                    y={label.y + 4}
-                    fill="#666"
-                    fontSize={10}
-                    textAnchor="end"
-                  >
-                    ${label.price}
-                  </SvgText>
-                </G>
-              ))}
-              
-              {/* 背景区域填充（带裁剪动画） */}
-              <Path
-                d={areaPath}
-                fill="url(#goldGradient)"
-                clipPath="url(#revealClip)"
-              />
-              
-              {/* 线条（带描边动画） */}
-              <AnimatedPath
-                d={linePath}
-                stroke="url(#lineGradient)"
-                strokeWidth={2.5}
-                fill="none"
-                strokeDasharray={linePath.length}
-                animatedProps={animatedLineProps}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              
-              {/* 发光效果层 */}
-              <AnimatedPath
-                d={linePath}
-                stroke={color}
-                strokeWidth={5}
-                fill="none"
-                strokeDasharray={linePath.length}
-                animatedProps={animatedLineProps}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity={0.3}
-                clipPath="url(#revealClip)"
-              />
-            </Svg>
-          ) : (
-            <View style={[styles.noData, { height: height - 35 }]}>
-              <Text style={styles.noDataText}>暂无K线数据</Text>
-            </View>
-          )}
-        </Animated.View>
-      </GestureDetector>
+            {/* 价格标签 */}
+            {priceLabels.map((label, i) => (
+              <G key={i}>
+                <Line
+                  x1={width - 50}
+                  y1={label.y}
+                  x2={width - 10}
+                  y2={label.y}
+                  stroke="#333"
+                  strokeWidth={0.5}
+                  strokeDasharray="2,2"
+                />
+                <SvgText
+                  x={width - 8}
+                  y={label.y + 4}
+                  fill="#666"
+                  fontSize={10}
+                  textAnchor="end"
+                >
+                  ${label.price}
+                </SvgText>
+              </G>
+            ))}
+            
+            {/* 背景区域填充 */}
+            <Path
+              d={areaPath}
+              fill="url(#goldGradient2)"
+              clipPath="url(#revealClip2)"
+            />
+            
+            {/* 线条 */}
+            <AnimatedPath
+              d={linePath}
+              stroke="url(#lineGradient2)"
+              strokeWidth={2.5}
+              fill="none"
+              strokeDasharray={linePath.length}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            
+            {/* 发光效果层 */}
+            <AnimatedPath
+              d={linePath}
+              stroke={color}
+              strokeWidth={5}
+              fill="none"
+              strokeDasharray={linePath.length}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.3}
+              clipPath="url(#revealClip2)"
+            />
+          </Svg>
+        ) : (
+          <View style={[styles.noData, { height: height - 35 }]}>
+            <Text style={styles.noDataText}>暂无K线数据</Text>
+          </View>
+        )}
+      </Animated.View>
 
       {/* 周期选择器 */}
       <View style={styles.intervalSelector}>
