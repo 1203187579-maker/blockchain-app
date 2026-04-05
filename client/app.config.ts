@@ -36,6 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "react-native-reanimated/plugin",
       "expo-router",
       [
         "expo-splash-screen",
