@@ -41,6 +41,12 @@ import { startUnbanScheduler } from "./services/unban-scheduler";
 const app = express();
 const port = process.env.PORT || 9091;
 
+// ==================== 健康检查（最优先，不受中间件影响） ====================
+
+app.get('/api/v1/health', (req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
 // ==================== 安全中间件 ====================
 
 // 安全头设置
@@ -76,11 +82,6 @@ app.get('/admin/*', (req, res) => {
 });
 
 // ==================== API 路由 ====================
-
-// 健康检查（无需认证和速率限制）
-app.get('/api/v1/health', (req, res) => {
-  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
-});
 
 // 敏感操作路由添加额外速率限制（仅 C2C）
 app.use('/api/v1/c2c', c2cLimiter, c2cRoutes);
