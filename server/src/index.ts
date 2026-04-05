@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 import express from "express";
 import cors from "cors";
 import path from "path";
@@ -132,7 +134,7 @@ app.use((err: Error, req: express.Request, res: express.Response, next: express.
 
 // ==================== 启动服务 ====================
 
-app.listen(port, () => {
+app.listen(port, '0.0.0.0', () => {
   console.log(`Server listening at http://localhost:${port}/`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
   
