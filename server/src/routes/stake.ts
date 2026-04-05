@@ -259,7 +259,7 @@ router.post('/create', async (req: Request, res: Response) => {
       .from('assets')
       .select('*')
       .eq('user_id', session.user_id)
-      .eq('token_symbol', 'AI')
+      .eq('token_symbol', 'GPU')
       .maybeSingle();
 
     if (!asset || parseFloat(asset.balance) < stakeAmount) {
@@ -305,7 +305,7 @@ router.post('/create', async (req: Request, res: Response) => {
       user_id: session.user_id,
       type: 'stake',
       amount: `-${amount}`,
-      token_symbol: 'AI',
+      token_symbol: 'GPU',
       balance_before: asset.balance,
       balance_after: newBalance.toString(),
       related_id: stakeId,
@@ -535,7 +535,7 @@ router.post('/claim-rewards', async (req: Request, res: Response) => {
       .from('assets')
       .select('*')
       .eq('user_id', session.user_id)
-      .eq('token_symbol', 'AI')
+      .eq('token_symbol', 'GPU')
       .maybeSingle();
 
     if (asset) {
@@ -553,7 +553,7 @@ router.post('/claim-rewards', async (req: Request, res: Response) => {
         user_id: session.user_id,
         type: 'reward',
         amount: totalReward.toString(),
-        token_symbol: 'AI',
+        token_symbol: 'GPU',
         balance_before: asset.balance,
         balance_after: newBalance.toString(),
         status: 'completed',
@@ -634,7 +634,7 @@ router.post('/redeem', async (req: Request, res: Response) => {
       .from('assets')
       .select('*')
       .eq('user_id', session.user_id)
-      .eq('token_symbol', 'AI')
+      .eq('token_symbol', 'GPU')
       .maybeSingle();
 
     if (asset) {
@@ -652,7 +652,7 @@ router.post('/redeem', async (req: Request, res: Response) => {
         user_id: session.user_id,
         type: 'stake',
         amount: stake.amount,
-        token_symbol: 'AI',
+        token_symbol: 'GPU',
         balance_before: asset.balance,
         balance_after: newBalance.toString(),
         related_id: stake_id,
