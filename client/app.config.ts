@@ -81,6 +81,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // 配置外部域名以绕过 CORS 检查
     "extra": {
       ...config.extra,
+      "eas": {
+        "projectId": "ad167912-b5a9-4b6f-bad9-ec28eb8b7537"
+      },
       "router": {
         ...(config.extra as any)?.router,
         "origin": backendUrl,
