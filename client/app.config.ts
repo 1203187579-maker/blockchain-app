@@ -7,7 +7,7 @@ const backendUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || '';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   // 保存 _internal 属性
-  const internal = config._internal;
+  const internal = (config as any)._internal;
 
   const newConfig: ExpoConfig = {
     ...config,
