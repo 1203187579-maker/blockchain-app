@@ -52,9 +52,9 @@ export const createStyles = (theme: Theme) => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      backgroundColor: 'rgba(245,158,11,0.08)',
+      backgroundColor: 'rgba(64, 180, 229, 0.08)',
       borderWidth: 1.5,
-      borderColor: 'rgba(245,158,11,0.5)',
+      borderColor: 'rgba(64, 180, 229, 0.5)',
       borderRadius: BorderRadius.lg,
       paddingVertical: Spacing.md,
       paddingHorizontal: Spacing.lg,
@@ -74,20 +74,20 @@ export const createStyles = (theme: Theme) => {
       marginBottom: 2,
     },
     claimValue: {
-      color: '#F59E0B',
+      color: '#40B4E5',
       fontSize: 15,
       fontWeight: '600',
     },
     claimAction: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: 'rgba(245,158,11,0.2)',
+      backgroundColor: 'rgba(64, 180, 229, 0.2)',
       paddingVertical: Spacing.sm,
       paddingHorizontal: Spacing.md,
       borderRadius: BorderRadius.full,
     },
     claimActionText: {
-      color: '#F59E0B',
+      color: '#40B4E5',
       fontSize: 12,
       marginRight: 4,
     },
@@ -111,15 +111,15 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '500',
     },
     
-    // Stake Card - 带金色边框卡片
+    // Stake Card - 带水蓝色边框卡片
     stakeCard: {
       paddingVertical: Spacing.lg,
       paddingHorizontal: Spacing.lg,
       marginBottom: Spacing.md,
       borderRadius: BorderRadius.lg,
       borderWidth: 1,
-      borderColor: 'rgba(245,158,11,0.25)',
-      backgroundColor: 'rgba(245,158,11,0.03)',
+      borderColor: 'rgba(64, 180, 229, 0.25)',
+      backgroundColor: 'rgba(64, 180, 229, 0.03)',
     },
     stakeCardTop: {
       flexDirection: 'row',
@@ -129,7 +129,7 @@ export const createStyles = (theme: Theme) => {
       width: 40,
       height: 40,
       borderRadius: BorderRadius.full,
-      backgroundColor: 'rgba(245,158,11,0.15)',
+      backgroundColor: 'rgba(64, 180, 229, 0.15)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
@@ -138,7 +138,7 @@ export const createStyles = (theme: Theme) => {
       width: 40,
       height: 40,
       borderRadius: BorderRadius.full,
-      backgroundColor: 'rgba(245,158,11,0.15)',
+      backgroundColor: 'rgba(255, 215, 0, 0.15)',
       justifyContent: 'center',
       alignItems: 'center',
       marginRight: Spacing.md,
@@ -157,7 +157,7 @@ export const createStyles = (theme: Theme) => {
       fontSize: 11,
     },
     stakeApy: {
-      color: '#F59E0B',
+      color: '#40B4E5',
       fontSize: 14,
       fontWeight: '600',
       minWidth: 80,
@@ -175,13 +175,13 @@ export const createStyles = (theme: Theme) => {
       flex: 1,
     },
     stakeButton: {
-      backgroundColor: '#F59E0B',
+      backgroundColor: '#40B4E5',
       paddingHorizontal: Spacing.lg,
       paddingVertical: Spacing.sm,
       borderRadius: BorderRadius.full,
     },
     stakeButtonText: {
-      color: '#000000',
+      color: '#FFFFFF',
       fontSize: 12,
       fontWeight: '700',
     },
@@ -220,7 +220,7 @@ export const createStyles = (theme: Theme) => {
       marginBottom: 2,
     },
     recordReward: {
-      color: '#F59E0B',
+      color: '#40B4E5',
       fontSize: 11,
     },
     
@@ -286,13 +286,13 @@ export const createStyles = (theme: Theme) => {
       marginBottom: Spacing.sm,
     },
     submitButton: {
-      backgroundColor: '#F59E0B',
+      backgroundColor: '#40B4E5',
       paddingVertical: Spacing.lg,
       borderRadius: BorderRadius.lg,
       alignItems: 'center',
     },
     submitButtonText: {
-      color: '#000000',
+      color: '#FFFFFF',
       fontSize: 16,
       fontWeight: '700',
     },

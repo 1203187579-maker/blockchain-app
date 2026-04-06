@@ -20,6 +20,7 @@ import { stakeApi, type StakeRecord } from '@/services/api';
 import { showAlert, alert, confirm } from '@/utils/alert';
 import { createStyles } from './styles';
 import MiningAnimation from '@/components/MiningAnimation';
+import ShrimpPond from '@/components/ShrimpPond';
 
 interface StakeConfig {
   stake_type: string;
@@ -284,10 +285,10 @@ export default function StakeScreen() {
           </View>
         </View>
 
-        {/* 待领取按钮 */}
+        {/* 待收获按钮 */}
         <TouchableOpacity style={styles.claimButton} onPress={handleClaimRewards}>
           <View style={styles.claimButtonContent}>
-            <FontAwesome6 name="coins" size={16} color="#F59E0B" style={{ marginRight: 8 }} />
+            <FontAwesome6 name="fish" size={16} color="#40B4E5" style={{ marginRight: 8 }} />
             <View style={styles.claimTextWrap}>
               <ThemedText variant="caption" style={styles.claimLabel}>
                 {t('stake.pendingRewards')}
@@ -301,12 +302,12 @@ export default function StakeScreen() {
             <ThemedText variant="captionMedium" style={styles.claimActionText}>
               {t('stake.claim')}
             </ThemedText>
-            <FontAwesome6 name="chevron-right" size={12} color="#F59E0B" />
+            <FontAwesome6 name="chevron-right" size={12} color="#40B4E5" />
           </View>
         </TouchableOpacity>
 
-        {/* 挖矿动画 */}
-        <MiningAnimation 
+        {/* 虾塘动画 */}
+        <ShrimpPond 
           totalStaked={totalStaked}
           dailyReward={totalStaked * 0.005}
           isActive={totalStaked > 0}
@@ -319,7 +320,7 @@ export default function StakeScreen() {
           <View style={styles.stakeCard}>
             <View style={styles.stakeCardTop}>
               <View style={styles.stakeIconGreen}>
-                <FontAwesome6 name="leaf" size={18} color="#F59E0B" />
+                <FontAwesome6 name="water" size={18} color="#40B4E5" />
               </View>
               <View style={styles.stakeInfo}>
                 <ThemedText variant="smallMedium" style={styles.stakeTitle}>
@@ -433,7 +434,7 @@ export default function StakeScreen() {
           </View>
         )) : (
           <View style={styles.emptyState}>
-            <FontAwesome6 name="coins" size={40} color="#6B7280" />
+            <FontAwesome6 name="water" size={40} color="#40B4E5" />
             <ThemedText variant="small" style={styles.emptyText}>
               {t('stake.noStakes')}
             </ThemedText>
