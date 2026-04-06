@@ -19,6 +19,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { walletApi, assetApi, priceApi, type Wallet, type Asset, type TokenPrice } from '@/services/api';
 import { createStyles } from './styles';
 import { showAlert } from '@/utils/alert';
+import { Spacing } from '@/constants/theme';
 
 export default function WalletScreen() {
   const { theme } = useTheme();
