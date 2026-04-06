@@ -9,13 +9,13 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
-  Image,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Link } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import QRCode from 'react-native-qrcode-svg';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
@@ -54,7 +54,7 @@ export default function ChatScreen() {
   const [groupName, setGroupName] = useState(name || '群聊');
   const [memberCount, setMemberCount] = useState(0);
   const [qrCodeModalVisible, setQrCodeModalVisible] = useState(false);
-  const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
+  const [qrCodeData, setQrCodeData] = useState<any>(null);
   const [qrCodeLoading, setQrCodeLoading] = useState(false);
 
   const fetchMessages = useCallback(async () => {
@@ -197,8 +197,8 @@ export default function ChatScreen() {
       const data = await response.json();
       console.log('[Chat] QR Code response:', JSON.stringify(data));
       
-      if (data.success && data.data?.qrCodeUrl) {
-        setQrCodeUrl(data.data.qrCodeUrl);
+      if (data.success && data.data) {
+        setQrCodeData(data.data);
         setQrCodeModalVisible(true);
       }
     } catch (error) {
@@ -418,22 +418,29 @@ export default function ChatScreen() {
               
               <View style={styles.qrModalBody}>
                 <ThemedText variant="body" style={styles.qrGroupName}>
-                  {groupName}
+                  {qrCodeData?.name || groupName}
                 </ThemedText>
-                {memberCount > 0 && (
+                {(qrCodeData?.memberCount || memberCount) > 0 && (
                   <ThemedText variant="caption" style={styles.qrMemberCount}>
-                    {memberCount} 人
+                    {qrCodeData?.memberCount || memberCount} 人
                   </ThemedText>
                 )}
-                {qrCodeUrl && (
-                  <View style={styles.qrCodeContainer}>
-                    <Image 
-                      source={{ uri: qrCodeUrl }} 
-                      style={styles.qrCodeImage}
-                      resizeMode="contain"
+                <View style={styles.qrCodeContainer}>
+                  {qrCodeData?.groupId ? (
+                    <QRCode
+                      value={JSON.stringify({
+                        type: 'group',
+                        groupId: qrCodeData.groupId,
+                        name: qrCodeData.name,
+                      })}
+                      size={200}
+                      color="#000000"
+                      backgroundColor="#FFFFFF"
                     />
-                  </View>
-                )}
+                  ) : (
+                    <ActivityIndicator size="large" color="#F59E0B" />
+                  )}
+                </View>
                 <ThemedText variant="small" style={styles.qrHint}>
                   扫描二维码加入群聊
                 </ThemedText>

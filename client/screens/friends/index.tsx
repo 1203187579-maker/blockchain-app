@@ -9,11 +9,11 @@ import {
   RefreshControl,
   Alert,
   Platform,
-  Image,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import QRCode from 'react-native-qrcode-svg';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
@@ -483,24 +483,27 @@ export default function FriendsScreen() {
                   {user?.username || '用户'}
                 </ThemedText>
                 <ThemedText variant="caption" style={styles.qrUserCode}>
-                  好友码: {myQrcodeData?.friendCode || '---'}
+                  好友码: {myQrcodeData?.userId?.slice(0, 8) || '---'}
                 </ThemedText>
               </View>
 
-              {/* 二维码图片 */}
-              {myQrcodeData?.qrCodeUrl ? (
-                <View style={styles.qrCodeContainer}>
-                  <Image 
-                    source={{ uri: myQrcodeData.qrCodeUrl }} 
-                    style={styles.qrCodeImage}
-                    resizeMode="contain"
+              {/* 二维码 */}
+              <View style={styles.qrCodeContainer}>
+                {myQrcodeData?.userId ? (
+                  <QRCode
+                    value={JSON.stringify({
+                      type: 'user',
+                      userId: myQrcodeData.userId,
+                      name: myQrcodeData.nickname || user?.username,
+                    })}
+                    size={180}
+                    color="#000000"
+                    backgroundColor="#FFFFFF"
                   />
-                </View>
-              ) : (
-                <View style={styles.qrCodeContainer}>
+                ) : (
                   <ActivityIndicator size="large" color="#F59E0B" />
-                </View>
-              )}
+                )}
+              </View>
 
               <ThemedText variant="small" style={styles.qrHint}>
                 扫描二维码，添加我为好友
