@@ -258,6 +258,7 @@ export default {
     language: 'Language',
     about: 'About Us',
     help: 'Help Center',
+    support: 'Customer Service',
     feedback: 'Feedback',
     version: 'Version',
     logout: 'Logout',

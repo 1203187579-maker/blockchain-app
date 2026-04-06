@@ -45,7 +45,7 @@ export default function ProfileScreen() {
     { icon: 'clock-rotate-left', label: t('assets.history'), route: '/transactions' },
     { icon: 'users', label: t('profile.myTeam'), route: '/team' },
     { icon: 'gift', label: t('profile.referralRewards'), route: '/rewards' },
-    { icon: 'headset', label: t('profile.help'), route: '/support' },
+    { icon: 'headset', label: t('profile.support'), route: '/support' },
   ];
 
   // 语言选项

@@ -258,6 +258,7 @@ export default {
     language: '语言',
     about: '关于我们',
     help: '帮助中心',
+    support: '客服中心',
     feedback: '意见反馈',
     version: '版本',
     logout: '退出登录',
