@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
 
 const { width, height } = Dimensions.get('window');
-const POND_HEIGHT = height;
+const POND_HEIGHT = 300;
 
 type ShrimpType = 'normal' | 'golden' | 'rainbow';
 
@@ -232,7 +232,7 @@ export default function ShrimpPond({ totalStaked, dailyReward, isActive = true, 
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', height: '100%', overflow: 'hidden', backgroundColor: 'transparent' },
+  container: { width: '100%', height: POND_HEIGHT, overflow: 'hidden', backgroundColor: 'transparent' },
   waterBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   waterLayer: { position: 'absolute', left: 0, right: 0 },
   floor: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 16, backgroundColor: '#030D08' },
