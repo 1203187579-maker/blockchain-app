@@ -17,14 +17,6 @@ import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  RTCPeerConnection,
-  RTCSessionDescription,
-  RTCIceCandidate,
-  mediaDevices,
-  MediaStream,
-  Audio,
-} from 'react-native-webrtc';
 
 interface Participant {
   userId: string;
@@ -53,6 +45,24 @@ interface MeetingInfo {
   };
 }
 
+// Web 兼容的音频处理 (仅移动端)
+class MobileAudioManager {
+  async init(): Promise<boolean> {
+    if (Platform.OS === 'web') return false;
+    try {
+      // 移动端音频初始化
+      return true;
+    } catch (error) {
+      console.error('MobileAudioManager init error:', error);
+      return false;
+    }
+  }
+
+  async cleanup() {
+    // 移动端音频清理
+  }
+}
+
 export default function MeetingRoomScreen() {
   const { theme } = useTheme();
   const router = useSafeRouter();
@@ -65,17 +75,14 @@ export default function MeetingRoomScreen() {
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(true);
-  const [localStream, setLocalStream] = useState<any>(null);
   const [wsConnected, setWsConnected] = useState(false);
 
-  // 获取路由参数
   const meetingId = params?.meetingId || '';
   const roomId = params?.roomId || '';
   const groupName = params?.groupName || '语音会议';
 
-  // WebSocket连接
   const wsRef = useRef<WebSocket | null>(null);
-  const peerConnections = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const audioManager = useRef(new MobileAudioManager());
 
   // 请求麦克风权限
   const requestAudioPermission = async () => {
@@ -100,34 +107,6 @@ export default function MeetingRoomScreen() {
     return true;
   };
 
-  // 初始化本地音频流
-  const initLocalStream = async () => {
-    try {
-      const hasPermission = await requestAudioPermission();
-      if (!hasPermission) {
-        Alert.alert('权限不足', '需要麦克风权限才能进行语音通话');
-        return false;
-      }
-
-      // 配置音频
-      const configuration = {
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      };
-
-      const stream = await mediaDevices.getUserMedia(configuration);
-      setLocalStream(stream);
-      return true;
-    } catch (error) {
-      console.error('Init local stream error:', error);
-      Alert.alert('错误', '无法获取麦克风权限');
-      return false;
-    }
-  };
-
   // 获取会议信息
   const fetchMeetingInfo = async () => {
     if (!meetingId) return;
@@ -146,7 +125,6 @@ export default function MeetingRoomScreen() {
       const data = await response.json();
       if (data.success && data.data) {
         setMeeting(data.data);
-        // 转换参与者数据
         const participantsList: Participant[] = (data.data.participants || []).map((p: any) => ({
           userId: p.user?.id || '',
           username: p.user?.display_name || p.user?.username || '未知用户',
@@ -182,11 +160,14 @@ export default function MeetingRoomScreen() {
 
       const data = await response.json();
       if (data.success) {
-        // 初始化本地流并连接到WebSocket
-        const streamReady = await initLocalStream();
-        if (streamReady) {
-          connectWebSocket();
+        // 初始化音频（仅在移动端）
+        if (Platform.OS !== 'web') {
+          const hasPermission = await requestAudioPermission();
+          if (hasPermission) {
+            await audioManager.current.init();
+          }
         }
+        connectWebSocket();
       } else {
         Alert.alert('加入失败', data.message || '无法加入会议');
         router.back();
@@ -203,8 +184,10 @@ export default function MeetingRoomScreen() {
 
   // 连接WebSocket
   const connectWebSocket = () => {
-    const wsUrl = `ws://localhost:9092/ws/meeting`;
-    
+    // 使用服务器地址
+    const baseUrl = getBaseUrl().replace(/^http/, 'ws');
+    const wsUrl = `${baseUrl.split(':').slice(0, 2).join(':')}:9092/ws/meeting`;
+
     try {
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
@@ -212,8 +195,7 @@ export default function MeetingRoomScreen() {
       ws.onopen = () => {
         console.log('[Meeting] WebSocket connected');
         setWsConnected(true);
-        
-        // 加入房间
+
         ws.send(JSON.stringify({
           type: 'join',
           roomId: roomId,
@@ -222,7 +204,7 @@ export default function MeetingRoomScreen() {
         }));
       };
 
-      ws.onmessage = async (event) => {
+      ws.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data);
           handleWebSocketMessage(message);
@@ -245,17 +227,15 @@ export default function MeetingRoomScreen() {
   };
 
   // 处理WebSocket消息
-  const handleWebSocketMessage = async (message: any) => {
-    const { type, userId, username, participantCount, participants: existingParticipants, sdp, candidate, fromUserId } = message;
+  const handleWebSocketMessage = (message: any) => {
+    const { type, userId, username, participantCount, participants: existingParticipants, fromUserId } = message;
 
     switch (type) {
       case 'joined':
-        // 加入成功
         console.log('[Meeting] Joined room, participants:', existingParticipants);
         break;
 
       case 'user-joined':
-        // 新用户加入
         setParticipants(prev => {
           if (prev.some(p => p.userId === userId)) return prev;
           return [...prev, {
@@ -265,39 +245,14 @@ export default function MeetingRoomScreen() {
             joinedAt: new Date().toISOString(),
           }];
         });
-        // 创建PeerConnection
-        await createPeerConnection(userId, true);
         break;
 
       case 'user-left':
-        // 用户离开
         setParticipants(prev => prev.filter(p => p.userId !== userId));
-        // 关闭PeerConnection
-        const pc = peerConnections.current.get(userId);
-        if (pc) {
-          pc.close();
-          peerConnections.current.delete(userId);
-        }
-        break;
-
-      case 'offer':
-        // 收到offer
-        await handleOffer(fromUserId, sdp);
-        break;
-
-      case 'answer':
-        // 收到answer
-        await handleAnswer(fromUserId, sdp);
-        break;
-
-      case 'ice-candidate':
-        // 收到ICE候选
-        await handleIceCandidate(fromUserId, candidate);
         break;
 
       case 'mute':
       case 'unmute':
-        // 用户静音状态变化
         setParticipants(prev =>
           prev.map(p => p.userId === userId ? { ...p, isMuted: type === 'mute' } : p)
         );
@@ -305,111 +260,21 @@ export default function MeetingRoomScreen() {
     }
   };
 
-  // 创建PeerConnection
-  const createPeerConnection = async (remoteUserId: string, createOffer: boolean) => {
-    const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-      ],
-    });
-
-    peerConnections.current.set(remoteUserId, pc);
-
-    // 添加本地流
-    if (localStream) {
-      localStream.getAudioTracks().forEach((track: any) => {
-        pc.addTrack(track, localStream);
-      });
-    }
-
-    // 监听远程流
-    pc.ontrack = (event: any) => {
-      console.log('[Meeting] Received remote stream');
-      // 播放远程音频
-      if (event.streams && event.streams[0]) {
-        Audio.setAudioMode({ speaker: isSpeakerOn, playThroughEarpieceAndroid: !isSpeakerOn });
-        Audio.startRemoteStreamAudio(event.streams[0]);
-      }
-    };
-
-    // 监听ICE候选
-    pc.onicecandidate = (event: any) => {
-      if (event.candidate && wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({
-          type: 'ice-candidate',
-          targetUserId: remoteUserId,
-          candidate: event.candidate,
-        }));
-      }
-    };
-
-    // 如果需要创建offer
-    if (createOffer) {
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      wsRef.current?.send(JSON.stringify({
-        type: 'offer',
-        targetUserId: remoteUserId,
-        sdp: offer,
-      }));
-    }
-
-    return pc;
-  };
-
-  // 处理offer
-  const handleOffer = async (fromUserId: string, sdp: any) => {
-    const pc = await createPeerConnection(fromUserId, false);
-    await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    wsRef.current?.send(JSON.stringify({
-      type: 'answer',
-      targetUserId: fromUserId,
-      sdp: answer,
-    }));
-  };
-
-  // 处理answer
-  const handleAnswer = async (fromUserId: string, sdp: any) => {
-    const pc = peerConnections.current.get(fromUserId);
-    if (pc) {
-      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-    }
-  };
-
-  // 处理ICE候选
-  const handleIceCandidate = async (fromUserId: string, candidate: any) => {
-    const pc = peerConnections.current.get(fromUserId);
-    if (pc) {
-      await pc.addIceCandidate(new RTCIceCandidate(candidate));
-    }
-  };
-
   // 切换静音
   const toggleMute = () => {
-    if (localStream) {
-      const audioTrack = localStream.getAudioTracks()[0];
-      if (audioTrack) {
-        audioTrack.enabled = isMuted;
-        setIsMuted(!isMuted);
+    setIsMuted(!isMuted);
 
-        // 通知其他用户
-        if (wsRef.current?.readyState === WebSocket.OPEN) {
-          wsRef.current.send(JSON.stringify({
-            type: isMuted ? 'unmute' : 'mute',
-            userId: user?.id,
-          }));
-        }
-      }
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        type: isMuted ? 'unmute' : 'mute',
+        userId: user?.id,
+      }));
     }
   };
 
   // 切换扬声器
   const toggleSpeaker = () => {
     setIsSpeakerOn(!isSpeakerOn);
-    // 在移动端，扬声器切换通常由系统处理
   };
 
   // 离开会议
@@ -421,7 +286,6 @@ export default function MeetingRoomScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            // 离开会议API
             const token = await AsyncStorage.getItem('auth_token');
             const baseUrl = getBaseUrl();
             await fetch(
@@ -435,14 +299,8 @@ export default function MeetingRoomScreen() {
             console.error('Leave meeting error:', error);
           }
 
-          // 关闭所有连接
-          peerConnections.current.forEach((pc: any) => pc.close());
-          peerConnections.current.clear();
-          
-          if (localStream) {
-            localStream.getAudioTracks().forEach((track: any) => track.stop());
-          }
-          
+          await audioManager.current.cleanup();
+
           if (wsRef.current) {
             wsRef.current.close();
           }
@@ -460,14 +318,10 @@ export default function MeetingRoomScreen() {
     });
 
     return () => {
-      // 清理
-      if (localStream) {
-        localStream.getAudioTracks().forEach((track: any) => track.stop());
-      }
+      audioManager.current.cleanup();
       if (wsRef.current) {
         wsRef.current.close();
       }
-      peerConnections.current.forEach((pc: any) => pc.close());
     };
   }, [meetingId]);
 

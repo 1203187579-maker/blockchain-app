@@ -61,7 +61,7 @@ function generateRoomId(): string {
 }
 
 // 创建会议
-router.post('/meetings', async (req: Request, res: Response) => {
+router.post('/', async (req: Request, res: Response) => {
   try {
     const authResult = await getUserWithFeatureCheck(req, 'plaza');
     if ('error' in authResult) {
@@ -145,7 +145,7 @@ router.post('/meetings', async (req: Request, res: Response) => {
 });
 
 // 获取会议信息
-router.get('/meetings/:meetingId', async (req: Request, res: Response) => {
+router.get('/:meetingId', async (req: Request, res: Response) => {
   try {
     const userId = await getUserId(req);
     if (!userId) {
@@ -227,7 +227,7 @@ router.get('/meetings/room/:roomId', async (req: Request, res: Response) => {
 });
 
 // 加入会议
-router.post('/meetings/:meetingId/join', async (req: Request, res: Response) => {
+router.post('/:meetingId/join', async (req: Request, res: Response) => {
   try {
     const userId = await getUserId(req);
     if (!userId) {
@@ -306,7 +306,7 @@ router.post('/meetings/:meetingId/join', async (req: Request, res: Response) => 
 });
 
 // 离开会议
-router.post('/meetings/:meetingId/leave', async (req: Request, res: Response) => {
+router.post('/:meetingId/leave', async (req: Request, res: Response) => {
   try {
     const userId = await getUserId(req);
     if (!userId) {
@@ -395,7 +395,7 @@ router.get('/groups/:groupId/meeting', async (req: Request, res: Response) => {
 });
 
 // 切换静音状态
-router.post('/meetings/:meetingId/mute', async (req: Request, res: Response) => {
+router.post('/:meetingId/mute', async (req: Request, res: Response) => {
   try {
     const userId = await getUserId(req);
     if (!userId) {
