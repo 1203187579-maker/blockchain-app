@@ -234,5 +234,102 @@ export const createStyles = (theme: Theme) => {
       fontWeight: '600',
       color: '#000000',
     },
+    // 添加方式切换
+    methodTabs: {
+      flexDirection: 'row',
+      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+      borderRadius: BorderRadius.md,
+      padding: 4,
+      marginBottom: Spacing.md,
+    },
+    methodTab: {
+      flex: 1,
+      paddingVertical: Spacing.sm,
+      alignItems: 'center',
+      borderRadius: BorderRadius.sm,
+    },
+    methodTabActive: {
+      backgroundColor: '#F59E0B',
+    },
+    methodTabText: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: '#9CA3AF',
+    },
+    methodTabTextActive: {
+      color: '#000000',
+      fontWeight: '600',
+    },
+    // 分割线
+    divider: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginVertical: Spacing.lg,
+    },
+    dividerLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    },
+    dividerText: {
+      fontSize: 12,
+      color: '#6B7280',
+      marginHorizontal: Spacing.md,
+    },
+    // 扫码按钮
+    scanButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(245, 158, 11, 0.1)',
+      borderRadius: BorderRadius.md,
+      paddingVertical: Spacing.md,
+      gap: Spacing.sm,
+    },
+    scanButtonText: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: '#F59E0B',
+    },
+    // 二维码弹窗
+    qrcodeModalContent: {
+      width: '90%',
+      maxWidth: 400,
+      backgroundColor: '#1A1A1A',
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      alignItems: 'center',
+    },
+    qrcodeInfo: {
+      alignItems: 'center',
+      marginTop: Spacing.lg,
+    },
+    qrcodeAvatar: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: '#F59E0B',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: Spacing.md,
+    },
+    qrcodeAvatarText: {
+      fontSize: 32,
+      fontWeight: 'bold',
+      color: '#000000',
+    },
+    qrcodeName: {
+      color: '#FFFFFF',
+      marginBottom: Spacing.sm,
+    },
+    qrcodeWallet: {
+      color: '#6B7280',
+      marginBottom: Spacing.md,
+    },
+    qrcodeHint: {
+      color: '#9CA3AF',
+      textAlign: 'center',
+      marginTop: Spacing.md,
+    },
   });
 };

@@ -288,6 +288,12 @@ export default function PlazaScreen() {
         <View style={styles.headerActions}>
           <TouchableOpacity 
             style={styles.headerBtn}
+            onPress={() => router.push('/friends')}
+          >
+            <FontAwesome6 name="user-group" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.headerBtn}
             onPress={() => router.push('/discover')}
           >
             <FontAwesome6 name="compass" size={20} color="#FFFFFF" />

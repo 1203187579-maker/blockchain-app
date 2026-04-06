@@ -855,20 +855,31 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
 
     const client = getSupabaseClient();
 
-    // 检查成员身份和权限
-    const { data: membership } = await client
+    // 检查成员身份和权限 - 尝试两种格式匹配
+    const normalizedUserId = normalizeUserId(userId);
+    let membership = await client
       .from('chat_group_members')
       .select('role, muted')
       .eq('group_id', groupId)
-      .eq('user_id', normalizeUserId(userId))
+      .eq('user_id', normalizedUserId)
       .maybeSingle();
 
-    if (!membership) {
-      console.log('[Send Message] User not a member:', { userId, groupId });
+    // 如果没找到，尝试用原始格式查询
+    if (!membership.data) {
+      membership = await client
+        .from('chat_group_members')
+        .select('role, muted')
+        .eq('group_id', groupId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    }
+
+    if (!membership.data) {
+      console.log('[Send Message] User not a member:', { userId, normalizedUserId, groupId });
       return res.status(403).json({ success: false, message: '无权发送消息' });
     }
 
-    if (membership.muted) {
+    if (membership.data.muted) {
       return res.status(403).json({ success: false, message: '您已被禁言' });
     }
 
@@ -1310,8 +1321,160 @@ router.get('/red-packets/:id', async (req: Request, res: Response) => {
 // ==================== 好友 ====================
 
 /**
+ * GET /api/v1/plaza/users/search
+ * 通过钱包地址或用户ID查找用户
+ */
+router.get('/users/search', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { walletAddress, userId: targetUserId } = req.query;
+    const client = getSupabaseClient();
+
+    let query = client
+      .from('users')
+      .select('id, nickname, phone, avatar_url, created_at')
+      .limit(1);
+
+    if (walletAddress) {
+      // 通过钱包地址查找
+      const { data: wallet } = await client
+        .from('wallets')
+        .select('user_id')
+        .eq('address', walletAddress as string)
+        .maybeSingle();
+
+      if (!wallet) {
+        return res.json({ success: false, message: '未找到该钱包地址对应的用户' });
+      }
+
+      query = query.eq('id', wallet.user_id);
+    } else if (targetUserId) {
+      query = query.eq('id', targetUserId as string);
+    } else {
+      return res.status(400).json({ success: false, message: '请提供钱包地址或用户ID' });
+    }
+
+    const { data: user, error } = await query.maybeSingle();
+
+    if (error || !user) {
+      return res.json({ success: false, message: '未找到用户' });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        id: user.id,
+        nickname: user.nickname,
+        phone: user.phone,
+        avatarUrl: user.avatar_url,
+        createdAt: user.created_at,
+      },
+    });
+  } catch (error) {
+    console.error('Search user error:', error);
+    res.status(500).json({ success: false, message: '搜索用户失败' });
+  }
+});
+
+/**
+ * GET /api/v1/plaza/users/me/qrcode
+ * 获取当前用户的二维码信息
+ */
+router.get('/users/me/qrcode', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const client = getSupabaseClient();
+
+    // 获取用户信息
+    const { data: user } = await client
+      .from('users')
+      .select('id, nickname, phone, avatar_url')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: '用户不存在' });
+    }
+
+    // 获取钱包地址
+    const { data: wallet } = await client
+      .from('wallets')
+      .select('address')
+      .eq('user_id', userId)
+      .eq('is_primary', true)
+      .maybeSingle();
+
+    res.json({
+      success: true,
+      data: {
+        type: 'user',
+        userId: user.id,
+        nickname: user.nickname,
+        phone: user.phone,
+        avatarUrl: user.avatar_url,
+        walletAddress: wallet?.address,
+      },
+    });
+  } catch (error) {
+    console.error('Get user qrcode error:', error);
+    res.status(500).json({ success: false, message: '获取二维码信息失败' });
+  }
+});
+
+/**
+ * GET /api/v1/plaza/groups/:groupId/qrcode
+ * 获取群组二维码信息
+ */
+router.get('/groups/:groupId/qrcode', async (req: Request, res: Response) => {
+  try {
+    const userId = await getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: '未授权' });
+    }
+
+    const { groupId } = req.params;
+    const client = getSupabaseClient();
+
+    // 获取群组信息
+    const { data: group } = await client
+      .from('chat_groups')
+      .select('id, name, description, avatar_url, member_count, is_public')
+      .eq('id', groupId)
+      .maybeSingle();
+
+    if (!group) {
+      return res.status(404).json({ success: false, message: '群组不存在' });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        type: 'group',
+        groupId: group.id,
+        name: group.name,
+        description: group.description,
+        avatarUrl: group.avatar_url,
+        memberCount: group.member_count,
+        isPublic: group.is_public,
+      },
+    });
+  } catch (error) {
+    console.error('Get group qrcode error:', error);
+    res.status(500).json({ success: false, message: '获取群二维码失败' });
+  }
+});
+
+/**
  * POST /api/v1/plaza/friends/request
- * 发送好友请求
+ * 发送好友请求（支持通过用户ID、钱包地址、好友码添加）
  */
 router.post('/friends/request', async (req: Request, res: Response) => {
   try {
@@ -1320,13 +1483,53 @@ router.post('/friends/request', async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, message: '未授权' });
     }
 
-    const { friendId, requestMessage } = req.body;
+    const { friendId, walletAddress, friendCode, requestMessage } = req.body;
+    const client = getSupabaseClient();
 
-    if (!friendId || friendId === userId) {
-      return res.status(400).json({ success: false, message: '无效的好友ID' });
+    let targetUserId = friendId;
+
+    // 如果提供了钱包地址，查找对应的用户
+    if (walletAddress && !targetUserId) {
+      const { data: wallet } = await client
+        .from('wallets')
+        .select('user_id')
+        .eq('address', walletAddress)
+        .maybeSingle();
+
+      if (!wallet) {
+        return res.status(404).json({ success: false, message: '未找到该钱包地址对应的用户' });
+      }
+      targetUserId = wallet.user_id;
     }
 
-    const client = getSupabaseClient();
+    // 如果提供了好友码（可以是用户ID或推荐码），查找用户
+    if (friendCode && !targetUserId) {
+      // 尝试作为用户ID查找
+      const { data: user } = await client
+        .from('users')
+        .select('id')
+        .eq('id', friendCode)
+        .maybeSingle();
+
+      if (user) {
+        targetUserId = user.id;
+      } else {
+        // 尝试作为推荐码查找
+        const { data: refUser } = await client
+          .from('users')
+          .select('id')
+          .eq('referral_code', friendCode)
+          .maybeSingle();
+
+        if (refUser) {
+          targetUserId = refUser.id;
+        }
+      }
+    }
+
+    if (!targetUserId || targetUserId === userId) {
+      return res.status(400).json({ success: false, message: '无效的好友ID' });
+    }
 
     // 检查是否已是好友或已有请求
     const { data: existing } = await client

@@ -8,6 +8,8 @@ import {
   Platform,
   ActivityIndicator,
   FlatList,
+  Modal,
+  Image,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Link } from 'expo-router';
@@ -51,6 +53,9 @@ export default function ChatScreen() {
   const [sending, setSending] = useState(false);
   const [groupName, setGroupName] = useState(name || '群聊');
   const [memberCount, setMemberCount] = useState(0);
+  const [qrCodeModalVisible, setQrCodeModalVisible] = useState(false);
+  const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
+  const [qrCodeLoading, setQrCodeLoading] = useState(false);
 
   const fetchMessages = useCallback(async () => {
     if (!groupId) return;
@@ -170,6 +175,36 @@ export default function ChatScreen() {
       }
     } catch (error) {
       console.error('Claim red packet error:', error);
+    }
+  };
+
+  // 获取群二维码
+  const fetchGroupQrCode = async () => {
+    if (!groupId) return;
+    
+    setQrCodeLoading(true);
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+
+      const response = await fetch(
+        `${baseUrl}/api/v1/plaza/groups/${groupId}/qrcode`,
+        {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }
+      );
+
+      const data = await response.json();
+      console.log('[Chat] QR Code response:', JSON.stringify(data));
+      
+      if (data.success && data.data?.qrCodeUrl) {
+        setQrCodeUrl(data.data.qrCodeUrl);
+        setQrCodeModalVisible(true);
+      }
+    } catch (error) {
+      console.error('Fetch QR code error:', error);
+    } finally {
+      setQrCodeLoading(false);
     }
   };
 
@@ -301,6 +336,17 @@ export default function ChatScreen() {
               <FontAwesome6 name="envelope" size={20} color="#F59E0B" />
             </TouchableOpacity>
             <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={fetchGroupQrCode}
+              disabled={qrCodeLoading}
+            >
+              {qrCodeLoading ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <FontAwesome6 name="qrcode" size={20} color="#FFFFFF" />
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity 
               style={styles.actionButton} 
               onPress={() => router.push(`/group-settings/${groupId}` as `/${string}`)}
             >
@@ -347,6 +393,54 @@ export default function ChatScreen() {
             )}
           </TouchableOpacity>
         </View>
+
+        {/* 群二维码Modal */}
+        <Modal
+          visible={qrCodeModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setQrCodeModalVisible(false)}
+        >
+          <TouchableOpacity 
+            style={styles.qrModalOverlay}
+            activeOpacity={1}
+            onPress={() => setQrCodeModalVisible(false)}
+          >
+            <View style={styles.qrModalContent}>
+              <View style={styles.qrModalHeader}>
+                <ThemedText variant="h4" style={styles.qrModalTitle}>
+                  群二维码
+                </ThemedText>
+                <TouchableOpacity onPress={() => setQrCodeModalVisible(false)}>
+                  <FontAwesome6 name="xmark" size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+              
+              <View style={styles.qrModalBody}>
+                <ThemedText variant="body" style={styles.qrGroupName}>
+                  {groupName}
+                </ThemedText>
+                {memberCount > 0 && (
+                  <ThemedText variant="caption" style={styles.qrMemberCount}>
+                    {memberCount} 人
+                  </ThemedText>
+                )}
+                {qrCodeUrl && (
+                  <View style={styles.qrCodeContainer}>
+                    <Image 
+                      source={{ uri: qrCodeUrl }} 
+                      style={styles.qrCodeImage}
+                      resizeMode="contain"
+                    />
+                  </View>
+                )}
+                <ThemedText variant="small" style={styles.qrHint}>
+                  扫描二维码加入群聊
+                </ThemedText>
+              </View>
+            </View>
+          </TouchableOpacity>
+        </Modal>
       </KeyboardAvoidingView>
     </Screen>
   );

@@ -163,5 +163,56 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'center',
       alignItems: 'center',
     },
+    // QR Code Modal styles
+    qrModalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.8)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    qrModalContent: {
+      backgroundColor: '#1A1A1A',
+      borderRadius: BorderRadius.xl,
+      width: '85%',
+      maxWidth: 320,
+      overflow: 'hidden',
+    },
+    qrModalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    },
+    qrModalTitle: {
+      color: '#FFFFFF',
+    },
+    qrModalBody: {
+      padding: Spacing.xl,
+      alignItems: 'center',
+    },
+    qrGroupName: {
+      color: '#FFFFFF',
+      marginBottom: Spacing.xs,
+    },
+    qrMemberCount: {
+      color: '#9CA3AF',
+      marginBottom: Spacing.lg,
+    },
+    qrCodeContainer: {
+      backgroundColor: '#FFFFFF',
+      padding: Spacing.md,
+      borderRadius: BorderRadius.lg,
+    },
+    qrCodeImage: {
+      width: 200,
+      height: 200,
+    },
+    qrHint: {
+      color: '#6B7280',
+      marginTop: Spacing.lg,
+    },
   });
 };

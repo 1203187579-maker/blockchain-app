@@ -7,10 +7,13 @@ import {
   Modal,
   ActivityIndicator,
   RefreshControl,
+  Alert,
+  Platform,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
@@ -18,6 +21,7 @@ import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useAuth } from '@/contexts/AuthContext';
 import { getBaseUrl } from '@/services/api';
 import { createStyles } from './styles';
+import { showAlert } from '@/utils/alert';
 
 interface FriendRequest {
   id: string;
@@ -46,8 +50,11 @@ export default function FriendsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [addModalVisible, setAddModalVisible] = useState(false);
+  const [qrcodeModalVisible, setQrcodeModalVisible] = useState(false);
+  const [addMethod, setAddMethod] = useState<'id' | 'wallet'>('id');
   const [searchText, setSearchText] = useState('');
   const [adding, setAdding] = useState(false);
+  const [myQrcodeData, setMyQrcodeData] = useState<any>(null);
 
   // 检查登录状态
   useEffect(() => {
@@ -108,27 +115,81 @@ export default function FriendsScreen() {
       const token = await AsyncStorage.getItem('auth_token');
       const baseUrl = getBaseUrl();
 
+      const body: any = {};
+      if (addMethod === 'wallet') {
+        body.walletAddress = searchText.trim();
+      } else {
+        body.friendCode = searchText.trim();
+      }
+
       const response = await fetch(`${baseUrl}/api/v1/plaza/friends/request`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          friendCode: searchText.trim(),
-        }),
+        body: JSON.stringify(body),
       });
 
       const data = await response.json();
       if (data.success) {
+        showAlert('成功', '好友请求已发送');
         setAddModalVisible(false);
         setSearchText('');
-        // Show success message
+      } else {
+        showAlert('失败', data.message || '发送失败');
       }
     } catch (error) {
       console.error('Add friend error:', error);
+      showAlert('错误', '网络错误');
     } finally {
       setAdding(false);
+    }
+  };
+
+  // 获取我的二维码数据
+  const fetchMyQrcode = async () => {
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+
+      const response = await fetch(`${baseUrl}/api/v1/plaza/users/me/qrcode`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setMyQrcodeData(data.data);
+      }
+    } catch (error) {
+      console.error('Fetch qrcode error:', error);
+    }
+  };
+
+  // 扫描二维码
+  const handleScanQrcode = async () => {
+    try {
+      // 请求相机权限
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        showAlert('提示', '需要相机权限才能扫描二维码');
+        return;
+      }
+
+      // 打开相机
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        // 这里可以添加二维码解析逻辑
+        // 目前提示用户使用其他方式添加
+        showAlert('提示', '二维码扫描功能开发中，请使用ID或钱包地址添加');
+      }
+    } catch (error) {
+      console.error('Scan error:', error);
+      showAlert('错误', '扫描失败');
     }
   };
 
@@ -375,6 +436,22 @@ export default function FriendsScreen() {
                   发送好友请求
                 </ThemedText>
               )}
+            </TouchableOpacity>
+
+            {/* 分割线 */}
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <ThemedText style={styles.dividerText}>或</ThemedText>
+              <View style={styles.dividerLine} />
+            </View>
+
+            {/* 扫码添加 */}
+            <TouchableOpacity
+              style={styles.scanButton}
+              onPress={handleScanQrcode}
+            >
+              <FontAwesome6 name="qrcode" size={20} color="#F59E0B" />
+              <ThemedText style={styles.scanButtonText}>扫描二维码添加</ThemedText>
             </TouchableOpacity>
           </View>
         </View>
