@@ -855,31 +855,43 @@ router.post('/groups/:groupId/messages', async (req: Request, res: Response) => 
 
     const client = getSupabaseClient();
 
-    // 检查成员身份和权限 - 尝试两种格式匹配
+    // 检查成员身份和权限 - 尝试多种格式匹配
     const normalizedUserId = normalizeUserId(userId);
+    
+    // 方法1：用标准化后的用户ID查询
     let membership = await client
       .from('chat_group_members')
-      .select('role, muted')
+      .select('role, is_muted')
       .eq('group_id', groupId)
       .eq('user_id', normalizedUserId)
       .maybeSingle();
 
-    // 如果没找到，尝试用原始格式查询
+    // 方法2：如果没找到，尝试用原始格式查询
     if (!membership.data) {
       membership = await client
         .from('chat_group_members')
-        .select('role, muted')
+        .select('role, is_muted')
         .eq('group_id', groupId)
         .eq('user_id', userId)
         .maybeSingle();
     }
 
+    // 方法3：如果还没找到，尝试用不带连字符的格式查询
     if (!membership.data) {
-      console.log('[Send Message] User not a member:', { userId, normalizedUserId, groupId });
+      const noHyphenUserId = userId.replace(/-/g, '');
+      membership = await client
+        .from('chat_group_members')
+        .select('role, is_muted')
+        .eq('group_id', groupId)
+        .eq('user_id', noHyphenUserId)
+        .maybeSingle();
+    }
+
+    if (!membership.data) {
       return res.status(403).json({ success: false, message: '无权发送消息' });
     }
 
-    if (membership.data.muted) {
+    if (membership.data.is_muted) {
       return res.status(403).json({ success: false, message: '您已被禁言' });
     }
 
