@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { LogBox, View, ActivityIndicator, Text } from 'react-native';
 import Toast from 'react-native-toast-message';
 import * as Font from 'expo-font';
-import { FontAwesome6 } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ColorSchemeProvider } from '@/hooks/useColorScheme';
 import { UpdateChecker } from '@/components/UpdateChecker';
@@ -20,7 +20,7 @@ export default function RootLayout() {
   useEffect(() => {
     async function loadFonts() {
       try {
-        await Font.loadAsync(FontAwesome6.font);
+        await Font.loadAsync(Ionicons.font);
         setFontsLoaded(true);
       } catch (e) {
         console.warn('Font load error:', e);

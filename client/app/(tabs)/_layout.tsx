@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontAwesome6 } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -36,7 +36,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.market'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="chart-line" size={20} color={color} />
+            <Ionicons name="trending-up" size={22} color={color} />
           ),
         }}
       />
@@ -46,7 +46,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.stake'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="leaf" size={20} color={color} />
+            <Ionicons name="leaf" size={22} color={color} />
           ),
         }}
       />
@@ -56,7 +56,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.c2c'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="arrow-right-arrow-left" size={20} color={color} />
+            <Ionicons name="swap-horizontal" size={22} color={color} />
           ),
         }}
       />
@@ -66,7 +66,7 @@ export default function TabLayout() {
         options={{
           title: t('tabs.profile'),
           tabBarIcon: ({ color }) => (
-            <FontAwesome6 name="user" size={20} color={color} />
+            <Ionicons name="person" size={22} color={color} />
           ),
         }}
       />
