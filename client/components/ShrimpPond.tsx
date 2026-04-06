@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
 
-const { width } = Dimensions.get('window');
-const POND_HEIGHT = 260;
+const { width, height } = Dimensions.get('window');
+const POND_HEIGHT = 300;
 
-// 虾的类型定义
-type ShrimpType = 'normal' | 'golden' | 'rainbow';
+// 龙虾类型
+type LobsterType = 'normal' | 'golden' | 'rainbow';
 
-interface ShrimpProps {
+interface LobsterProps {
   id: number;
-  type: ShrimpType;
+  type: LobsterType;
   size: number;
   startX: number;
   startY: number;
@@ -17,19 +17,20 @@ interface ShrimpProps {
   isActive: boolean;
 }
 
-// 真实风格的虾组件
-const RealisticShrimp: React.FC<ShrimpProps> = ({ type, size, startX, startY, delay, isActive }) => {
+// 真实风格龙虾组件
+const RealisticLobster: React.FC<LobsterProps> = ({ type, size, startX, startY, delay, isActive }) => {
   const translateX = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(0)).current;
   const bodyWave = useRef(new Animated.Value(0)).current;
   const tailWave = useRef(new Animated.Value(0)).current;
+  const clawSwing = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const scaleX = useRef(new Animated.Value(1)).current;
   
   const direction = useRef(Math.random() > 0.5 ? 1 : -1).current;
-  const speed = useRef(4000 + Math.random() * 3000).current;
-  const swimDistance = useRef(60 + Math.random() * 80).current;
-  const verticalRange = useRef(15 + Math.random() * 25).current;
+  const speed = useRef(5000 + Math.random() * 4000).current;
+  const swimDistance = useRef(50 + Math.random() * 70).current;
+  const verticalRange = useRef(12 + Math.random() * 20).current;
 
   useEffect(() => {
     if (!isActive) return;
@@ -39,12 +40,12 @@ const RealisticShrimp: React.FC<ShrimpProps> = ({ type, size, startX, startY, de
       Animated.delay(delay),
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 600,
+        duration: 800,
         useNativeDriver: true,
       }),
     ]).start();
 
-    // 水平游动
+    // 水平爬行
     Animated.loop(
       Animated.sequence([
         Animated.timing(translateX, {
@@ -62,35 +63,35 @@ const RealisticShrimp: React.FC<ShrimpProps> = ({ type, size, startX, startY, de
       ])
     ).start();
 
-    // 垂直游动
+    // 垂直移动
     Animated.loop(
       Animated.sequence([
         Animated.timing(translateY, {
           toValue: -verticalRange,
-          duration: 2500 + Math.random() * 1000,
+          duration: 3000 + Math.random() * 1500,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
         Animated.timing(translateY, {
           toValue: verticalRange,
-          duration: 2500 + Math.random() * 1000,
+          duration: 3000 + Math.random() * 1500,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
       ])
     ).start();
 
-    // 身体波动 - 虾游泳时的身体弯曲
+    // 身体波动
     Animated.loop(
       Animated.sequence([
         Animated.timing(bodyWave, {
           toValue: 1,
-          duration: 200,
+          duration: 350,
           useNativeDriver: true,
         }),
         Animated.timing(bodyWave, {
           toValue: -1,
-          duration: 200,
+          duration: 350,
           useNativeDriver: true,
         }),
       ])
@@ -101,80 +102,109 @@ const RealisticShrimp: React.FC<ShrimpProps> = ({ type, size, startX, startY, de
       Animated.sequence([
         Animated.timing(tailWave, {
           toValue: 1,
-          duration: 180,
+          duration: 300,
           useNativeDriver: true,
         }),
         Animated.timing(tailWave, {
           toValue: -1,
-          duration: 180,
+          duration: 300,
           useNativeDriver: true,
         }),
       ])
     ).start();
 
-    // 设置朝向
+    // 钳子摆动
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(clawSwing, {
+          toValue: 1,
+          duration: 400,
+          useNativeDriver: true,
+        }),
+        Animated.timing(clawSwing, {
+          toValue: -1,
+          duration: 400,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+
     scaleX.setValue(direction === 1 ? 1 : -1);
   }, [isActive]);
 
-  const bodyRotate = bodyWave.interpolate({
-    inputRange: [-1, 0, 1],
-    outputRange: ['-8deg', '0deg', '8deg'],
-  });
-
   const tailRotate = tailWave.interpolate({
     inputRange: [-1, 0, 1],
-    outputRange: ['-25deg', '0deg', '25deg'],
+    outputRange: ['-15deg', '0deg', '15deg'],
   });
 
-  // 根据类型设置颜色 - 更真实的虾颜色
-  const getShrimpColors = () => {
+  const leftClawRotate = clawSwing.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-12deg', '0deg', '12deg'],
+  });
+
+  const rightClawRotate = clawSwing.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['12deg', '0deg', '-12deg'],
+  });
+
+  // 龙虾颜色 - 更真实
+  const getColors = () => {
     switch (type) {
       case 'golden':
         return {
-          body: '#E8A838',          // 金橙色虾体
-          bodyLight: '#F5C563',      // 浅色部分
-          bodyDark: '#C4872E',       // 深色条纹
-          tail: '#F0D890',           // 尾部浅色
-          eye: '#1A1A1A',            // 眼球
-          highlight: 'rgba(255, 215, 100, 0.4)', // 高光
+          body: '#D4742C',           // 金橙色甲壳
+          bodyLight: '#E8A050',      // 浅色部分
+          bodyDark: '#A85520',       // 深色纹理
+          shell: '#C46825',          // 背壳
+          belly: '#F5D5B0',          // 腹部
+          claw: '#E8853A',           // 钳子
+          clawDark: '#B85A18',       // 钳子深色
+          eye: '#1A1A1A',
+          spot: '#FFD700',           // 斑点
         };
       case 'rainbow':
         return {
-          body: '#FF6B9D',           // 粉红色虾体
-          bodyLight: '#FFB8D0',      // 浅色部分
-          bodyDark: '#E54A7A',       // 深色条纹
-          tail: '#FFD4E5',           // 尾部
+          body: '#E84A5F',           // 红色龙虾
+          bodyLight: '#FF7A8A',
+          bodyDark: '#B83045',
+          shell: '#D04055',
+          belly: '#FFB8C0',
+          claw: '#F06075',
+          clawDark: '#C02838',
           eye: '#1A1A1A',
-          highlight: 'rgba(255, 150, 200, 0.4)',
+          spot: '#FFB6C1',
         };
       default:
         return {
-          body: '#E8A87C',           // 自然虾橙色
-          bodyLight: '#F5C9A8',      // 浅色腹部
-          bodyDark: '#C4855C',       // 深色条纹
-          tail: '#F5D8B8',           // 半透明尾部
-          eye: '#1A1A1A',
-          highlight: 'rgba(255, 180, 130, 0.3)',
+          body: '#C54B24',           // 经典龙虾红橙色
+          bodyLight: '#E07040',
+          bodyDark: '#8A3010',
+          shell: '#B04520',          // 背壳深色
+          belly: '#F0C8A0',          // 腹部浅色
+          claw: '#D86030',           // 钳子
+          clawDark: '#A03510',       // 钳子深色
+          eye: '#0A0A0A',
+          spot: '#FF8040',
         };
     }
   };
 
-  const colors = getShrimpColors();
-  const scale = type === 'rainbow' ? 1.2 : type === 'golden' ? 1.1 : 1;
-  const actualSize = size * scale;
+  const colors = getColors();
+  const scale = type === 'rainbow' ? 1.15 : type === 'golden' ? 1.08 : 1;
+  const s = size * scale; // 实际尺寸
 
   if (!isActive) return null;
 
   return (
     <Animated.View
       style={[
-        styles.shrimpContainer,
+        styles.lobsterContainer,
         {
           left: startX,
           top: startY,
           opacity,
-          width: actualSize * 2.2,
-          height: actualSize * 0.9,
+          width: s * 3.2,
+          height: s * 1.4,
           transform: [
             { translateX },
             { translateY },
@@ -183,206 +213,259 @@ const RealisticShrimp: React.FC<ShrimpProps> = ({ type, size, startX, startY, de
         },
       ]}
     >
-      {/* 虾身体 - 使用多个节段模拟真实虾的身体 */}
+      {/* 龙虾尾巴 - 多节段 */}
       <Animated.View style={[
-        styles.shrimpBody,
+        styles.tailSection,
         {
-          width: actualSize * 1.4,
-          height: actualSize * 0.55,
-          transform: [{ rotate: bodyRotate }],
-        }
-      ]}>
-        {/* 主身体 - 带渐变效果的节段 */}
-        <View style={[
-          styles.bodySegment,
-          {
-            width: actualSize * 1.4,
-            height: actualSize * 0.55,
-            backgroundColor: colors.body,
-            borderRadius: actualSize * 0.25,
-          }
-        ]}>
-          {/* 身体条纹 */}
-          <View style={[
-            styles.stripe,
-            { 
-              left: actualSize * 0.25, 
-              backgroundColor: colors.bodyDark,
-              opacity: 0.6,
-            }
-          ]} />
-          <View style={[
-            styles.stripe,
-            { 
-              left: actualSize * 0.5, 
-              backgroundColor: colors.bodyDark,
-              opacity: 0.5,
-            }
-          ]} />
-          <View style={[
-            styles.stripe,
-            { 
-              left: actualSize * 0.75, 
-              backgroundColor: colors.bodyDark,
-              opacity: 0.4,
-            }
-          ]} />
-          
-          {/* 腹部浅色区域 */}
-          <View style={[
-            styles.underbelly,
-            {
-              width: actualSize * 1.2,
-              backgroundColor: colors.bodyLight,
-              opacity: 0.7,
-            }
-          ]} />
-        </View>
-      </Animated.View>
-
-      {/* 虾尾 - 扇形尾鳍 */}
-      <Animated.View style={[
-        styles.shrimpTail,
-        {
-          left: actualSize * 1.25,
-          width: actualSize * 0.7,
-          height: actualSize * 0.45,
+          left: s * 1.8,
+          top: s * 0.35,
           transform: [{ rotate: tailRotate }],
         }
       ]}>
-        {/* 尾鳍主体 */}
-        <View style={[
-          styles.tailFan,
-          {
-            backgroundColor: colors.tail,
-            width: actualSize * 0.65,
-            height: actualSize * 0.4,
-          }
-        ]}>
-          {/* 尾鳍纹理 */}
-          <View style={[styles.tailLine, { height: actualSize * 0.35, backgroundColor: colors.bodyDark, opacity: 0.3, transform: [{ rotate: '-15deg' }] }]} />
-          <View style={[styles.tailLine, { height: actualSize * 0.35, backgroundColor: colors.bodyDark, opacity: 0.3 }]} />
-          <View style={[styles.tailLine, { height: actualSize * 0.35, backgroundColor: colors.bodyDark, opacity: 0.3, transform: [{ rotate: '15deg' }] }]} />
+        {/* 尾节1 */}
+        <View style={[styles.tailSegment, { 
+          width: s * 0.5, height: s * 0.35, 
+          backgroundColor: colors.body,
+          borderRadius: s * 0.15,
+        }]} />
+        {/* 尾节2 */}
+        <View style={[styles.tailSegment2, { 
+          width: s * 0.4, height: s * 0.3, 
+          backgroundColor: colors.bodyLight,
+          borderRadius: s * 0.12,
+        }]} />
+        {/* 尾扇 */}
+        <View style={[styles.tailFan, { 
+          width: s * 0.6, height: s * 0.5,
+        }]}>
+          <View style={[styles.fanPart, { backgroundColor: colors.bodyDark, transform: [{ rotate: '-20deg' }] }]} />
+          <View style={[styles.fanPart, { backgroundColor: colors.body }]} />
+          <View style={[styles.fanPart, { backgroundColor: colors.bodyDark, transform: [{ rotate: '20deg' }] }]} />
         </View>
       </Animated.View>
 
-      {/* 虾头 */}
+      {/* 龙虾身体 - 头胸甲 */}
       <View style={[
-        styles.shrimpHead,
+        styles.bodySection,
         {
-          width: actualSize * 0.5,
-          height: actualSize * 0.48,
-          backgroundColor: colors.body,
-          borderRadius: actualSize * 0.2,
+          width: s * 1.8,
+          height: s * 1.0,
         }
       ]}>
-        {/* 头部高光 */}
+        {/* 主背壳 */}
         <View style={[
-          styles.headHighlight,
+          styles.mainShell,
           {
-            backgroundColor: colors.highlight,
-          }
-        ]} />
-        
-        {/* 眼睛 */}
-        <View style={[
-          styles.eye,
-          {
-            width: actualSize * 0.12,
-            height: actualSize * 0.12,
-            backgroundColor: colors.eye,
-            borderRadius: actualSize * 0.06,
+            width: s * 1.8,
+            height: s * 0.85,
+            backgroundColor: colors.shell,
+            borderRadius: s * 0.35,
           }
         ]}>
-          <View style={[
-            styles.eyeShine,
-            {
-              width: actualSize * 0.04,
-              height: actualSize * 0.04,
-            }
-          ]} />
+          {/* 背部纹理 */}
+          <View style={[styles.shellRidge, { backgroundColor: colors.bodyDark, top: s * 0.15 }]} />
+          <View style={[styles.shellRidge, { backgroundColor: colors.bodyDark, top: s * 0.35 }]} />
+          <View style={[styles.shellRidge, { backgroundColor: colors.bodyDark, top: s * 0.55 }]} />
+          {/* 高光 */}
+          <View style={[styles.shellHighlight, { backgroundColor: colors.bodyLight }]} />
         </View>
         
-        {/* 触须 */}
+        {/* 腹部 */}
         <View style={[
-          styles.antenna,
+          styles.bellySection,
           {
-            width: actualSize * 0.35,
-            backgroundColor: colors.bodyDark,
+            width: s * 1.5,
+            backgroundColor: colors.belly,
+            borderRadius: s * 0.2,
           }
-        ]} />
-        <View style={[
-          styles.antenna2,
-          {
-            width: actualSize * 0.28,
-            backgroundColor: colors.bodyDark,
-          }
-        ]} />
+        ]}>
+          {/* 腹节纹理 */}
+          <View style={[styles.bellyStripe, { backgroundColor: colors.body }]} />
+          <View style={[styles.bellyStripe, { backgroundColor: colors.body, left: s * 0.3 }]} />
+          <View style={[styles.bellyStripe, { backgroundColor: colors.body, left: s * 0.6 }]} />
+          <View style={[styles.bellyStripe, { backgroundColor: colors.body, left: s * 0.9 }]} />
+        </View>
       </View>
 
-      {/* 步足 - 细小的腿 */}
+      {/* 左钳子 */}
+      <Animated.View style={[
+        styles.clawSection,
+        {
+          left: -s * 0.5,
+          top: s * 0.1,
+          transform: [{ rotate: leftClawRotate }],
+        }
+      ]}>
+        {/* 钳臂 */}
+        <View style={[
+          styles.clawArm,
+          {
+            width: s * 0.5,
+            height: s * 0.2,
+            backgroundColor: colors.claw,
+            borderRadius: s * 0.1,
+          }
+        ]} />
+        {/* 钳子主体 */}
+        <View style={[
+          styles.clawMain,
+          {
+            width: s * 0.55,
+            height: s * 0.45,
+            backgroundColor: colors.claw,
+            borderRadius: s * 0.15,
+          }
+        ]}>
+          {/* 钳齿 */}
+          <View style={[styles.clawTooth, { backgroundColor: colors.clawDark }]} />
+          <View style={[styles.clawTooth, { backgroundColor: colors.clawDark, top: s * 0.12 }]} />
+          <View style={[styles.clawTooth, { backgroundColor: colors.clawDark, top: s * 0.24 }]} />
+        </View>
+        {/* 钳子下半部 */}
+        <View style={[
+          styles.clawBottom,
+          {
+            width: s * 0.5,
+            height: s * 0.35,
+            backgroundColor: colors.clawDark,
+            borderRadius: s * 0.12,
+          }
+        ]} />
+      </Animated.View>
+
+      {/* 右钳子 - 略小 */}
+      <Animated.View style={[
+        styles.clawSection,
+        {
+          left: -s * 0.45,
+          top: s * 0.55,
+          transform: [{ rotate: rightClawRotate }],
+        }
+      ]}>
+        <View style={[
+          styles.clawArm,
+          {
+            width: s * 0.4,
+            height: s * 0.16,
+            backgroundColor: colors.claw,
+            borderRadius: s * 0.08,
+          }
+        ]} />
+        <View style={[
+          styles.clawMain,
+          {
+            width: s * 0.45,
+            height: s * 0.38,
+            backgroundColor: colors.claw,
+            borderRadius: s * 0.12,
+          }
+        ]}>
+          <View style={[styles.clawTooth, { backgroundColor: colors.clawDark }]} />
+          <View style={[styles.clawTooth, { backgroundColor: colors.clawDark, top: s * 0.1 }]} />
+        </View>
+        <View style={[
+          styles.clawBottom,
+          {
+            width: s * 0.4,
+            height: s * 0.28,
+            backgroundColor: colors.clawDark,
+            borderRadius: s * 0.1,
+          }
+        ]} />
+      </Animated.View>
+
+      {/* 触须 */}
+      <View style={[styles.antenna, { 
+        width: s * 0.9, 
+        backgroundColor: colors.bodyDark,
+        top: s * 0.05,
+        left: -s * 0.3,
+      }]} />
+      <View style={[styles.antenna, { 
+        width: s * 0.7, 
+        backgroundColor: colors.bodyDark,
+        top: s * 0.12,
+        left: -s * 0.2,
+      }]} />
+
+      {/* 眼睛 */}
+      <View style={[styles.eyeStalk, { 
+        left: -s * 0.1, 
+        top: s * 0.1,
+        backgroundColor: colors.bodyLight,
+      }]}>
+        <View style={[styles.eyeBall, { backgroundColor: colors.eye }]}>
+          <View style={styles.eyeShine} />
+        </View>
+      </View>
+      <View style={[styles.eyeStalk, { 
+        left: -s * 0.05, 
+        top: s * 0.22,
+        backgroundColor: colors.bodyLight,
+      }]}>
+        <View style={[styles.eyeBall, { backgroundColor: colors.eye }]}>
+          <View style={styles.eyeShine} />
+        </View>
+      </View>
+
+      {/* 步足 */}
       <View style={styles.legs}>
-        <View style={[
-          styles.leg,
-          { backgroundColor: colors.bodyDark, left: actualSize * 0.15 }
-        ]} />
-        <View style={[
-          styles.leg,
-          { backgroundColor: colors.bodyDark, left: actualSize * 0.3 }
-        ]} />
-        <View style={[
-          styles.leg,
-          { backgroundColor: colors.bodyDark, left: actualSize * 0.45 }
-        ]} />
-        <View style={[
-          styles.leg,
-          { backgroundColor: colors.bodyDark, left: actualSize * 0.6 }
-        ]} />
+        {[0, 0.18, 0.36, 0.54].map((pos, i) => (
+          <View key={i} style={[
+            styles.walkingLeg,
+            {
+              left: s * pos,
+              backgroundColor: colors.bodyDark,
+            }
+          ]}>
+            <View style={[styles.legSegment, { backgroundColor: colors.bodyDark }]} />
+          </View>
+        ))}
       </View>
     </Animated.View>
   );
 };
 
-// 气泡组件 - 更自然的气泡
-const Bubble = ({ startX, delay, size }: { startX: number; delay: number; size: number }) => {
+// 气泡
+const Bubble = ({ x, delay, size }: { x: number; delay: number; size: number }) => {
   const translateY = useRef(new Animated.Value(0)).current;
   const translateX = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.6)).current;
+  const scale = useRef(new Animated.Value(0.5)).current;
 
   useEffect(() => {
-    const duration = 5000 + Math.random() * 3000;
+    const duration = 6000 + Math.random() * 4000;
     
     Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
         Animated.parallel([
           Animated.timing(translateY, {
-            toValue: -POND_HEIGHT - 80,
+            toValue: -POND_HEIGHT - 100,
             duration: duration,
             useNativeDriver: true,
           }),
           Animated.timing(opacity, {
-            toValue: 0.6,
-            duration: 400,
+            toValue: 0.5,
+            duration: 500,
             useNativeDriver: true,
           }),
           Animated.timing(scale, {
             toValue: 1,
-            duration: 600,
+            duration: 800,
             useNativeDriver: true,
           }),
           Animated.loop(
             Animated.sequence([
               Animated.timing(translateX, {
-                toValue: 8,
-                duration: 1200,
+                toValue: 10,
+                duration: 1500,
                 easing: Easing.inOut(Easing.sin),
                 useNativeDriver: true,
               }),
               Animated.timing(translateX, {
-                toValue: -8,
-                duration: 1200,
+                toValue: -10,
+                duration: 1500,
                 easing: Easing.inOut(Easing.sin),
                 useNativeDriver: true,
               }),
@@ -391,7 +474,7 @@ const Bubble = ({ startX, delay, size }: { startX: number; delay: number; size: 
         ]),
         Animated.timing(opacity, {
           toValue: 0,
-          duration: 400,
+          duration: 500,
           useNativeDriver: true,
         }),
       ])
@@ -403,8 +486,8 @@ const Bubble = ({ startX, delay, size }: { startX: number; delay: number; size: 
       style={[
         styles.bubble,
         {
-          left: startX,
-          bottom: 10,
+          left: x,
+          bottom: 20,
           width: size,
           height: size,
           borderRadius: size / 2,
@@ -413,79 +496,139 @@ const Bubble = ({ startX, delay, size }: { startX: number; delay: number; size: 
         },
       ]}
     >
-      <View style={[styles.bubbleShine, { width: size * 0.35, height: size * 0.25 }]} />
+      <View style={[styles.bubbleShine, { width: size * 0.3, height: size * 0.2 }]} />
     </Animated.View>
   );
 };
 
-// 水面波光
-const WaterSurface = () => {
-  const wave1 = useRef(new Animated.Value(0)).current;
-  const wave2 = useRef(new Animated.Value(0)).current;
+// 水面波纹
+const WaterRipple = ({ delay, y }: { delay: number; y: number }) => {
+  const scale = useRef(new Animated.Value(0.3)).current;
+  const opacity = useRef(new Animated.Value(0.6)).current;
 
   useEffect(() => {
     Animated.loop(
-      Animated.timing(wave1, {
-        toValue: 1,
-        duration: 3000,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: true,
-      })
-    ).start();
-
-    Animated.loop(
-      Animated.timing(wave2, {
-        toValue: 1,
-        duration: 2500,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: true,
-      })
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.parallel([
+          Animated.timing(scale, {
+            toValue: 2.5,
+            duration: 3000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(opacity, {
+            toValue: 0,
+            duration: 3000,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.timing(scale, {
+          toValue: 0.3,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.6,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ])
     ).start();
   }, []);
 
-  const translateX1 = wave1.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, width],
-  });
-
-  const translateX2 = wave2.interpolate({
-    inputRange: [0, 1],
-    outputRange: [width, 0],
-  });
-
   return (
-    <View style={styles.waterSurfaceContainer}>
-      <Animated.View style={[styles.waveLine, { transform: [{ translateX: translateX1 }] }]} />
-      <Animated.View style={[styles.waveLine, styles.waveLine2, { transform: [{ translateX: translateX2 }] }]} />
-      <View style={styles.surfaceGradient} />
-    </View>
+    <Animated.View
+      style={[
+        styles.ripple,
+        {
+          top: y,
+          opacity,
+          transform: [{ scale }],
+        },
+      ]}
+    />
   );
 };
 
-// 池底装饰
-const PondBottom = () => {
+// 水面光斑
+const LightRay = ({ x, delay }: { x: number; delay: number }) => {
+  const opacity = useRef(new Animated.Value(0.15)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(opacity, {
+          toValue: 0.35,
+          duration: 2000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.15,
+          duration: 2000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, []);
+
   return (
-    <View style={styles.pondBottom}>
-      {/* 石子 */}
-      {Array.from({ length: 12 }).map((_, i) => (
-        <View
-          key={i}
-          style={[
-            styles.pebble,
-            {
-              left: i * (width / 12) + Math.random() * 20,
-              width: 8 + Math.random() * 12,
-              height: 4 + Math.random() * 6,
-              backgroundColor: i % 3 === 0 ? '#5A6B5A' : i % 3 === 1 ? '#6B7B6B' : '#4A5A4A',
-              borderRadius: 4,
-            }
-          ]}
-        />
-      ))}
-      {/* 水草 */}
-      <View style={[styles.seaweed, { left: width * 0.15 }]} />
-      <View style={[styles.seaweed, { left: width * 0.85 }]} />
-    </View>
+    <Animated.View
+      style={[
+        styles.lightRay,
+        {
+          left: x,
+          opacity,
+        },
+      ]}
+    />
+  );
+};
+
+// 水草
+const Seaweed = ({ x, delay }: { x: number; delay: number }) => {
+  const sway = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(sway, {
+          toValue: 1,
+          duration: 3000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(sway, {
+          toValue: -1,
+          duration: 3000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, []);
+
+  const rotate = sway.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-8deg', '0deg', '8deg'],
+  });
+
+  return (
+    <Animated.View
+      style={[
+        styles.seaweed,
+        {
+          left: x,
+          transform: [{ rotate }],
+        },
+      ]}
+    >
+      <View style={styles.seaweedLeaf} />
+      <View style={[styles.seaweedLeaf, { height: 25, bottom: 15 }]} />
+    </Animated.View>
   );
 };
 
@@ -497,8 +640,8 @@ interface ShrimpPondProps {
 }
 
 export default function ShrimpPond({ totalStaked, dailyReward, isActive = true, dailyRateDisplay }: ShrimpPondProps) {
-  // 根据质押金额计算虾的数量和类型
-  const shrimpConfig = useMemo(() => {
+  // 根据质押金额计算龙虾数量和类型
+  const lobsterConfig = useMemo(() => {
     if (totalStaked <= 0) {
       return { count: 0, types: { normal: 0, golden: 0, rainbow: 0 } };
     }
@@ -509,103 +652,156 @@ export default function ShrimpPond({ totalStaked, dailyReward, isActive = true, 
     let rainbowCount = 0;
 
     if (totalStaked < 100) {
-      count = Math.min(4, Math.max(2, Math.floor(totalStaked / 30)));
+      count = Math.min(3, Math.max(1, Math.floor(totalStaked / 40)));
       normalCount = count;
     } else if (totalStaked < 1000) {
-      count = Math.min(8, Math.max(5, Math.floor(totalStaked / 120)));
-      normalCount = Math.floor(count * 0.7);
+      count = Math.min(5, Math.max(3, Math.floor(totalStaked / 200)));
+      normalCount = Math.floor(count * 0.6);
       goldenCount = count - normalCount;
     } else if (totalStaked < 5000) {
-      count = Math.min(12, Math.max(8, Math.floor(totalStaked / 400)));
-      normalCount = Math.floor(count * 0.5);
-      goldenCount = Math.floor(count * 0.35);
+      count = Math.min(7, Math.max(4, Math.floor(totalStaked / 600)));
+      normalCount = Math.floor(count * 0.4);
+      goldenCount = Math.floor(count * 0.4);
       rainbowCount = count - normalCount - goldenCount;
     } else {
-      count = Math.min(15, Math.max(10, Math.floor(totalStaked / 600)));
+      count = Math.min(9, Math.max(6, Math.floor(totalStaked / 800)));
       normalCount = Math.floor(count * 0.3);
       goldenCount = Math.floor(count * 0.4);
       rainbowCount = count - normalCount - goldenCount;
     }
 
-    return {
-      count,
-      types: { normal: normalCount, golden: goldenCount, rainbow: rainbowCount },
-    };
+    return { count, types: { normal: normalCount, golden: goldenCount, rainbow: rainbowCount } };
   }, [totalStaked]);
 
-  // 生成虾的位置
-  const shrimpPositions = useMemo(() => {
-    const positions: Array<{ x: number; y: number; type: ShrimpType; size: number }> = [];
-    const { types } = shrimpConfig;
-    const margin = 50;
+  // 龙虾位置
+  const lobsterPositions = useMemo(() => {
+    const positions: Array<{ x: number; y: number; type: LobsterType; size: number }> = [];
+    const { types } = lobsterConfig;
+    const margin = 70;
 
-    // 普通虾
     for (let i = 0; i < types.normal; i++) {
       positions.push({
         x: margin + Math.random() * (width - margin * 2),
-        y: 70 + Math.random() * (POND_HEIGHT - 140),
+        y: 80 + Math.random() * (POND_HEIGHT - 160),
         type: 'normal',
-        size: 30 + Math.random() * 8,
+        size: 45 + Math.random() * 10,
       });
     }
 
-    // 金色虾
     for (let i = 0; i < types.golden; i++) {
       positions.push({
         x: margin + Math.random() * (width - margin * 2),
-        y: 60 + Math.random() * (POND_HEIGHT - 120),
+        y: 70 + Math.random() * (POND_HEIGHT - 140),
         type: 'golden',
-        size: 35 + Math.random() * 6,
+        size: 50 + Math.random() * 8,
       });
     }
 
-    // 彩虹虾
     for (let i = 0; i < types.rainbow; i++) {
       positions.push({
         x: margin + Math.random() * (width - margin * 2),
-        y: 50 + Math.random() * (POND_HEIGHT - 100),
+        y: 60 + Math.random() * (POND_HEIGHT - 120),
         type: 'rainbow',
-        size: 38 + Math.random() * 6,
+        size: 55 + Math.random() * 8,
       });
     }
 
     return positions;
-  }, [shrimpConfig]);
+  }, [lobsterConfig]);
 
-  // 生成气泡
+  // 气泡
   const bubbles = useMemo(() => {
-    const count = isActive ? 6 : 2;
+    const count = isActive ? 8 : 3;
     return Array.from({ length: count }, (_, i) => ({
       id: i,
-      x: 40 + Math.random() * (width - 80),
-      delay: i * 800 + Math.random() * 600,
-      size: 5 + Math.random() * 6,
+      x: 30 + Math.random() * (width - 60),
+      delay: i * 700 + Math.random() * 500,
+      size: 4 + Math.random() * 5,
     }));
   }, [isActive]);
 
+  // 水波纹
+  const ripples = useMemo(() => {
+    return Array.from({ length: 4 }, (_, i) => ({
+      id: i,
+      delay: i * 1500,
+      y: 40 + Math.random() * 60,
+    }));
+  }, []);
+
+  // 光线
+  const lightRays = useMemo(() => {
+    return Array.from({ length: 5 }, (_, i) => ({
+      id: i,
+      x: 50 + i * (width / 5) + Math.random() * 40,
+      delay: i * 400,
+    }));
+  }, []);
+
+  // 水草
+  const seaweeds = useMemo(() => {
+    return Array.from({ length: 6 }, (_, i) => ({
+      id: i,
+      x: 20 + i * (width / 5) + Math.random() * 30,
+      delay: i * 300,
+    }));
+  }, []);
+
   return (
     <View style={styles.container}>
-      {/* 水面波光效果 */}
-      <WaterSurface />
-
-      {/* 水体背景 - 自然渐变 */}
-      <View style={styles.waterBody}>
-        <View style={styles.waterGradient} />
+      {/* 水体背景 - 无边框全水面 */}
+      <View style={styles.waterBackground}>
+        {/* 深水层 */}
+        <View style={styles.deepWater} />
+        {/* 中层水 */}
+        <View style={styles.midWater} />
+        {/* 浅层水 */}
+        <View style={styles.shallowWater} />
       </View>
 
-      {/* 池底 */}
-      <PondBottom />
+      {/* 水面光线 */}
+      {lightRays.map((ray) => (
+        <LightRay key={ray.id} x={ray.x} delay={ray.delay} />
+      ))}
 
-      {/* 虾群 */}
-      {shrimpPositions.map((pos, index) => (
-        <RealisticShrimp
+      {/* 水波纹 */}
+      {ripples.map((ripple) => (
+        <WaterRipple key={ripple.id} delay={ripple.delay} y={ripple.y} />
+      ))}
+
+      {/* 水草 */}
+      {seaweeds.map((seaweed) => (
+        <Seaweed key={seaweed.id} x={seaweed.x} delay={seaweed.delay} />
+      ))}
+
+      {/* 池底 */}
+      <View style={styles.pondFloor}>
+        {Array.from({ length: 15 }).map((_, i) => (
+          <View
+            key={i}
+            style={[
+              styles.rock,
+              {
+                left: i * (width / 12) + Math.random() * 25,
+                width: 12 + Math.random() * 16,
+                height: 6 + Math.random() * 10,
+                backgroundColor: i % 2 === 0 ? '#1A3D35' : '#153530',
+              }
+            ]}
+          />
+        ))}
+      </View>
+
+      {/* 龙虾 */}
+      {lobsterPositions.map((pos, index) => (
+        <RealisticLobster
           key={index}
           id={index}
           type={pos.type}
           size={pos.size}
           startX={pos.x}
           startY={pos.y}
-          delay={index * 150 + Math.random() * 100}
+          delay={index * 200 + Math.random() * 150}
           isActive={isActive}
         />
       ))}
@@ -614,17 +810,17 @@ export default function ShrimpPond({ totalStaked, dailyReward, isActive = true, 
       {bubbles.map((bubble) => (
         <Bubble
           key={bubble.id}
-          startX={bubble.x}
+          x={bubble.x}
           delay={bubble.delay}
           size={bubble.size}
         />
       ))}
 
-      {/* 空状态提示 */}
+      {/* 空状态 */}
       {totalStaked <= 0 && (
-        <View style={styles.emptyHint}>
+        <View style={styles.emptyState}>
           <View style={styles.emptyIcon}>
-            <View style={styles.emptyShrimpIcon} />
+            <View style={styles.emptyLobster} />
           </View>
         </View>
       )}
@@ -637,194 +833,267 @@ const styles = StyleSheet.create({
     width: '100%',
     height: POND_HEIGHT,
     overflow: 'hidden',
-    borderRadius: 16,
-    backgroundColor: '#0A2A35',
-    borderWidth: 1,
-    borderColor: 'rgba(64, 180, 229, 0.15)',
+    backgroundColor: 'transparent',
   },
 
-  // 水面效果
-  waterSurfaceContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 30,
-    zIndex: 10,
-    overflow: 'hidden',
-  },
-  waveLine: {
-    position: 'absolute',
-    top: 8,
-    width: width * 2,
-    height: 2,
-    backgroundColor: 'rgba(64, 180, 229, 0.2)',
-  },
-  waveLine2: {
-    top: 15,
-    backgroundColor: 'rgba(64, 180, 229, 0.12)',
-  },
-  surfaceGradient: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 30,
-    backgroundColor: 'rgba(64, 180, 229, 0.08)',
-  },
-
-  // 水体
-  waterBody: {
+  // 水体背景 - 多层次
+  waterBackground: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
   },
-  waterGradient: {
-    flex: 1,
+  deepWater: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: '60%',
+    backgroundColor: '#0A2530',
+  },
+  midWater: {
+    position: 'absolute',
+    top: '20%',
+    left: 0,
+    right: 0,
+    height: '50%',
     backgroundColor: '#0D3545',
-    // 与页面黑色背景更协调的深蓝色
+  },
+  shallowWater: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '35%',
+    backgroundColor: '#104555',
+  },
+
+  // 光线
+  lightRay: {
+    position: 'absolute',
+    top: 0,
+    width: 3,
+    height: 150,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    transform: [{ rotate: '15deg' }],
+  },
+
+  // 水波纹
+  ripple: {
+    position: 'absolute',
+    width: 80,
+    height: 40,
+    borderRadius: 40,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'transparent',
+  },
+
+  // 水草
+  seaweed: {
+    position: 'absolute',
+    bottom: 15,
+    width: 8,
+    height: 40,
+    backgroundColor: '#1A4535',
+    borderRadius: 4,
+  },
+  seaweedLeaf: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    width: 8,
+    height: 35,
+    backgroundColor: '#1A4535',
+    borderRadius: 4,
+    opacity: 0.8,
   },
 
   // 池底
-  pondBottom: {
+  pondFloor: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    height: 25,
-    backgroundColor: 'rgba(20, 40, 50, 0.7)',
+    height: 30,
+    backgroundColor: '#0A1F1A',
   },
-  pebble: {
+  rock: {
     position: 'absolute',
-    bottom: 5,
-  },
-  seaweed: {
-    position: 'absolute',
-    bottom: 0,
-    width: 3,
-    height: 35,
-    backgroundColor: '#1A4535',
-    borderRadius: 2,
-    opacity: 0.6,
+    bottom: 8,
+    borderRadius: 6,
   },
 
-  // 虾样式
-  shrimpContainer: {
+  // 龙虾样式
+  lobsterContainer: {
     position: 'absolute',
   },
-  shrimpBody: {
+
+  // 身体
+  bodySection: {
     position: 'absolute',
     left: 0,
     top: 0,
   },
-  bodySegment: {
+  mainShell: {
     position: 'relative',
   },
-  stripe: {
+  shellRidge: {
     position: 'absolute',
-    top: 2,
-    bottom: 2,
-    width: 1.5,
+    left: 8,
+    right: 8,
+    height: 1.5,
     borderRadius: 1,
+    opacity: 0.4,
   },
-  underbelly: {
-    position: 'absolute',
-    bottom: 2,
-    left: 5,
-    height: 4,
-    borderRadius: 2,
-  },
-  shrimpTail: {
+  shellHighlight: {
     position: 'absolute',
     top: 5,
+    left: 10,
+    width: 15,
+    height: 8,
+    borderRadius: 4,
+    opacity: 0.3,
+  },
+  bellySection: {
+    position: 'absolute',
+    bottom: 2,
+    left: 8,
+    height: 12,
+  },
+  bellyStripe: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 2,
+    borderRadius: 1,
+    opacity: 0.3,
+  },
+
+  // 尾巴
+  tailSection: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  tailSegment: {
+    marginRight: -2,
+  },
+  tailSegment2: {
+    marginRight: -2,
   },
   tailFan: {
-    borderRadius: 3,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tailLine: {
-    position: 'absolute',
-    width: 1,
-    opacity: 0.4,
+  fanPart: {
+    width: 8,
+    height: 20,
+    borderRadius: 4,
+    marginHorizontal: 1,
   },
-  shrimpHead: {
+
+  // 钳子
+  clawSection: {
     position: 'absolute',
-    left: -5,
-    top: 3,
   },
-  headHighlight: {
+  clawArm: {
+    position: 'relative',
+  },
+  clawMain: {
     position: 'absolute',
-    top: 3,
-    left: 5,
-    width: 10,
-    height: 6,
+    top: -8,
+    left: 10,
+  },
+  clawTooth: {
+    position: 'absolute',
+    right: 3,
+    width: 3,
+    height: 4,
+    borderRadius: 1,
+  },
+  clawBottom: {
+    position: 'absolute',
+    top: 5,
+    left: 12,
+  },
+
+  // 触须
+  antenna: {
+    position: 'absolute',
+    height: 1.5,
+    borderRadius: 1,
+    transform: [{ rotate: '-30deg' }],
+  },
+
+  // 眼睛
+  eyeStalk: {
+    position: 'absolute',
+    width: 5,
+    height: 8,
     borderRadius: 3,
-    opacity: 0.5,
   },
-  eye: {
-    position: 'absolute',
-    top: 2,
-    left: 6,
-  },
-  eyeShine: {
+  eyeBall: {
     position: 'absolute',
     top: 1,
     left: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    width: 4,
+    height: 4,
     borderRadius: 2,
   },
-  antenna: {
+  eyeShine: {
     position: 'absolute',
-    top: -4,
-    left: 2,
-    height: 1,
-    borderRadius: 0.5,
-    transform: [{ rotate: '-20deg' }],
-  },
-  antenna2: {
-    position: 'absolute',
-    top: -3,
-    left: 4,
-    height: 0.8,
-    borderRadius: 0.4,
-    transform: [{ rotate: '-40deg' }],
-  },
-  legs: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-  },
-  leg: {
-    position: 'absolute',
-    bottom: -3,
+    top: 0.5,
+    left: 0.5,
     width: 1.5,
-    height: 5,
+    height: 1.5,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderRadius: 1,
-    opacity: 0.6,
   },
 
-  // 气泡样式
+  // 步足
+  legs: {
+    position: 'absolute',
+    bottom: -5,
+    left: 10,
+    right: 20,
+    height: 10,
+  },
+  walkingLeg: {
+    position: 'absolute',
+    bottom: 0,
+    width: 2,
+    height: 10,
+    borderRadius: 1,
+  },
+  legSegment: {
+    position: 'absolute',
+    bottom: 0,
+    width: 2,
+    height: 6,
+    borderRadius: 1,
+    transform: [{ rotate: '30deg' }],
+  },
+
+  // 气泡
   bubble: {
     position: 'absolute',
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
+    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   bubbleShine: {
     position: 'absolute',
     top: 2,
     left: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
-    borderRadius: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+    borderRadius: 3,
   },
 
   // 空状态
-  emptyHint: {
+  emptyState: {
     position: 'absolute',
     top: 0,
     left: 0,
@@ -834,17 +1103,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  emptyShrimpIcon: {
-    width: 40,
-    height: 25,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-    borderRadius: 12,
+  emptyLobster: {
+    width: 50,
+    height: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderRadius: 15,
   },
 });
