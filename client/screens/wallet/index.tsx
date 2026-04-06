@@ -484,6 +484,3 @@ export default function WalletScreen() {
     </Screen>
   );
 }
-
-// 导入 Spacing 常量用于内联样式
-import { Spacing } from '@/constants/theme';
