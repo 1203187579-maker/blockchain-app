@@ -35,9 +35,9 @@ async function getUserWithFeatureCheck(req: Request, feature: 'plaza'): Promise<
   const token = authHeader.substring(7);
   const client = getSupabaseClient();
 
-  const { data: session } = await client
+  const { data: session, error } = await client
     .from('user_sessions')
-    .select('user_id, users(id, username, display_name, avatar_url, is_active, disabled_features)')
+    .select('user_id, users(id, nickname, avatar_url, is_active, disabled_features)')
     .eq('token', token)
     .eq('is_active', true)
     .maybeSingle();
