@@ -200,6 +200,9 @@ export default function C2CScreen() {
   const [sellAmount, setSellAmount] = useState('');
   const [submitting, setSubmitting] = useState(false);
   
+  // 大小单阈值配置
+  const [bigOrderThreshold, setBigOrderThreshold] = useState(1000);
+  
   // 聊天相关
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
@@ -244,6 +247,10 @@ export default function C2CScreen() {
             color: parsed.color || '#22C55E',
             enabled: parsed.enabled !== false,
           });
+        }
+        // 获取大小单阈值配置
+        if (configResult.success && configResult.data?.config?.c2c_big_order_threshold) {
+          setBigOrderThreshold(parseFloat(configResult.data.config.c2c_big_order_threshold));
         }
       } catch (e) {
         // 使用默认配置
@@ -407,12 +414,9 @@ export default function C2CScreen() {
 
   // 出售操作
   const handleSell = async () => {
-    // 自动分配模式：使用下一个待分配的买单
-    // 手动模式：使用选中的买单
-    const orderToSell = autoMatchEnabled ? nextBuyOrder : selectedOrder;
-    
-    if (!orderToSell) {
-      showAlert('提示', autoMatchEnabled ? '暂无可匹配的买单' : '请选择买单');
+    // 手动模式：检查是否选择了买单
+    if (!autoMatchEnabled && !selectedOrder) {
+      showAlert('提示', '请选择买单');
       return;
     }
     
@@ -428,7 +432,9 @@ export default function C2CScreen() {
       showAlert('错误', '请输入有效的出售数量');
       return;
     }
-    if (amount > parseFloat(orderToSell.amount)) {
+    
+    // 手动模式：检查出售数量是否超过买单数量
+    if (!autoMatchEnabled && selectedOrder && amount > parseFloat(selectedOrder.amount)) {
       showAlert('错误', '出售数量不能超过买单数量');
       return;
     }
@@ -438,7 +444,7 @@ export default function C2CScreen() {
       // 自动分配模式不传 buy_order_id，手动模式传 buy_order_id
       const result = autoMatchEnabled 
         ? await c2cApi.sell(undefined, sellAmount)
-        : await c2cApi.sell(orderToSell.id, sellAmount);
+        : await c2cApi.sell(selectedOrder!.id, sellAmount);
       if (result.success) {
         showAlert('成功', '订单已创建，请等待买家付款');
         setShowSellModal(false);
@@ -1688,21 +1694,51 @@ export default function C2CScreen() {
               </TouchableOpacity>
             </View>
 
-            {selectedOrder && (
+            {(selectedOrder || autoMatchEnabled) && (
               <>
                 <View style={styles.confirmInfo}>
-                  <View style={styles.confirmRow}>
-                    <ThemedText variant="caption" style={styles.confirmLabel}>买单数量</ThemedText>
-                    <ThemedText variant="smallMedium" style={styles.confirmValue}>
-                      {selectedOrder.amount} GPU
-                    </ThemedText>
-                  </View>
-                  <View style={styles.confirmRow}>
-                    <ThemedText variant="caption" style={styles.confirmLabel}>单价</ThemedText>
-                    <ThemedText variant="smallMedium" style={styles.confirmValue}>
-                      ¥{selectedOrder.price}
-                    </ThemedText>
-                  </View>
+                  {/* 显示自动匹配的区域 */}
+                  {sellAmount && parseFloat(sellAmount) > 0 && (
+                    <View style={styles.matchedZoneRow}>
+                      <ThemedText variant="caption" style={styles.confirmLabel}>匹配区域</ThemedText>
+                      <View style={[
+                        styles.matchedZoneBadge,
+                        parseFloat(sellAmount) >= bigOrderThreshold ? styles.bigZoneBadge : styles.smallZoneBadge
+                      ]}>
+                        <ThemedText variant="captionMedium" style={styles.matchedZoneText}>
+                          {parseFloat(sellAmount) >= bigOrderThreshold ? '大单区' : '新人区'}
+                        </ThemedText>
+                      </View>
+                    </View>
+                  )}
+                  
+                  {/* 手动模式显示买单信息 */}
+                  {!autoMatchEnabled && selectedOrder && (
+                    <>
+                      <View style={styles.confirmRow}>
+                        <ThemedText variant="caption" style={styles.confirmLabel}>买单数量</ThemedText>
+                        <ThemedText variant="smallMedium" style={styles.confirmValue}>
+                          {selectedOrder.amount} GPU
+                        </ThemedText>
+                      </View>
+                      <View style={styles.confirmRow}>
+                        <ThemedText variant="caption" style={styles.confirmLabel}>单价</ThemedText>
+                        <ThemedText variant="smallMedium" style={styles.confirmValue}>
+                          ¥{selectedOrder.price}
+                        </ThemedText>
+                      </View>
+                    </>
+                  )}
+                  
+                  {/* 自动分配模式显示提示 */}
+                  {autoMatchEnabled && (
+                    <View style={styles.autoMatchTip}>
+                      <FontAwesome6 name="info-circle" size={14} color="#6B7280" />
+                      <ThemedText variant="caption" style={styles.autoMatchTipText}>
+                        系统将根据出售数量自动匹配对应区域的买单
+                      </ThemedText>
+                    </View>
+                  )}
                   
                   {/* 出售数量输入 */}
                   <View style={styles.confirmInputRow}>
@@ -1711,19 +1747,21 @@ export default function C2CScreen() {
                       style={styles.amountInput}
                       value={sellAmount}
                       onChangeText={setSellAmount}
-                      placeholder={`最多 ${selectedOrder.amount}`}
+                      placeholder={autoMatchEnabled ? '输入出售数量' : `最多 ${selectedOrder?.amount || ''}`}
                       placeholderTextColor="#6B7280"
                       keyboardType="numeric"
                     />
                   </View>
                   
-                  {/* 计算总金额 */}
-                  <View style={styles.confirmRow}>
-                    <ThemedText variant="caption" style={styles.confirmLabel}>预计总金额</ThemedText>
-                    <ThemedText variant="title" style={styles.confirmValueHighlight}>
-                      ¥{sellAmount ? (parseFloat(sellAmount) * parseFloat(String(selectedOrder.price))).toFixed(2) : selectedOrder.total_price}
-                    </ThemedText>
-                  </View>
+                  {/* 计算总金额 - 自动分配模式下不显示 */}
+                  {!autoMatchEnabled && selectedOrder && (
+                    <View style={styles.confirmRow}>
+                      <ThemedText variant="caption" style={styles.confirmLabel}>预计总金额</ThemedText>
+                      <ThemedText variant="title" style={styles.confirmValueHighlight}>
+                        ¥{sellAmount ? (parseFloat(sellAmount) * parseFloat(String(selectedOrder.price))).toFixed(2) : selectedOrder.total_price}
+                      </ThemedText>
+                    </View>
+                  )}
                 </View>
 
                 <TouchableOpacity 

@@ -989,6 +989,42 @@ export const createStyles = (theme: Theme) => {
       justifyContent: 'space-between',
       alignItems: 'center',
     },
+    // 匹配区域行
+    matchedZoneRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+      marginBottom: Spacing.xs,
+    },
+    matchedZoneBadge: {
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.full,
+    },
+    bigZoneBadge: {
+      backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    },
+    smallZoneBadge: {
+      backgroundColor: 'rgba(34, 197, 94, 0.2)',
+    },
+    matchedZoneText: {
+      color: '#FFFFFF',
+    },
+    // 自动分配提示
+    autoMatchTip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+      backgroundColor: 'rgba(59, 130, 246, 0.1)',
+      padding: Spacing.sm,
+      borderRadius: BorderRadius.md,
+      marginBottom: Spacing.sm,
+    },
+    autoMatchTipText: {
+      color: '#6B7280',
+      flex: 1,
+    },
     confirmInputRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

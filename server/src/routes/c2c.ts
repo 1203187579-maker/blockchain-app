@@ -36,8 +36,39 @@ async function getAutoMatchConfig(client: any): Promise<{ enabled: boolean; cycl
  * 2. 部分成交的买单跳过（matched_count > 0）
  * 3. 轮转N个后掉头回到开头
  * 4. 如果某个区域没有买单，跳过继续下一个区域
+ * @param orderType 可选，指定区域类型 ('big' | 'small')，不传则交替获取
  */
-async function getNextBuyOrder(client: any, cycleCount: number): Promise<any | null> {
+async function getNextBuyOrder(client: any, cycleCount: number, orderType?: 'big' | 'small'): Promise<any | null> {
+  // 如果指定了区域类型，只从该区域获取
+  if (orderType) {
+    const { data: orders } = await client
+      .from('buy_orders')
+      .select('*')
+      .eq('status', 'pending')
+      .eq('order_type', orderType)
+      .or(`expired_at.is.null,expired_at.gt.${new Date().toISOString()}`)
+      .order('created_at', { ascending: true })
+      .limit(cycleCount);
+    
+    if (!orders || orders.length === 0) return null;
+    
+    // 找到第一个未被匹配过的买单
+    const nextOrder = orders.find(order => (order.matched_count || 0) === 0);
+    
+    if (!nextOrder) {
+      // 如果所有买单都被匹配过一轮，重置所有买单的 matched_count
+      await client
+        .from('buy_orders')
+        .update({ matched_count: 0 })
+        .in('id', orders.map(o => o.id));
+      console.log(`[C2C Auto Match] Reset matched_count for ${orderType} orders, starting new cycle`);
+      return { ...orders[0], zone: orderType };
+    }
+    
+    return { ...nextOrder, zone: orderType };
+  }
+  
+  // 未指定区域类型，交替获取两个区域的订单
   // 获取所有待匹配的买单（按创建时间升序，分区排序）
   const { data: bigOrders } = await client
     .from('buy_orders')
@@ -405,12 +436,41 @@ router.post('/sell', async (req: Request, res: Response) => {
     // 获取自动分配配置
     const { enabled: autoMatchEnabled, cycleCount } = await getAutoMatchConfig(client);
     
+    // 必须提供出售数量
+    if (!amount) {
+      return res.status(400).json(errorResponse('请输入出售数量'));
+    }
+
+    const sellAmount = parseFloat(amount);
+    if (isNaN(sellAmount) || sellAmount <= 0) {
+      return res.status(400).json(errorResponse('出售数量无效'));
+    }
+
+    // 获取大小单阈值配置（按数量判断）
+    const { data: thresholdConfig } = await client
+      .from('system_config')
+      .select('*')
+      .eq('config_key', 'c2c_big_order_threshold')
+      .maybeSingle();
+    const bigThreshold = parseFloat(thresholdConfig?.config_value || '1000');
+    
+    // 根据出售数量判断应该匹配哪个区域
+    const sellOrderType: 'big' | 'small' = sellAmount >= bigThreshold ? 'big' : 'small';
+    console.log(`[C2C Sell] Amount: ${sellAmount}, Threshold: ${bigThreshold}, Matched zone: ${sellOrderType}`);
+    
     let buyOrder: any = null;
     let actualBuyOrderId: string;
 
     if (autoMatchEnabled && !buy_order_id) {
-      // 自动分配模式：获取下一个待分配的买单
-      buyOrder = await getNextBuyOrder(client, cycleCount);
+      // 自动分配模式：根据出售数量获取对应区域的买单
+      buyOrder = await getNextBuyOrder(client, cycleCount, sellOrderType);
+      
+      // 如果对应区域没有买单，尝试从另一个区域获取
+      if (!buyOrder) {
+        const fallbackOrderType: 'big' | 'small' = sellOrderType === 'big' ? 'small' : 'big';
+        console.log(`[C2C Sell] No orders in ${sellOrderType} zone, trying ${fallbackOrderType} zone`);
+        buyOrder = await getNextBuyOrder(client, cycleCount, fallbackOrderType);
+      }
       
       if (!buyOrder) {
         return res.status(400).json(errorResponse('暂无可匹配的买单'));
@@ -448,16 +508,7 @@ router.post('/sell', async (req: Request, res: Response) => {
       return res.status(400).json(errorResponse('买单已过期'));
     }
 
-    // 必须提供出售数量
-    if (!amount) {
-      return res.status(400).json(errorResponse('请输入出售数量'));
-    }
-
-    const sellAmount = parseFloat(amount);
-    if (isNaN(sellAmount) || sellAmount <= 0) {
-      return res.status(400).json(errorResponse('出售数量无效'));
-    }
-    
+    // 检查出售数量是否超过买单数量
     if (sellAmount > parseFloat(buyOrder.amount)) {
       return res.status(400).json(errorResponse('出售数量超过买单数量'));
     }
