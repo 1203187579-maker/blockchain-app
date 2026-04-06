@@ -70,6 +70,7 @@ export default function RootLayout() {
             <Stack.Screen name="announcements" />
             <Stack.Screen name="coin-detail" />
             <Stack.Screen name="settings" />
+            <Stack.Screen name="scan" />
           </Stack>
           <Toast />
           <UpdateChecker />

@@ -9,11 +9,11 @@ import {
   RefreshControl,
   Alert,
   Platform,
+  Image,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as ImagePicker from 'expo-image-picker';
 import { Screen } from '@/components/Screen';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
@@ -166,31 +166,17 @@ export default function FriendsScreen() {
     }
   };
 
-  // 扫描二维码
-  const handleScanQrcode = async () => {
-    try {
-      // 请求相机权限
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== 'granted') {
-        showAlert('提示', '需要相机权限才能扫描二维码');
-        return;
-      }
+  // 跳转到扫描页面
+  const handleScanQrcode = () => {
+    router.push('/scan');
+  };
 
-      // 打开相机
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        quality: 1,
-      });
-
-      if (!result.canceled && result.assets[0]) {
-        // 这里可以添加二维码解析逻辑
-        // 目前提示用户使用其他方式添加
-        showAlert('提示', '二维码扫描功能开发中，请使用ID或钱包地址添加');
-      }
-    } catch (error) {
-      console.error('Scan error:', error);
-      showAlert('错误', '扫描失败');
+  // 显示我的二维码
+  const handleShowQrcode = async () => {
+    if (!myQrcodeData) {
+      await fetchMyQrcode();
     }
+    setQrcodeModalVisible(true);
   };
 
   const handleAcceptRequest = async (requestId: string) => {
@@ -265,6 +251,14 @@ export default function FriendsScreen() {
         <ThemedText variant="h4" style={styles.headerTitle}>
           好友管理
         </ThemedText>
+        <View style={styles.headerActions}>
+          <TouchableOpacity style={styles.headerBtn} onPress={handleScanQrcode}>
+            <FontAwesome6 name="camera" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerBtn} onPress={handleShowQrcode}>
+            <FontAwesome6 name="qrcode" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Tabs */}
@@ -450,11 +444,70 @@ export default function FriendsScreen() {
               style={styles.scanButton}
               onPress={handleScanQrcode}
             >
-              <FontAwesome6 name="qrcode" size={20} color="#F59E0B" />
-              <ThemedText style={styles.scanButtonText}>扫描二维码添加</ThemedText>
+              <FontAwesome6 name="camera" size={20} color="#F59E0B" />
+              <ThemedText style={styles.scanButtonText}>扫一扫添加好友</ThemedText>
             </TouchableOpacity>
           </View>
         </View>
+      </Modal>
+
+      {/* 我的二维码 Modal */}
+      <Modal
+        visible={qrcodeModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setQrcodeModalVisible(false)}
+      >
+        <TouchableOpacity 
+          style={styles.qrModalOverlay}
+          activeOpacity={1}
+          onPress={() => setQrcodeModalVisible(false)}
+        >
+          <View style={styles.qrModalContent}>
+            <View style={styles.qrModalHeader}>
+              <ThemedText variant="h4" style={styles.qrModalTitle}>我的二维码</ThemedText>
+              <TouchableOpacity onPress={() => setQrcodeModalVisible(false)}>
+                <FontAwesome6 name="xmark" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+            
+            <View style={styles.qrModalBody}>
+              {/* 用户信息 */}
+              <View style={styles.qrUserInfo}>
+                <View style={styles.qrAvatar}>
+                  <ThemedText style={styles.qrAvatarText}>
+                    {user?.username?.charAt(0).toUpperCase() || '?'}
+                  </ThemedText>
+                </View>
+                <ThemedText variant="bodyMedium" style={styles.qrUserName}>
+                  {user?.username || '用户'}
+                </ThemedText>
+                <ThemedText variant="caption" style={styles.qrUserCode}>
+                  好友码: {myQrcodeData?.friendCode || '---'}
+                </ThemedText>
+              </View>
+
+              {/* 二维码图片 */}
+              {myQrcodeData?.qrCodeUrl ? (
+                <View style={styles.qrCodeContainer}>
+                  <Image 
+                    source={{ uri: myQrcodeData.qrCodeUrl }} 
+                    style={styles.qrCodeImage}
+                    resizeMode="contain"
+                  />
+                </View>
+              ) : (
+                <View style={styles.qrCodeContainer}>
+                  <ActivityIndicator size="large" color="#F59E0B" />
+                </View>
+              )}
+
+              <ThemedText variant="small" style={styles.qrHint}>
+                扫描二维码，添加我为好友
+              </ThemedText>
+            </View>
+          </View>
+        </TouchableOpacity>
       </Modal>
     </Screen>
   );

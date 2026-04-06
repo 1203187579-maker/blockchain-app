@@ -31,7 +31,18 @@ export const createStyles = (theme: Theme) => {
       fontSize: 18,
       fontWeight: '600',
       color: '#FFFFFF',
-      marginRight: 40,
+    },
+    headerActions: {
+      flexDirection: 'row',
+      gap: Spacing.sm,
+    },
+    headerBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     tabContainer: {
       flexDirection: 'row',
@@ -290,6 +301,75 @@ export const createStyles = (theme: Theme) => {
       fontSize: 14,
       fontWeight: '500',
       color: '#F59E0B',
+    },
+    // 我的二维码 Modal
+    qrModalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.85)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    qrModalContent: {
+      backgroundColor: '#1A1A1A',
+      borderRadius: BorderRadius.xl,
+      width: '85%',
+      maxWidth: 320,
+      overflow: 'hidden',
+    },
+    qrModalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    },
+    qrModalTitle: {
+      color: '#FFFFFF',
+    },
+    qrModalBody: {
+      padding: Spacing.xl,
+      alignItems: 'center',
+    },
+    qrUserInfo: {
+      alignItems: 'center',
+      marginBottom: Spacing.lg,
+    },
+    qrAvatar: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: '#F59E0B',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: Spacing.sm,
+    },
+    qrAvatarText: {
+      fontSize: 28,
+      fontWeight: 'bold',
+      color: '#000000',
+    },
+    qrUserName: {
+      color: '#FFFFFF',
+      marginBottom: 4,
+    },
+    qrUserCode: {
+      color: '#9CA3AF',
+    },
+    qrCodeContainer: {
+      backgroundColor: '#FFFFFF',
+      padding: Spacing.md,
+      borderRadius: BorderRadius.lg,
+    },
+    qrCodeImage: {
+      width: 180,
+      height: 180,
+    },
+    qrHint: {
+      color: '#6B7280',
+      marginTop: Spacing.lg,
+      textAlign: 'center',
     },
     // 二维码弹窗
     qrcodeModalContent: {
