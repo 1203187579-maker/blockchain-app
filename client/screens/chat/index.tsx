@@ -56,6 +56,8 @@ export default function ChatScreen() {
   const [qrCodeModalVisible, setQrCodeModalVisible] = useState(false);
   const [qrCodeData, setQrCodeData] = useState<any>(null);
   const [qrCodeLoading, setQrCodeLoading] = useState(false);
+  const [activeMeeting, setActiveMeeting] = useState<any>(null);
+  const [meetingLoading, setMeetingLoading] = useState(false);
   
   // 轮询定时器引用
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -116,10 +118,12 @@ export default function ChatScreen() {
   // 初始加载和轮询刷新
   useEffect(() => {
     fetchMessages();
+    fetchActiveMeeting();
 
     // 设置轮询：每3秒刷新一次消息
     pollingIntervalRef.current = setInterval(() => {
       fetchMessages();
+      fetchActiveMeeting();
     }, 3000);
 
     // 清理函数
@@ -223,6 +227,88 @@ export default function ChatScreen() {
     } finally {
       setQrCodeLoading(false);
     }
+  };
+
+  // 获取群组的活跃会议
+  const fetchActiveMeeting = async () => {
+    if (!groupId) return;
+
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+
+      const response = await fetch(
+        `${baseUrl}/api/v1/meetings/groups/${groupId}/meeting`,
+        {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }
+      );
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        setActiveMeeting(data.data);
+      } else {
+        setActiveMeeting(null);
+      }
+    } catch (error) {
+      console.error('Fetch active meeting error:', error);
+      setActiveMeeting(null);
+    }
+  };
+
+  // 发起会议
+  const handleStartMeeting = async () => {
+    if (!groupId) return;
+
+    setMeetingLoading(true);
+    try {
+      const token = await AsyncStorage.getItem('auth_token');
+      const baseUrl = getBaseUrl();
+
+      const response = await fetch(
+        `${baseUrl}/api/v1/meetings`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            groupId,
+            title: `${groupName} 语音会议`,
+          }),
+        }
+      );
+
+      const data = await response.json();
+      console.log('[Chat] Start meeting response:', JSON.stringify(data));
+      
+      if (data.success && data.data) {
+        // 跳转到会议房间
+        router.push(`/meeting/${data.data.meetingId}`, {
+          roomId: data.data.roomId,
+          groupId: groupId,
+          groupName,
+        });
+      } else {
+        alert(data.message || '发起会议失败');
+      }
+    } catch (error) {
+      console.error('Start meeting error:', error);
+      alert('发起会议失败，请重试');
+    } finally {
+      setMeetingLoading(false);
+    }
+  };
+
+  // 加入会议
+  const handleJoinMeeting = () => {
+    if (!activeMeeting) return;
+    router.push(`/meeting/${activeMeeting.id}`, {
+      roomId: activeMeeting.room_id,
+      groupId: groupId,
+      groupName,
+    });
   };
 
   const formatTime = (dateString: string) => {
@@ -346,6 +432,27 @@ export default function ChatScreen() {
             )}
           </View>
           <View style={styles.headerActions}>
+            {/* 会议按钮 */}
+            {activeMeeting ? (
+              <TouchableOpacity
+                style={[styles.actionButton, { backgroundColor: '#10B981', paddingHorizontal: 8 }]}
+                onPress={handleJoinMeeting}
+              >
+                <FontAwesome6 name="phone" size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={handleStartMeeting}
+                disabled={meetingLoading}
+              >
+                {meetingLoading ? (
+                  <ActivityIndicator size="small" color="#10B981" />
+                ) : (
+                  <FontAwesome6 name="phone" size={20} color="#10B981" />
+                )}
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={styles.actionButton}
               onPress={() => router.push('/red-packet/send', { groupId })}

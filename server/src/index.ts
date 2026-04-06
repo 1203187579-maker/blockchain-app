@@ -32,6 +32,7 @@ import uploadRoutes from "./routes/upload";
 import paymentInfoRoutes from "./routes/payment-info";
 import supportRoutes from "./routes/support";
 import plazaRoutes from "./routes/plaza";
+import meetingsRoutes from "./routes/meetings";
 import updateRoutes from "./routes/updates";
 import marketRoutes from "./routes/market";
 import tradeRoutes from "./routes/trade";
@@ -39,6 +40,7 @@ import announcementRoutes from "./routes/announcements";
 import { startC2CScheduler } from "./services/c2c-scheduler";
 import { startStakeRewardScheduler } from "./services/stake-reward-scheduler";
 import { startUnbanScheduler } from "./services/unban-scheduler";
+import meetingSignaling from "./services/meeting-signaling";
 
 const app = express();
 const port = process.env.PORT || 9091;
@@ -104,6 +106,7 @@ app.use('/api/v1/upload', uploadRoutes);
 app.use('/api/v1/payment-info', paymentInfoRoutes);
 app.use('/api/v1/support', supportRoutes);
 app.use('/api/v1/plaza', plazaRoutes);
+app.use('/api/v1/meetings', meetingsRoutes);
 app.use('/api/v1/updates', updateRoutes);
 app.use('/api/v1/market', marketRoutes);
 app.use('/api/v1/trade', tradeRoutes);
@@ -146,4 +149,7 @@ app.listen(port, '0.0.0.0', () => {
   
   // 启动自动解封定时任务
   startUnbanScheduler();
+  
+  // 启动会议信令服务器
+  meetingSignaling.start(9092);
 });
