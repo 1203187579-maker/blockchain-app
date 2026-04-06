@@ -871,6 +871,44 @@ export default function GroupSettingsScreen() {
           {isOwner && <FontAwesome6 name="chevron-right" size={16} color="#6B7280" />}
         </TouchableOpacity>
 
+        {/* Members Section */}
+        <View style={styles.membersSection}>
+          <View style={styles.sectionHeader}>
+            <ThemedText variant="h5" style={styles.sectionTitle}>群成员 ({members.length})</ThemedText>
+          </View>
+          <View style={styles.membersList}>
+            {members.slice(0, 5).map((member) => (
+              <View key={member.id} style={styles.memberItem}>
+                <View style={styles.memberAvatar}>
+                  <ThemedText style={styles.memberAvatarText}>{getInitial(member.userName)}</ThemedText>
+                </View>
+                <View style={styles.memberInfo}>
+                  <View style={styles.memberNameRow}>
+                    <ThemedText variant="body" style={styles.memberName} numberOfLines={1}>
+                      {member.nickname || member.userName}
+                    </ThemedText>
+                    {member.role === 'owner' && (
+                      <View style={styles.roleBadge}>
+                        <ThemedText variant="caption" style={styles.roleBadgeText}>群主</ThemedText>
+                      </View>
+                    )}
+                    {member.role === 'admin' && (
+                      <View style={[styles.roleBadge, styles.adminBadge]}>
+                        <ThemedText variant="caption" style={styles.roleBadgeText}>管理员</ThemedText>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </View>
+            ))}
+            {members.length > 5 && (
+              <TouchableOpacity style={styles.viewMoreMembers}>
+                <ThemedText variant="small" style={styles.viewMoreText}>查看全部 {members.length} 位成员</ThemedText>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
         {/* Settings List */}
         <View style={styles.settingsList}>
           {/* 公告 */}

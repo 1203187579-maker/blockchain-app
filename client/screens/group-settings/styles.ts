@@ -110,6 +110,86 @@ export const createStyles = (theme: Theme) => {
       color: '#9CA3AF',
     },
 
+    // Members Section
+    membersSection: {
+      marginHorizontal: Spacing.lg,
+      marginTop: Spacing.md,
+      backgroundColor: '#1A1A1A',
+      borderRadius: BorderRadius.lg,
+      padding: Spacing.md,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: Spacing.md,
+    },
+    sectionTitle: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    membersList: {
+      gap: Spacing.sm,
+    },
+    memberItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+    },
+    memberAvatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: '#374151',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    memberAvatarText: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    memberInfo: {
+      flex: 1,
+      marginLeft: Spacing.md,
+    },
+    memberNameRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+    },
+    memberName: {
+      fontSize: 15,
+      color: '#FFFFFF',
+      maxWidth: 150,
+    },
+    roleBadge: {
+      backgroundColor: '#F59E0B',
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 4,
+    },
+    adminBadge: {
+      backgroundColor: '#374151',
+    },
+    roleBadgeText: {
+      fontSize: 10,
+      fontWeight: '600',
+      color: '#FFFFFF',
+    },
+    viewMoreMembers: {
+      alignItems: 'center',
+      paddingVertical: Spacing.sm,
+      marginTop: Spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(255, 255, 255, 0.05)',
+    },
+    viewMoreText: {
+      fontSize: 14,
+      color: '#F59E0B',
+    },
+
     // Settings List
     settingsList: {
       backgroundColor: '#1A1A1A',
