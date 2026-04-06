@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   View,
   ScrollView,
@@ -56,6 +56,9 @@ export default function ChatScreen() {
   const [qrCodeModalVisible, setQrCodeModalVisible] = useState(false);
   const [qrCodeData, setQrCodeData] = useState<any>(null);
   const [qrCodeLoading, setQrCodeLoading] = useState(false);
+  
+  // 轮询定时器引用
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchMessages = useCallback(async () => {
     if (!groupId) return;
@@ -110,8 +113,22 @@ export default function ChatScreen() {
     }
   }, [groupId, groupName]);
 
+  // 初始加载和轮询刷新
   useEffect(() => {
     fetchMessages();
+
+    // 设置轮询：每3秒刷新一次消息
+    pollingIntervalRef.current = setInterval(() => {
+      fetchMessages();
+    }, 3000);
+
+    // 清理函数
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
   }, [fetchMessages]);
 
   const handleSendMessage = async () => {

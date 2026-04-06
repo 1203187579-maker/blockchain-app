@@ -205,6 +205,7 @@ export default function C2CScreen() {
   const [inputMessage, setInputMessage] = useState('');
   const [loadingMessages, setLoadingMessages] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
   // 付款凭证相关
   const [paymentProofUri, setPaymentProofUri] = useState<string | null>(null);
@@ -319,6 +320,24 @@ export default function C2CScreen() {
       setLoadingMessages(false);
     }
   };
+
+  // 聊天消息轮询：每3秒刷新一次
+  useEffect(() => {
+    if (showChatModal && selectedC2COrder) {
+      // 开始轮询
+      pollingIntervalRef.current = setInterval(() => {
+        loadMessages(selectedC2COrder.id);
+      }, 3000);
+    }
+
+    // 清理函数：关闭聊天窗口时停止轮询
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
+  }, [showChatModal, selectedC2COrder?.id]);
 
   // 发送消息
   const handleSendMessage = async () => {
