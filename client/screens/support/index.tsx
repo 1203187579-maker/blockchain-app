@@ -43,6 +43,9 @@ export default function SupportScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [sending, setSending] = useState(false);
   const [aiTyping, setAiTyping] = useState(false);
+  
+  // 轮询定时器引用
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchMessages = useCallback(async () => {
     try {
@@ -89,6 +92,22 @@ export default function SupportScreen() {
       fetchMessages();
     }, [fetchMessages])
   );
+
+  // 轮询机制：每3秒刷新一次消息
+  useEffect(() => {
+    // 页面加载后开始轮询
+    pollingIntervalRef.current = setInterval(() => {
+      fetchMessages();
+    }, 3000);
+
+    // 清理函数
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
+  }, [fetchMessages]);
 
   useEffect(() => {
     // 滚动到底部
