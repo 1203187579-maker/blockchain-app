@@ -4,11 +4,11 @@ import { View, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
 const { width } = Dimensions.get('window');
 const POND_HEIGHT = 300;
 
-type LobsterType = 'normal' | 'golden' | 'rainbow';
+type ShrimpType = 'normal' | 'golden' | 'rainbow';
 
-interface LobsterProps {
+interface ShrimpProps {
   id: number;
-  type: LobsterType;
+  type: ShrimpType;
   size: number;
   startX: number;
   startY: number;
@@ -16,30 +16,30 @@ interface LobsterProps {
   isActive: boolean;
 }
 
-// 真实感龙虾组件
-const RealLobster: React.FC<LobsterProps> = ({ type, size, startX, startY, delay, isActive }) => {
+// 真实感海虾组件
+const RealShrimp: React.FC<ShrimpProps> = ({ type, size, startX, startY, delay, isActive }) => {
   const translateX = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(0)).current;
-  const swimWave = useRef(new Animated.Value(0)).current;
+  const bodyWave = useRef(new Animated.Value(0)).current;
   const tailWave = useRef(new Animated.Value(0)).current;
-  const clawMove = useRef(new Animated.Value(0)).current;
+  const legMove = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const scaleX = useRef(new Animated.Value(1)).current;
   
   const direction = useRef(Math.random() > 0.5 ? 1 : -1).current;
-  const speed = useRef(6000 + Math.random() * 5000).current;
-  const swimDist = useRef(40 + Math.random() * 50).current;
-  const verticalDist = useRef(12 + Math.random() * 15).current;
+  const speed = useRef(4000 + Math.random() * 3000).current;
+  const swimDist = useRef(50 + Math.random() * 60).current;
+  const verticalDist = useRef(15 + Math.random() * 15).current;
 
   useEffect(() => {
     if (!isActive) return;
 
     Animated.sequence([
       Animated.delay(delay),
-      Animated.timing(opacity, { toValue: 1, duration: 600, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 500, useNativeDriver: true }),
     ]).start();
 
-    // 游动路径
+    // 游动
     Animated.loop(
       Animated.sequence([
         Animated.timing(translateX, { toValue: swimDist * direction, duration: speed, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -49,83 +49,77 @@ const RealLobster: React.FC<LobsterProps> = ({ type, size, startX, startY, delay
 
     Animated.loop(
       Animated.sequence([
-        Animated.timing(translateY, { toValue: -verticalDist, duration: 3500 + Math.random() * 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(translateY, { toValue: verticalDist, duration: 3500 + Math.random() * 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(translateY, { toValue: -verticalDist, duration: 2500 + Math.random() * 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(translateY, { toValue: verticalDist, duration: 2500 + Math.random() * 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     ).start();
 
-    // 游泳波动
+    // 身体波浪
     Animated.loop(
       Animated.sequence([
-        Animated.timing(swimWave, { toValue: 1, duration: 400, useNativeDriver: true }),
-        Animated.timing(swimWave, { toValue: -1, duration: 400, useNativeDriver: true }),
+        Animated.timing(bodyWave, { toValue: 1, duration: 250, useNativeDriver: true }),
+        Animated.timing(bodyWave, { toValue: -1, duration: 250, useNativeDriver: true }),
       ])
     ).start();
 
     // 尾部摆动
     Animated.loop(
       Animated.sequence([
-        Animated.timing(tailWave, { toValue: 1, duration: 300, useNativeDriver: true }),
-        Animated.timing(tailWave, { toValue: -1, duration: 300, useNativeDriver: true }),
+        Animated.timing(tailWave, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.timing(tailWave, { toValue: -1, duration: 200, useNativeDriver: true }),
       ])
     ).start();
 
-    // 钳子微动
+    // 腿部划动
     Animated.loop(
       Animated.sequence([
-        Animated.timing(clawMove, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(clawMove, { toValue: -1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(legMove, { toValue: 1, duration: 180, useNativeDriver: true }),
+        Animated.timing(legMove, { toValue: -1, duration: 180, useNativeDriver: true }),
       ])
     ).start();
 
     scaleX.setValue(direction === 1 ? 1 : -1);
   }, [isActive]);
 
-  const tailRotate = tailWave.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-18deg', '0deg', '18deg'] });
-  const clawRotate = clawMove.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-8deg', '0deg', '8deg'] });
-  const bodyTilt = swimWave.interpolate({ inputRange: [-1, 0, 1], outputRange: ['3deg', '0deg', '-3deg'] });
+  const bodyCurve = bodyWave.interpolate({ inputRange: [-1, 0, 1], outputRange: ['4deg', '0deg', '-4deg'] });
+  const tailRotate = tailWave.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-20deg', '0deg', '20deg'] });
+  const legAngle = legMove.interpolate({ inputRange: [-1, 0, 1], outputRange: ['15deg', '0deg', '-15deg'] });
 
-  // 真实龙虾颜色
+  // 真实虾的颜色
   const getColors = () => {
     switch (type) {
       case 'golden':
         return {
-          carapace: '#D4894A',      // 甲壳主色
-          carapaceDark: '#A85D28',  // 甲壳深色
-          carapaceLight: '#E8A860', // 甲壳高光
-          underside: '#E8C8A0',     // 腹部浅色
-          claw: '#C87830',          // 钳子
-          clawDark: '#8B4513',      // 钳子深
-          joint: '#6B3A1A',         // 关节
-          eye: '#1A0A00',           // 眼睛
-          antenna: '#8B5A2B',       // 触须
-          spot: '#B8680A',          // 斑点
+          body: '#E8A848',
+          bodyLight: '#F5C878',
+          bodyDark: '#C87820',
+          shell: '#D89030',
+          under: '#F8E8C8',
+          eye: '#101008',
+          spot: '#B06010',
+          leg: '#C07820',
         };
       case 'rainbow':
         return {
-          carapace: '#C85070',
-          carapaceDark: '#983050',
-          carapaceLight: '#E07090',
-          underside: '#F0B0C0',
-          claw: '#B04060',
-          clawDark: '#802040',
-          joint: '#601030',
-          eye: '#1A0A00',
-          antenna: '#A05060',
-          spot: '#982040',
+          body: '#E87080',
+          bodyLight: '#F898A8',
+          bodyDark: '#C04050',
+          shell: '#D05060',
+          under: '#F8D0D8',
+          eye: '#101008',
+          spot: '#A02030',
+          leg: '#B05050',
         };
       default:
         return {
-          carapace: '#B8682A',      // 真实龙虾橙褐色
-          carapaceDark: '#8B4010',  // 深色
-          carapaceLight: '#D08840', // 高光
-          underside: '#E8C8A0',     // 腹部
-          claw: '#A85820',          // 钳子
-          clawDark: '#703010',      // 钳子深
-          joint: '#5A2808',         // 关节
-          eye: '#0A0500',           // 眼睛
-          antenna: '#7A4820',       // 触须
-          spot: '#904010',          // 斑点
+          body: '#D89050',      // 真实虾肉色
+          bodyLight: '#F0B878', // 浅色
+          bodyDark: '#A85828',  // 深色条纹
+          shell: '#C87830',     // 甲壳色
+          under: '#F8E0B8',     // 腹部
+          eye: '#080808',       // 眼睛
+          spot: '#803010',      // 斑点
+          leg: '#A86028',       // 腿
         };
     }
   };
@@ -137,161 +131,113 @@ const RealLobster: React.FC<LobsterProps> = ({ type, size, startX, startY, delay
 
   return (
     <Animated.View style={[
-      styles.lobster,
+      styles.shrimp,
       {
         left: startX,
         top: startY,
-        width: s * 3.5,
-        height: s * 1.3,
+        width: s * 2.8,
+        height: s * 0.9,
         opacity,
-        transform: [{ translateX }, { translateY }, { scaleX }, { rotate: bodyTilt }],
+        transform: [{ translateX }, { translateY }, { scaleX }, { rotate: bodyCurve }],
       }
     ]}>
-      {/* 尾部 - 多节 */}
-      <Animated.View style={[styles.tailGroup, { left: s * 2.2, top: s * 0.35, transform: [{ rotate: tailRotate }] }]}>
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={[
-            styles.tailSegment,
-            {
-              left: i * s * 0.22,
-              width: s * 0.35 - i * 0.03,
-              height: s * 0.45 - i * 0.04,
-              backgroundColor: c.carapace,
-              borderTopLeftRadius: s * 0.1,
-              borderBottomLeftRadius: s * 0.1,
-            }
-          ]}>
-            {/* 节段纹理 */}
-            <View style={[styles.tailRidge, { backgroundColor: c.carapaceDark, width: s * 0.3 - i * 0.02 }]} />
-            <View style={[styles.tailHighlight, { backgroundColor: c.carapaceLight }]} />
-          </View>
-        ))}
-        {/* 尾扇 */}
-        <View style={[styles.tailFan, { left: s * 0.9 }]}>
-          <View style={[styles.fanLobe, { backgroundColor: c.carapaceDark, transform: [{ rotate: '-25deg' }] }]} />
-          <View style={[styles.fanLobe, { backgroundColor: c.carapaceDark }]} />
-          <View style={[styles.fanLobe, { backgroundColor: c.carapaceDark, transform: [{ rotate: '25deg' }] }]} />
+      {/* 尾扇 */}
+      <Animated.View style={[styles.tailFan, { left: s * 2.0, top: s * 0.15, transform: [{ rotate: tailRotate }] }]}>
+        {/* 尾节 */}
+        <View style={[styles.tailSeg, { left: 0, width: s * 0.4, height: s * 0.35, backgroundColor: c.body }]}>
+          <View style={[styles.tailHighlight, { backgroundColor: c.bodyLight }]} />
         </View>
+        <View style={[styles.tailSeg, { left: s * 0.15, width: s * 0.35, height: s * 0.32, backgroundColor: c.bodyDark }]}>
+          <View style={[styles.tailHighlight, { backgroundColor: c.bodyLight, width: s * 0.1 }]} />
+        </View>
+        {/* 扇叶 */}
+        <View style={[styles.fanOuter, { backgroundColor: c.bodyDark, transform: [{ rotate: '-30deg' }] }]} />
+        <View style={[styles.fanCenter, { backgroundColor: c.body }]} />
+        <View style={[styles.fanOuter, { backgroundColor: c.bodyDark, transform: [{ rotate: '30deg' }] }]} />
       </Animated.View>
 
-      {/* 腹部 */}
-      <View style={[styles.abdomen, { left: s * 1.0, top: s * 0.25, width: s * 1.2, height: s * 0.7 }]}>
-        {[0, 1, 2].map((i) => (
+      {/* 腹部（多节） */}
+      <View style={[styles.abdomen, { left: s * 0.6, top: s * 0.2, width: s * 1.5, height: s * 0.5 }]}>
+        {[0, 1, 2, 3, 4].map((i) => (
           <View key={i} style={[
-            styles.abSegment,
+            styles.abSeg,
             {
-              left: i * s * 0.35,
-              width: s * 0.4,
-              height: s * 0.55,
-              backgroundColor: c.underside,
-              borderRadius: s * 0.1,
+              left: i * s * 0.28,
+              width: s * 0.32,
+              height: s * 0.42,
+              backgroundColor: i % 2 === 0 ? c.body : c.bodyLight,
+              borderRadius: s * 0.08,
             }
           ]}>
-            <View style={[styles.abRidge, { backgroundColor: c.carapaceDark }]} />
+            <View style={[styles.abLine, { backgroundColor: c.bodyDark }]} />
           </View>
         ))}
       </View>
 
-      {/* 头胸甲（主身体） */}
-      <View style={[styles.carapace, { width: s * 1.4, height: s * 0.9, backgroundColor: c.carapace, borderRadius: s * 0.3 }]}>
+      {/* 头胸部 */}
+      <View style={[styles.thorax, { left: 0, top: 0, width: s * 0.85, height: s * 0.7, backgroundColor: c.shell, borderRadius: s * 0.25 }]}>
         {/* 甲壳纹理 */}
-        <View style={[styles.carapaceRidge1, { backgroundColor: c.carapaceDark }]} />
-        <View style={[styles.carapaceRidge2, { backgroundColor: c.carapaceDark }]} />
-        <View style={[styles.carapaceRidge3, { backgroundColor: c.carapaceDark }]} />
+        <View style={[styles.shellLine, { backgroundColor: c.bodyDark, top: s * 0.18 }]} />
+        <View style={[styles.shellLine, { backgroundColor: c.bodyDark, top: s * 0.38 }]} />
         {/* 斑点 */}
-        <View style={[styles.carapaceSpot, { backgroundColor: c.spot, left: s * 0.25, top: s * 0.2 }]} />
-        <View style={[styles.carapaceSpot, { backgroundColor: c.spot, left: s * 0.55, top: s * 0.35, width: s * 0.04, height: s * 0.04 }]} />
-        <View style={[styles.carapaceSpot, { backgroundColor: c.spot, left: s * 0.4, top: s * 0.55, width: s * 0.035, height: s * 0.035 }]} />
+        <View style={[styles.bodySpot, { backgroundColor: c.spot, left: s * 0.15, top: s * 0.25 }]} />
+        <View style={[styles.bodySpot, { backgroundColor: c.spot, left: s * 0.45, top: s * 0.35, width: s * 0.03, height: s * 0.03 }]} />
         {/* 高光 */}
-        <View style={[styles.carapaceHighlight, { backgroundColor: c.carapaceLight }]} />
+        <View style={[styles.thoraxHighlight, { backgroundColor: c.bodyLight }]} />
       </View>
 
       {/* 头部 */}
-      <View style={[styles.head, { left: -s * 0.15, top: s * 0.1, width: s * 0.7, height: s * 0.6, backgroundColor: c.carapace, borderRadius: s * 0.2 }]}>
+      <View style={[styles.head, { left: -s * 0.12, top: s * 0.15, width: s * 0.45, height: s * 0.45, backgroundColor: c.shell, borderRadius: s * 0.15 }]}>
         {/* 额剑 */}
-        <View style={[styles.rostrum, { backgroundColor: c.carapaceDark, left: -s * 0.12 }]} />
-        <View style={[styles.rostrum2, { backgroundColor: c.carapaceDark, left: -s * 0.08 }]} />
-        
+        <View style={[styles.rostrum, { backgroundColor: c.bodyDark, left: -s * 0.08, width: s * 0.02, height: s * 0.2 }]} />
         {/* 眼睛 */}
-        <View style={[styles.eyeStalk, { left: s * 0.1, top: -s * 0.05, backgroundColor: c.carapaceLight }]}>
-          <View style={[styles.eyeBall, { backgroundColor: c.eye }]}>
-            <View style={styles.eyeShine} />
-          </View>
+        <View style={[styles.eye, { left: s * 0.05, top: -s * 0.02, width: s * 0.12, height: s * 0.12, borderRadius: s * 0.06, backgroundColor: c.eye }]}>
+          <View style={[styles.eyeShine, { width: s * 0.04, height: s * 0.04, borderRadius: s * 0.02 }]} />
         </View>
-        <View style={[styles.eyeStalk, { right: s * 0.1, top: -s * 0.05, backgroundColor: c.carapaceLight }]}>
-          <View style={[styles.eyeBall, { backgroundColor: c.eye }]}>
-            <View style={styles.eyeShine} />
-          </View>
+        <View style={[styles.eye, { right: s * 0.05, top: -s * 0.02, width: s * 0.12, height: s * 0.12, borderRadius: s * 0.06, backgroundColor: c.eye }]}>
+          <View style={[styles.eyeShine, { width: s * 0.04, height: s * 0.04, borderRadius: s * 0.02 }]} />
         </View>
-
         {/* 触须 */}
-        <View style={[styles.antennaBase, { left: s * 0.15, backgroundColor: c.antenna }]} />
-        <View style={[styles.antennaBase, { right: s * 0.15, backgroundColor: c.antenna }]} />
-        <View style={[styles.antenna, { left: s * 0.1, backgroundColor: c.antenna }]} />
-        <View style={[styles.antenna, { right: s * 0.1, backgroundColor: c.antenna }]} />
+        <View style={[styles.antenna, { left: s * 0.08, backgroundColor: c.leg, width: s * 0.015, height: s * 0.6 }]} />
+        <View style={[styles.antenna, { right: s * 0.08, backgroundColor: c.leg, width: s * 0.015, height: s * 0.6 }]} />
+        <View style={[styles.antennaShort, { left: s * 0.12, backgroundColor: c.leg, width: s * 0.012, height: s * 0.3 }]} />
+        <View style={[styles.antennaShort, { right: s * 0.12, backgroundColor: c.leg, width: s * 0.012, height: s * 0.3 }]} />
       </View>
 
-      {/* 左钳子 */}
-      <Animated.View style={[styles.clawGroup, { left: -s * 0.3, top: s * 0.15, transform: [{ rotate: clawRotate }] }]}>
-        {/* 钳臂 */}
-        <View style={[styles.clawArm, { backgroundColor: c.claw, width: s * 0.35, height: s * 0.18 }]}>
-          <View style={[styles.clawJoint, { backgroundColor: c.joint }]} />
-        </View>
-        <View style={[styles.clawArm2, { backgroundColor: c.claw, width: s * 0.28, height: s * 0.14 }]}>
-          <View style={[styles.clawJoint, { backgroundColor: c.joint }]} />
-        </View>
-        {/* 钳子主体 */}
-        <View style={[styles.clawMain, { backgroundColor: c.claw, width: s * 0.5, height: s * 0.4 }]}>
-          {/* 钳齿 */}
-          <View style={[styles.clawTooth, { backgroundColor: c.clawDark }]} />
-          <View style={[styles.clawTooth, { backgroundColor: c.clawDark, top: s * 0.08 }]} />
-          <View style={[styles.clawTooth, { backgroundColor: c.clawDark, top: s * 0.16 }]} />
-          {/* 纹理 */}
-          <View style={[styles.clawBump, { backgroundColor: c.spot, top: s * 0.06, left: s * 0.08 }]} />
-          <View style={[styles.clawBump, { backgroundColor: c.spot, top: s * 0.15, left: s * 0.18 }]} />
-          <View style={[styles.clawBump, { backgroundColor: c.spot, top: s * 0.24, left: s * 0.12 }]} />
-          {/* 高光 */}
-          <View style={[styles.clawHighlight, { backgroundColor: c.carapaceLight }]} />
-        </View>
-        {/* 钳子下半部 */}
-        <View style={[styles.clawLower, { backgroundColor: c.clawDark, width: s * 0.45, height: s * 0.3 }]}>
-          <View style={[styles.clawToothLower, { backgroundColor: c.joint }]} />
-        </View>
-      </Animated.View>
-
-      {/* 右钳子（较小） */}
-      <Animated.View style={[styles.clawGroup, { right: -s * 0.2, top: s * 0.25, transform: [{ rotate: `-${clawRotate}` }] }]}>
-        <View style={[styles.clawArm, { backgroundColor: c.claw, width: s * 0.3, height: s * 0.15 }]}>
-          <View style={[styles.clawJoint, { backgroundColor: c.joint }]} />
-        </View>
-        <View style={[styles.clawArm2, { backgroundColor: c.claw, width: s * 0.22, height: s * 0.12 }]}>
-          <View style={[styles.clawJoint, { backgroundColor: c.joint }]} />
-        </View>
-        <View style={[styles.clawMain, { backgroundColor: c.claw, width: s * 0.4, height: s * 0.32 }]}>
-          <View style={[styles.clawTooth, { backgroundColor: c.clawDark }]} />
-          <View style={[styles.clawTooth, { backgroundColor: c.clawDark, top: s * 0.06 }]} />
-          <View style={[styles.clawBump, { backgroundColor: c.spot, top: s * 0.05, left: s * 0.06 }]} />
-          <View style={[styles.clawBump, { backgroundColor: c.spot, top: s * 0.12, left: s * 0.14 }]} />
-          <View style={[styles.clawHighlight, { backgroundColor: c.carapaceLight, width: s * 0.1 }]} />
-        </View>
-        <View style={[styles.clawLower, { backgroundColor: c.clawDark, width: s * 0.36, height: s * 0.25 }]}>
-          <View style={[styles.clawToothLower, { backgroundColor: c.joint }]} />
-        </View>
-      </Animated.View>
+      {/* 腹部条纹（浅色腹部） */}
+      <View style={[styles.underbelly, { left: s * 0.2, top: s * 0.55, width: s * 2.0, height: s * 0.18, backgroundColor: c.under }]} />
 
       {/* 步足 */}
-      {[0, 1, 2, 3].map((i) => (
-        <View key={i} style={[
-          styles.walkingLeg,
-          {
-            left: s * (0.1 + i * 0.25),
-            backgroundColor: c.carapace,
-          }
-        ]}>
-          <View style={[styles.legSegment, { backgroundColor: c.joint }]} />
-          <View style={[styles.legClaw, { backgroundColor: c.carapaceDark }]} />
-        </View>
-      ))}
+      <Animated.View style={[styles.legs, { left: s * 0.15, top: s * 0.6, transform: [{ rotate: legAngle }] }]}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <View key={i} style={[
+            styles.leg,
+            {
+              left: i * s * 0.35,
+              backgroundColor: c.leg,
+              width: s * 0.018,
+              height: s * 0.25,
+            }
+          ]}>
+            <View style={[styles.legSegment, { backgroundColor: c.leg }]} />
+          </View>
+        ))}
+      </Animated.View>
+
+      {/* 游泳足（腹部下方） */}
+      <View style={[styles.swimmerets, { left: s * 0.8, top: s * 0.65 }]}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={[
+            styles.swimmeret,
+            {
+              left: i * s * 0.28,
+              backgroundColor: c.under,
+              width: s * 0.08,
+              height: s * 0.12,
+            }
+          ]} />
+        ))}
+      </View>
     </Animated.View>
   );
 };
@@ -304,50 +250,50 @@ const Bubble = ({ x, delay, size }: { x: number; delay: number; size: number }) 
   const scale = useRef(new Animated.Value(0.5)).current;
 
   useEffect(() => {
-    const duration = 7000 + Math.random() * 5000;
+    const duration = 7000 + Math.random() * 4000;
     Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
         Animated.parallel([
-          Animated.timing(translateY, { toValue: -POND_HEIGHT - 100, duration, useNativeDriver: true }),
-          Animated.timing(opacity, { toValue: 0.4, duration: 600, useNativeDriver: true }),
-          Animated.timing(scale, { toValue: 1, duration: 1000, useNativeDriver: true }),
+          Animated.timing(translateY, { toValue: -POND_HEIGHT - 80, duration, useNativeDriver: true }),
+          Animated.timing(opacity, { toValue: 0.35, duration: 500, useNativeDriver: true }),
+          Animated.timing(scale, { toValue: 1, duration: 800, useNativeDriver: true }),
           Animated.loop(Animated.sequence([
-            Animated.timing(translateX, { toValue: 6, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-            Animated.timing(translateX, { toValue: -6, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+            Animated.timing(translateX, { toValue: 5, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+            Animated.timing(translateX, { toValue: -5, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
           ])),
         ]),
-        Animated.timing(opacity, { toValue: 0, duration: 600, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0, duration: 400, useNativeDriver: true }),
       ])
     ).start();
   }, []);
 
   return (
     <Animated.View style={{
-      position: 'absolute', left: x, bottom: 25,
+      position: 'absolute', left: x, bottom: 20,
       width: size, height: size, borderRadius: size / 2,
-      backgroundColor: 'rgba(200, 220, 255, 0.15)',
-      borderWidth: 1, borderColor: 'rgba(200, 220, 255, 0.25)',
+      backgroundColor: 'rgba(180, 210, 230, 0.12)',
+      borderWidth: 0.8, borderColor: 'rgba(180, 210, 230, 0.2)',
       opacity, transform: [{ translateY }, { translateX }, { scale }],
     }}>
-      <View style={{ position: 'absolute', top: 2, left: 2, width: size * 0.25, height: size * 0.2, backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 3 }} />
+      <View style={{ position: 'absolute', top: 1.5, left: 1.5, width: size * 0.25, height: size * 0.18, backgroundColor: 'rgba(255,255,255,0.35)', borderRadius: 2 }} />
     </Animated.View>
   );
 };
 
 // 水面光线
 const LightRay = ({ x, delay }: { x: number; delay: number }) => {
-  const opacity = useRef(new Animated.Value(0.08)).current;
+  const opacity = useRef(new Animated.Value(0.06)).current;
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
-        Animated.timing(opacity, { toValue: 0.2, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.08, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.15, duration: 3500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.06, duration: 3500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     ).start();
   }, []);
-  return <Animated.View style={{ position: 'absolute', top: 0, left: x, width: 2, height: 120, backgroundColor: 'rgba(180, 220, 255, 0.1)', transform: [{ rotate: '12deg' }], opacity }} />;
+  return <Animated.View style={{ position: 'absolute', top: 0, left: x, width: 1.5, height: 100, backgroundColor: 'rgba(160, 200, 220, 0.12)', transform: [{ rotate: '10deg' }], opacity }} />;
 };
 
 // 水草
@@ -357,15 +303,15 @@ const Seaweed = ({ x, delay }: { x: number; delay: number }) => {
     Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
-        Animated.timing(sway, { toValue: 1, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(sway, { toValue: -1, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(sway, { toValue: 1, duration: 4500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(sway, { toValue: -1, duration: 4500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     ).start();
   }, []);
-  const rotate = sway.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-5deg', '0deg', '5deg'] });
+  const rotate = sway.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-4deg', '0deg', '4deg'] });
   return (
-    <Animated.View style={{ position: 'absolute', bottom: 15, left: x, width: 5, height: 35, backgroundColor: '#1A4A3A', borderRadius: 3, transform: [{ rotate }] }}>
-      <View style={{ position: 'absolute', bottom: 0, width: 5, height: 30, backgroundColor: '#1F5A45', borderRadius: 3, opacity: 0.8 }} />
+    <Animated.View style={{ position: 'absolute', bottom: 12, left: x, width: 4, height: 30, backgroundColor: '#1A4538', borderRadius: 2, transform: [{ rotate }] }}>
+      <View style={{ position: 'absolute', bottom: 0, width: 4, height: 25, backgroundColor: '#1F5040', borderRadius: 2, opacity: 0.75 }} />
     </Animated.View>
   );
 };
@@ -378,38 +324,38 @@ interface ShrimpPondProps {
 }
 
 export default function ShrimpPond({ totalStaked, dailyReward, isActive = true, dailyRateDisplay }: ShrimpPondProps) {
-  const lobsterConfig = useMemo(() => {
+  const shrimpConfig = useMemo(() => {
     if (totalStaked <= 0) return { count: 0, types: { normal: 0, golden: 0, rainbow: 0 } };
     let count: number, normalCount = 0, goldenCount = 0, rainbowCount = 0;
-    if (totalStaked < 100) { count = Math.min(2, Math.max(1, Math.floor(totalStaked / 50))); normalCount = count; }
-    else if (totalStaked < 1000) { count = Math.min(4, Math.max(2, Math.floor(totalStaked / 250))); normalCount = Math.floor(count * 0.6); goldenCount = count - normalCount; }
-    else if (totalStaked < 5000) { count = Math.min(5, Math.max(3, Math.floor(totalStaked / 800))); normalCount = Math.floor(count * 0.4); goldenCount = Math.floor(count * 0.4); rainbowCount = count - normalCount - goldenCount; }
-    else { count = Math.min(6, Math.max(4, Math.floor(totalStaked / 1000))); normalCount = Math.floor(count * 0.3); goldenCount = Math.floor(count * 0.4); rainbowCount = count - normalCount - goldenCount; }
+    if (totalStaked < 100) { count = Math.min(3, Math.max(1, Math.floor(totalStaked / 35))); normalCount = count; }
+    else if (totalStaked < 1000) { count = Math.min(5, Math.max(3, Math.floor(totalStaked / 180))); normalCount = Math.floor(count * 0.6); goldenCount = count - normalCount; }
+    else if (totalStaked < 5000) { count = Math.min(7, Math.max(4, Math.floor(totalStaked / 600))); normalCount = Math.floor(count * 0.4); goldenCount = Math.floor(count * 0.4); rainbowCount = count - normalCount - goldenCount; }
+    else { count = Math.min(9, Math.max(5, Math.floor(totalStaked / 700))); normalCount = Math.floor(count * 0.3); goldenCount = Math.floor(count * 0.4); rainbowCount = count - normalCount - goldenCount; }
     return { count, types: { normal: normalCount, golden: goldenCount, rainbow: rainbowCount } };
   }, [totalStaked]);
 
-  const lobsterPositions = useMemo(() => {
-    const positions: Array<{ x: number; y: number; type: LobsterType; size: number }> = [];
-    const { types } = lobsterConfig;
-    const margin = 55;
-    for (let i = 0; i < types.normal; i++) positions.push({ x: margin + Math.random() * (width - margin * 2), y: 55 + Math.random() * (POND_HEIGHT - 120), type: 'normal', size: 65 + Math.random() * 10 });
-    for (let i = 0; i < types.golden; i++) positions.push({ x: margin + Math.random() * (width - margin * 2), y: 45 + Math.random() * (POND_HEIGHT - 100), type: 'golden', size: 70 + Math.random() * 8 });
-    for (let i = 0; i < types.rainbow; i++) positions.push({ x: margin + Math.random() * (width - margin * 2), y: 35 + Math.random() * (POND_HEIGHT - 80), type: 'rainbow', size: 75 + Math.random() * 8 });
+  const shrimpPositions = useMemo(() => {
+    const positions: Array<{ x: number; y: number; type: ShrimpType; size: number }> = [];
+    const { types } = shrimpConfig;
+    const margin = 45;
+    for (let i = 0; i < types.normal; i++) positions.push({ x: margin + Math.random() * (width - margin * 2), y: 55 + Math.random() * (POND_HEIGHT - 115), type: 'normal', size: 75 + Math.random() * 12 });
+    for (let i = 0; i < types.golden; i++) positions.push({ x: margin + Math.random() * (width - margin * 2), y: 45 + Math.random() * (POND_HEIGHT - 95), type: 'golden', size: 80 + Math.random() * 10 });
+    for (let i = 0; i < types.rainbow; i++) positions.push({ x: margin + Math.random() * (width - margin * 2), y: 35 + Math.random() * (POND_HEIGHT - 80), type: 'rainbow', size: 85 + Math.random() * 10 });
     return positions;
-  }, [lobsterConfig]);
+  }, [shrimpConfig]);
 
-  const bubbles = useMemo(() => Array.from({ length: isActive ? 6 : 2 }, (_, i) => ({ id: i, x: 35 + Math.random() * (width - 70), delay: i * 800 + Math.random() * 500, size: 3 + Math.random() * 4 })), [isActive]);
-  const lightRays = useMemo(() => Array.from({ length: 5 }, (_, i) => ({ id: i, x: 50 + i * (width / 5) + Math.random() * 25, delay: i * 400 })), []);
-  const seaweeds = useMemo(() => Array.from({ length: 5 }, (_, i) => ({ id: i, x: 20 + i * (width / 4) + Math.random() * 20, delay: i * 350 })), []);
+  const bubbles = useMemo(() => Array.from({ length: isActive ? 7 : 2 }, (_, i) => ({ id: i, x: 30 + Math.random() * (width - 60), delay: i * 700 + Math.random() * 400, size: 3 + Math.random() * 4 })), [isActive]);
+  const lightRays = useMemo(() => Array.from({ length: 5 }, (_, i) => ({ id: i, x: 40 + i * (width / 5) + Math.random() * 20, delay: i * 500 })), []);
+  const seaweeds = useMemo(() => Array.from({ length: 5 }, (_, i) => ({ id: i, x: 15 + i * (width / 4) + Math.random() * 15, delay: i * 400 })), []);
 
   return (
     <View style={styles.container}>
-      {/* 水体背景 - 深海效果 */}
+      {/* 水体背景 */}
       <View style={styles.waterBg}>
-        <View style={[styles.waterLayer, { bottom: 0, height: '70%', backgroundColor: '#061520' }]} />
-        <View style={[styles.waterLayer, { top: '15%', height: '55%', backgroundColor: '#0A2535' }]} />
-        <View style={[styles.waterLayer, { top: 0, height: '40%', backgroundColor: '#0D3545' }]} />
-        <View style={[styles.waterLayer, { top: 0, height: '20%', backgroundColor: '#104555' }]} />
+        <View style={[styles.waterLayer, { bottom: 0, height: '70%', backgroundColor: '#071820' }]} />
+        <View style={[styles.waterLayer, { top: '15%', height: '55%', backgroundColor: '#0A2838' }]} />
+        <View style={[styles.waterLayer, { top: 0, height: '40%', backgroundColor: '#0D3848' }]} />
+        <View style={[styles.waterLayer, { top: 0, height: '20%', backgroundColor: '#104858' }]} />
       </View>
 
       {/* 光线 */}
@@ -418,21 +364,21 @@ export default function ShrimpPond({ totalStaked, dailyReward, isActive = true, 
       {/* 水草 */}
       {seaweeds.map((sw) => <Seaweed key={sw.id} x={sw.x} delay={sw.delay} />)}
 
-      {/* 池底 */}
+      {/* 海底 */}
       <View style={styles.floor}>
         {Array.from({ length: 10 }).map((_, i) => (
-          <View key={i} style={{ position: 'absolute', bottom: 5, left: i * (width / 8) + Math.random() * 15, width: 8 + Math.random() * 12, height: 4 + Math.random() * 6, backgroundColor: i % 2 ? '#1A3A35' : '#152A28', borderRadius: 4 }} />
+          <View key={i} style={{ position: 'absolute', bottom: 4, left: i * (width / 8) + Math.random() * 12, width: 6 + Math.random() * 10, height: 3 + Math.random() * 5, backgroundColor: i % 2 ? '#1A3832' : '#152825', borderRadius: 3 }} />
         ))}
       </View>
 
-      {/* 龙虾 */}
-      {lobsterPositions.map((pos, idx) => <RealLobster key={idx} id={idx} type={pos.type} size={pos.size} startX={pos.x} startY={pos.y} delay={idx * 200 + Math.random() * 150} isActive={isActive} />)}
+      {/* 虾 */}
+      {shrimpPositions.map((pos, idx) => <RealShrimp key={idx} id={idx} type={pos.type} size={pos.size} startX={pos.x} startY={pos.y} delay={idx * 150 + Math.random() * 100} isActive={isActive} />)}
 
       {/* 气泡 */}
       {bubbles.map((b) => <Bubble key={b.id} x={b.x} delay={b.delay} size={b.size} />)}
 
       {/* 空状态 */}
-      {totalStaked <= 0 && <View style={styles.empty}><View style={styles.emptyLobster} /></View>}
+      {totalStaked <= 0 && <View style={styles.empty}><View style={styles.emptyShrimp} /></View>}
     </View>
   );
 }
@@ -441,58 +387,48 @@ const styles = StyleSheet.create({
   container: { width: '100%', height: POND_HEIGHT, overflow: 'hidden', backgroundColor: 'transparent' },
   waterBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   waterLayer: { position: 'absolute', left: 0, right: 0 },
-  floor: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 22, backgroundColor: '#081510' },
+  floor: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 18, backgroundColor: '#081210' },
   empty: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center' },
-  emptyLobster: { width: 60, height: 25, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 12 },
+  emptyShrimp: { width: 55, height: 18, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 9 },
 
-  // 龙虾
-  lobster: { position: 'absolute' },
+  // 虾
+  shrimp: { position: 'absolute' },
   
-  // 尾部
-  tailGroup: { position: 'absolute', flexDirection: 'row' },
-  tailSegment: { position: 'absolute', justifyContent: 'center' },
-  tailRidge: { position: 'absolute', top: '25%', left: 3, height: 2, borderRadius: 1, opacity: 0.4 },
-  tailHighlight: { position: 'absolute', top: 3, left: 4, width: 8, height: 4, borderRadius: 2, opacity: 0.3 },
+  // 尾扇
   tailFan: { position: 'absolute', flexDirection: 'row' },
-  fanLobe: { width: 12, height: 20, borderRadius: 6, marginHorizontal: 1 },
+  tailSeg: { position: 'absolute', borderRadius: 4, justifyContent: 'center' },
+  tailHighlight: { position: 'absolute', top: 2, left: 3, width: 10, height: 4, borderRadius: 2, opacity: 0.4 },
+  fanOuter: { position: 'absolute', left: 25, width: 12, height: 22, borderRadius: 6 },
+  fanCenter: { position: 'absolute', left: 28, width: 10, height: 18, borderRadius: 5 },
   
   // 腹部
   abdomen: { position: 'absolute', flexDirection: 'row' },
-  abSegment: { position: 'absolute', justifyContent: 'center' },
-  abRidge: { position: 'absolute', top: '35%', left: 3, width: '70%', height: 1.5, borderRadius: 1, opacity: 0.3 },
+  abSeg: { position: 'absolute', justifyContent: 'center' },
+  abLine: { position: 'absolute', bottom: '30%', left: 3, width: '60%', height: 1, borderRadius: 0.5, opacity: 0.25 },
   
   // 头胸甲
-  carapace: { position: 'absolute', left: 0, top: 0 },
-  carapaceRidge1: { position: 'absolute', top: '20%', left: 8, right: 8, height: 1.5, borderRadius: 1, opacity: 0.35 },
-  carapaceRidge2: { position: 'absolute', top: '40%', left: 6, right: 10, height: 1.5, borderRadius: 1, opacity: 0.35 },
-  carapaceRidge3: { position: 'absolute', top: '60%', left: 4, right: 12, height: 1.5, borderRadius: 1, opacity: 0.35 },
-  carapaceSpot: { position: 'absolute', width: 5, height: 5, borderRadius: 3 },
-  carapaceHighlight: { position: 'absolute', top: 6, left: 10, width: 16, height: 8, borderRadius: 4, opacity: 0.25 },
+  thorax: { position: 'absolute' },
+  shellLine: { position: 'absolute', left: 6, right: 6, height: 1, borderRadius: 0.5, opacity: 0.3 },
+  bodySpot: { position: 'absolute', width: 4, height: 4, borderRadius: 2 },
+  thoraxHighlight: { position: 'absolute', top: 5, left: 8, width: 12, height: 6, borderRadius: 3, opacity: 0.25 },
   
   // 头部
   head: { position: 'absolute' },
-  rostrum: { position: 'absolute', top: '30%', width: 3, height: 12, borderRadius: 2 },
-  rostrum2: { position: 'absolute', top: '40%', width: 2.5, height: 10, borderRadius: 2 },
-  eyeStalk: { position: 'absolute', width: 6, height: 10, borderRadius: 3 },
-  eyeBall: { position: 'absolute', top: 2, left: 1, width: 5, height: 5, borderRadius: 2.5 },
-  eyeShine: { position: 'absolute', top: 0.5, left: 0.5, width: 1.5, height: 1.5, backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 1 },
-  antennaBase: { position: 'absolute', top: 5, width: 3, height: 6, borderRadius: 2 },
-  antenna: { position: 'absolute', top: -8, width: 1.5, height: 28, borderRadius: 1, transform: [{ rotate: '-25deg' }] },
+  rostrum: { position: 'absolute', top: '25%', borderRadius: 1 },
+  eye: { position: 'absolute', justifyContent: 'center', alignItems: 'center' },
+  eyeShine: { position: 'absolute', top: 1, left: 1, backgroundColor: 'rgba(255,255,255,0.65)', borderRadius: 999 },
+  antenna: { position: 'absolute', top: -12, borderRadius: 1, transform: [{ rotate: '-20deg' }] },
+  antennaShort: { position: 'absolute', top: -5, borderRadius: 1, transform: [{ rotate: '-35deg' }] },
   
-  // 钳子
-  clawGroup: { position: 'absolute' },
-  clawArm: { borderRadius: 5, position: 'relative' },
-  clawArm2: { borderRadius: 4, marginTop: -2, marginLeft: 4, position: 'relative' },
-  clawJoint: { position: 'absolute', right: 3, top: '25%', width: 4, height: 4, borderRadius: 2, opacity: 0.4 },
-  clawMain: { position: 'absolute', top: -6, left: 14, borderRadius: 8, overflow: 'hidden' },
-  clawTooth: { position: 'absolute', right: 4, width: 4, height: 5, borderRadius: 2 },
-  clawBump: { position: 'absolute', width: 4, height: 4, borderRadius: 2 },
-  clawHighlight: { position: 'absolute', top: 4, left: 5, width: 12, height: 6, borderRadius: 3, opacity: 0.2 },
-  clawLower: { position: 'absolute', top: 5, left: 16, borderRadius: 6 },
-  clawToothLower: { position: 'absolute', left: 4, top: 4, width: 3, height: 4, borderRadius: 2 },
+  // 腹部浅色
+  underbelly: { position: 'absolute', borderRadius: 6, opacity: 0.7 },
   
   // 步足
-  walkingLeg: { position: 'absolute', bottom: -8, width: 2, height: 14, borderRadius: 1 },
-  legSegment: { position: 'absolute', bottom: 0, left: 0, width: 1.5, height: 8, borderRadius: 1, transform: [{ rotate: '30deg' }] },
-  legClaw: { position: 'absolute', bottom: -2, left: 0, width: 1.5, height: 4, borderRadius: 1 },
+  legs: { position: 'absolute', flexDirection: 'row' },
+  leg: { position: 'absolute', bottom: 0, borderRadius: 1 },
+  legSegment: { position: 'absolute', bottom: -5, left: 0, width: 1.5, height: 8, borderRadius: 1, transform: [{ rotate: '25deg' }] },
+  
+  // 游泳足
+  swimmerets: { position: 'absolute', flexDirection: 'row' },
+  swimmeret: { position: 'absolute', borderRadius: 3, opacity: 0.6 },
 });
