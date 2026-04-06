@@ -6,7 +6,7 @@ const slugAppName = projectId ? `app${projectId}` : 'myapp';
 const backendUrl = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || '';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  // 保存 _internal 属性
+  // 保存传入的 _internal 属性（包含 projectRoot）
   const internal = (config as any)._internal;
 
   const newConfig: ExpoConfig = {
@@ -36,7 +36,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "react-native-reanimated/plugin",
       "expo-router",
       [
         "expo-build-properties",
@@ -100,7 +99,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
   };
 
-  // 确保 _internal 属性被保留
+  // 重要：保留传入的 _internal 属性，不要覆盖它
+  // Expo CLI 会通过 withInternal 设置 _internal.projectRoot
   if (internal) {
     (newConfig as any)._internal = internal;
   }
