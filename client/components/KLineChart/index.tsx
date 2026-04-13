@@ -139,7 +139,7 @@ export const KLineChartComponent: React.FC<KLineChartProps> = ({
       {/* K线图表 */}
       <View style={styles.chartContainer}>
         {data && data.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled={true} scrollEventThrottle={16}>
             <View style={[styles.chartWrapper, { width: Math.max(chartWidth, candleWidth * data.length + 60) }]}>
               {/* K线蜡烛图 */}
               <Svg width={Math.max(chartWidth, candleWidth * data.length + 60)} height={chartHeight}>

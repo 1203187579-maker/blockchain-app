@@ -187,6 +187,7 @@ export default function MarketScreen() {
     <Screen backgroundColor="#000000" statusBarStyle="light">
       <ScrollView
         style={styles.container}
+        nestedScrollEnabled={true}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F59E0B" />
         }
