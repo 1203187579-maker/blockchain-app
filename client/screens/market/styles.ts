@@ -44,7 +44,7 @@ export const createStyles = (theme: Theme) => {
       color: '#000000',
     },
     chartContainer: {
-      flex: 1,
+      height: 350,
     },
     priceCard: {
       marginHorizontal: Spacing.lg,

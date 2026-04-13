@@ -185,9 +185,21 @@ export default function MarketScreen() {
 
   return (
     <Screen backgroundColor="#000000" statusBarStyle="light">
+      {/* K线图表 - 独立滚动区域 */}
+      <View style={styles.chartContainer}>
+        <KLineChartComponent
+          data={klineData}
+          pairSymbol={selectedPair}
+          currentPrice={currentPrice ? parseFloat(currentPrice.priceUsd) : undefined}
+          priceChange24h={currentPrice?.change24h ? parseFloat(currentPrice.change24h) : undefined}
+          loading={klineLoading}
+          onIntervalChange={setInterval}
+        />
+      </View>
+
+      {/* 其他内容 - 独立滚动 */}
       <ScrollView
         style={styles.container}
-        nestedScrollEnabled={true}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F59E0B" />
         }
@@ -238,32 +250,20 @@ export default function MarketScreen() {
             </View>
             <View style={styles.statsGrid}>
               <View style={styles.statItem}>
-                <Text style={styles.statLabel}>24h最高</Text>
+                <Text style={styles.priceLabel}>24h最高</Text>
                 <Text style={styles.statValue}>${formatPrice(currentPrice.high24h)}</Text>
               </View>
               <View style={styles.statItem}>
-                <Text style={styles.statLabel}>24h最低</Text>
+                <Text style={styles.priceLabel}>24h最低</Text>
                 <Text style={styles.statValue}>${formatPrice(currentPrice.low24h)}</Text>
               </View>
               <View style={styles.statItem}>
-                <Text style={styles.statLabel}>24h成交</Text>
+                <Text style={styles.priceLabel}>24h成交</Text>
                 <Text style={styles.statValue}>${formatVolume(currentPrice.volume24h)}</Text>
               </View>
             </View>
           </View>
         )}
-
-        {/* K线图表 */}
-        <View style={styles.chartContainer}>
-          <KLineChartComponent
-            data={klineData}
-            pairSymbol={selectedPair}
-            currentPrice={currentPrice ? parseFloat(currentPrice.priceUsd) : undefined}
-            priceChange24h={currentPrice?.change24h ? parseFloat(currentPrice.change24h) : undefined}
-            loading={klineLoading}
-            onIntervalChange={setInterval}
-          />
-        </View>
       </ScrollView>
     </Screen>
   );
