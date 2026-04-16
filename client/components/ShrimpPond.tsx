@@ -229,9 +229,9 @@ export default function ShrimpPond({ totalStaked, dailyReward, isActive = true, 
       {/* 渐变水底 */}
       <View style={styles.waterGradient}>
         <View style={[styles.gradientLayer, { backgroundColor: '#E0F7FA' }]} />
-        <View style={[styles.gradientLayer, { top: '15%', backgroundColor: '#B2EBF2' ]} />
-        <View style={[styles.gradientLayer, { top: '35%', backgroundColor: '#80DEEA' ]} />
-        <View style={[styles.gradientLayer, { top: '55%', backgroundColor: '#4DD0E1' ]} />
+        <View style={[styles.gradientLayer, { top: '15%', backgroundColor: '#B2EBF2' }]} />
+        <View style={[styles.gradientLayer, { top: '35%', backgroundColor: '#80DEEA' }]} />
+        <View style={[styles.gradientLayer, { top: '55%', backgroundColor: '#4DD0E1' }]} />
       </View>
       
       {/* 光线效果 */}
